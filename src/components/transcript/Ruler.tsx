@@ -1,8 +1,12 @@
 const FULL = 100;
 
-/** Tick ruler with a peach playhead. Decorative: progress is also in the status text. */
+/**
+ * Tick ruler. With `percent` it is a progress bar with a peach playhead (the
+ * home page); without it, a plain row of ticks, because nothing plays there.
+ * Decorative: progress is also in the status text.
+ */
 export default function Ruler({
-  percent = 0,
+  percent,
   className,
 }: {
   percent?: number;
@@ -14,12 +18,16 @@ export default function Ruler({
       className={
         className ? `relative h-[22px] ${className}` : 'relative h-[22px]'
       }
+      data-ruler=""
     >
       <div className="absolute inset-x-0 bottom-0 h-2.5 bg-[repeating-linear-gradient(90deg,var(--tick)_0_1px,transparent_1px_8px)]" />
-      <div
-        className="absolute bottom-0 h-[22px] w-0.5 bg-acc transition-[left] duration-300 ease-linear motion-reduce:transition-none"
-        style={{ left: `${Math.min(FULL, Math.max(0, percent))}%` }}
-      />
+      {typeof percent === 'number' ? (
+        <div
+          className="absolute bottom-0 h-[22px] w-0.5 bg-acc transition-[left] duration-300 ease-linear motion-reduce:transition-none"
+          data-playhead=""
+          style={{ left: `${Math.min(FULL, Math.max(0, percent))}%` }}
+        />
+      ) : null}
     </div>
   );
 }

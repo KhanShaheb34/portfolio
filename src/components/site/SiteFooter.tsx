@@ -1,6 +1,8 @@
 import { cacheLife } from 'next/cache';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
+import SignOff, { SignOffWords } from './SignOff';
 import { NAV_ITEMS } from './SiteHeader';
 import TeaHills from './TeaHills';
 
@@ -40,10 +42,11 @@ export default async function SiteFooter() {
       <div className="mx-auto w-full max-w-[1180px] px-[clamp(20px,5vw,72px)]">
         <div className="flex flex-wrap items-start justify-between gap-x-[88px] gap-y-12 border-hair border-t pt-16 pb-14">
           <div className="flex min-w-0 max-w-[460px] flex-[1_1_320px] flex-col gap-3">
-            <p className="lab">End of transcript</p>
-            <p className="m-0 text-balance font-medium text-2xl leading-[1.35] tracking-[-0.01em]">
-              Thanks for listening.
-            </p>
+            {/* The address is not known while a page with an unlisted slug is
+                prerendered; such a page is never the home page. */}
+            <Suspense fallback={<SignOffWords listened={false} />}>
+              <SignOff />
+            </Suspense>
             <p className="m-0 text-pretty text-[17px] text-muted leading-[1.6]">
               If you want to keep the conversation going, write to{' '}
               <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.
