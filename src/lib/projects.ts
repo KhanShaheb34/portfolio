@@ -15,7 +15,14 @@ export type Project = {
   impact: string[];
   status: 'active' | 'completed' | 'archived';
   featured?: boolean;
+  /** A phrase from `description` to mark in peach on list pages. */
+  highlight?: string;
+  /** Lines from `impact` that have not happened yet: shown with an empty box. */
+  pending?: string[];
 };
+
+/** One line in a notes checklist. */
+export type Line = { text: string; done: boolean };
 
 export interface ProjectWithSlug extends Project {
   slug: string;
@@ -48,4 +55,29 @@ export function getProjectSlugs(): string[] {
 
 export function getFeaturedProjects(): ProjectWithSlug[] {
   return getAllProjects().filter((project) => project.featured === true);
+}
+
+/** Featured projects first, file order within each group. */
+export function getOrderedProjects(): ProjectWithSlug[] {
+  const all = getAllProjects();
+  return [
+    ...all.filter((project) => project.featured === true),
+    ...all.filter((project) => project.featured !== true),
+  ];
+}
+
+/** The project after `slug` in file order, wrapping to the first. */
+export function getNextProject(slug: string): ProjectWithSlug {
+  const all = getAllProjects();
+  const index = all.findIndex((project) => project.slug === slug);
+  return all[(index + 1) % all.length];
+}
+
+/** "What happened" lines: ticked unless the line is listed in `pending`. */
+export function impactLines(project: Project): Line[] {
+  const pending = project.pending ?? [];
+  return project.impact.map((text) => ({
+    text,
+    done: !pending.includes(text),
+  }));
 }
