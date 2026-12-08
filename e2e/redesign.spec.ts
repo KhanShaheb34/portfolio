@@ -122,3 +122,78 @@ test.describe('work', () => {
     ]);
   });
 });
+
+test.describe('about', () => {
+  test('about answers come from the data file', async ({ page }) => {
+    await page.goto('/about');
+    await headingsVisible(page, [
+      'Tell me about yourself.',
+      'The short version?',
+      'Where did you study?',
+      'Have you published anything?',
+      'Do you teach?',
+      "And when you're not working?",
+      'How do I reach you?',
+    ]);
+    await labelsVisible(page, [
+      'Education',
+      'Paper',
+      'Teaching',
+      'Certificates and awards',
+      'Interests',
+      'Reach',
+    ]);
+    await expect(
+      page.locator('main a[href="https://x.com/shaakirul"]')
+    ).toBeVisible();
+  });
+});
+
+test.describe('writing', () => {
+  test('writing lists posts and outside items', async ({ page }) => {
+    await page.goto('/posts');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'What do you write about?' })
+    ).toBeVisible();
+    await expect(page.locator('article')).toHaveCount(4);
+    await expect(
+      page.getByRole('link', { name: "Montu Mia's System Design" }).first()
+    ).toHaveAttribute('href', 'https://montumia.com');
+    await expect(page.getByText('25 Nov 2025')).toBeVisible();
+  });
+
+  test('article shows its notes', async ({ page }) => {
+    await page.goto('/posts/confusion-about-load-balancers');
+    await labelsVisible(page, ['The short version', 'The analogy']);
+    await expect(page.getByText('DNS picks the datacenter')).toBeVisible();
+  });
+
+  test('article without a summary hides the block', async ({ page }) => {
+    await page.goto('/posts/mermaid-diagrams-demo');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(
+      page.getByText('The short version', { exact: true })
+    ).toHaveCount(0);
+    await expect(page.locator('article svg').first()).toBeVisible();
+  });
+});
+
+test.describe('not found', () => {
+  test('unknown address gets the 404 page', async ({ page }) => {
+    const res = await page.goto('/nope');
+    expect(res?.status()).toBe(404);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Is this page here?' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'the conversation' })
+    ).toHaveAttribute('href', '/');
+  });
+
+  test('unknown project gets the 404 page', async ({ page }) => {
+    await page.goto('/projects/nope');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Is this page here?' })
+    ).toBeVisible();
+  });
+});

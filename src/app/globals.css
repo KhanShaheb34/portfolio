@@ -164,191 +164,164 @@
   }
 }
 
-/* Blog Content Styling */
-.prose {
-  max-width: none;
-  color: var(--foreground);
-  letter-spacing: 0.01em;
-  word-spacing: 0.02em;
-}
+/* Article body (MDX). */
+@layer components {
+  .prose {
+    max-width: none;
+    color: var(--ink);
+    font-size: 19px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
 
-.prose h1,
-.prose h2,
-.prose h3,
-.prose h4,
-.prose h5,
-.prose h6 {
-  color: var(--white);
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: normal;
-  margin-top: 2rem;
-  margin-bottom: 1rem;
-  line-height: 1.3;
-}
+  .prose > :first-child {
+    margin-top: 0;
+  }
 
-.prose h1 {
-  font-size: 2.5rem;
-  margin-top: 0;
-  margin-bottom: 2rem;
-  border-bottom: 1px solid var(--muted);
-  padding-bottom: 1rem;
-}
+  .prose > :last-child {
+    margin-bottom: 0;
+  }
 
-.prose h2 {
-  font-size: 1.875rem;
-  margin-top: 3rem;
-  margin-bottom: 1.5rem;
-}
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    margin: 44px 0 0;
+  }
 
-.prose h3 {
-  font-size: 1.5rem;
-  margin-top: 2.5rem;
-  margin-bottom: 1rem;
-}
+  .prose h1 {
+    font-size: 28px;
+  }
 
-.prose h4 {
-  font-size: 1.25rem;
-  margin-top: 2rem;
-  margin-bottom: 0.75rem;
-}
+  .prose h2 {
+    font-size: 24px;
+  }
 
-.prose p {
-  margin-top: 1.5rem;
-  margin-bottom: 1.5rem;
-  line-height: 1.7;
-  color: var(--foreground);
-}
+  .prose h3 {
+    font-size: 21px;
+  }
 
-.prose strong {
-  color: var(--foreground);
-  font-weight: 600;
-}
+  .prose h4 {
+    font-size: 19px;
+  }
 
-.prose em {
-  color: var(--foreground);
-  font-style: italic;
-}
+  .prose p,
+  .prose ul,
+  .prose ol,
+  .prose blockquote,
+  .prose table,
+  .prose pre,
+  .prose img {
+    margin: 18px 0 0;
+  }
 
-.prose code {
-  background: var(--foreground);
-  color: var(--background);
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
-  font-size: 0.875em;
-  font-family: var(--font-fira-mono), monospace;
-}
+  .prose ul,
+  .prose ol {
+    padding-left: 22px;
+  }
 
-.prose pre {
-  background: #151515;
-  border: 1px solid var(--muted);
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  margin: 2rem 0;
-  overflow-x: auto;
-  font-family: var(--font-fira-mono), monospace;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
+  .prose ul {
+    list-style: disc;
+  }
 
-.prose pre code {
-  background: transparent;
-  color: var(--foreground);
-  padding: 0;
-  border-radius: 0;
-  font-size: inherit;
-}
+  .prose ol {
+    list-style: decimal;
+  }
 
-.prose blockquote {
-  border-left: 4px solid var(--muted);
-  padding-left: 1.5rem;
-  margin: 2rem 0;
-  font-style: italic;
-  color: var(--muted);
-}
+  .prose li {
+    margin-top: 8px;
+  }
 
-.prose ul,
-.prose ol {
-  margin: 1.5rem 0;
-  padding-left: 1.5rem;
-  color: var(--muted);
-}
+  .prose li > p {
+    margin-top: 8px;
+  }
 
-.prose li {
-  margin: 0.5rem 0;
-  line-height: 1.7;
-}
+  .prose strong {
+    font-weight: 600;
+  }
 
-.prose li > p {
-  margin: 0.5rem 0;
-}
+  .prose blockquote {
+    border-left: 2px solid var(--hair);
+    padding-left: 18px;
+    color: var(--muted);
+  }
 
-.prose a {
-  color: var(--white);
-  transition: color 0.2s ease;
-  text-decoration: underline;
-  text-decoration-style: wavy;
-  text-decoration-thickness: 0.5px;
-  text-underline-offset: 2px;
-}
+  .prose hr {
+    border: none;
+    border-top: 1px solid var(--hair);
+    margin: 44px 0 0;
+  }
 
-.prose a:hover {
-  color: var(--accent);
-}
+  .prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid var(--hair);
+  }
 
-.prose table {
-  width: 100%;
-  margin: 2rem 0;
-  border-collapse: collapse;
-  border: 1px solid var(--muted);
-}
+  /* Inline code sits on the panel colour. */
+  .prose :not(pre) > code {
+    background: var(--panel);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 0.82em;
+  }
 
-.prose th,
-.prose td {
-  padding: 0.75rem 1rem;
-  text-align: left;
-  border-bottom: 1px solid var(--muted);
-}
+  /* Code blocks stay dark in both themes, to match the syntax colours. */
+  .prose pre {
+    background: #282c34;
+    color: #abb2bf;
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 14px;
+    line-height: 1.6;
+  }
 
-.prose th {
-  background: var(--foreground);
-  color: var(--background);
-  font-weight: 600;
-}
+  .prose pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+  }
 
-.prose td {
-  color: var(--muted);
-}
+  /* A diagram is not code: it sits on the page, not on the dark block. */
+  .prose pre:has(.mermaid-container) {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    font-family: inherit;
+  }
 
-.prose hr {
-  border: none;
-  border-top: 1px solid var(--muted);
-  margin: 3rem 0;
-}
+  .prose .mermaid-container svg {
+    max-width: 100%;
+    height: auto;
+  }
 
-.prose img {
-  max-width: 100%;
-  height: auto;
-  margin: 2rem 0;
-  border-radius: 0.5rem;
-}
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+    line-height: 1.5;
+  }
 
-/* Code syntax highlighting improvements */
-.prose pre[class*="language-"] {
-  background: #0d1117;
-  border: 1px solid #30363d;
-}
+  .prose th,
+  .prose td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--hair);
+  }
 
-.prose code[class*="language-"] {
-  background: transparent;
-}
-
-/* Improve readability for inline code in paragraphs */
-.prose p code,
-.prose li code {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--foreground);
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
-  font-size: 0.9em;
+  .prose th {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
 }

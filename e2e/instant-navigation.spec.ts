@@ -25,7 +25,10 @@ test.describe('instant navigations', () => {
       await trigger.click();
       await expect(page.getByTestId('inner-page')).toBeVisible();
       await expect(
-        page.getByRole('heading', { name: 'About', exact: true })
+        page.getByRole('heading', {
+          name: 'Tell me about yourself.',
+          exact: true,
+        })
       ).toBeVisible();
     });
   });

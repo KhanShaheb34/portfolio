@@ -1,177 +1,192 @@
-import Link from 'next/link';
-import ExperienceCard from '@/components/ExperienceCard';
-import InnerPage from '@/components/InnerPage';
-import InterestCard from '@/components/InterestCard';
-import SectionLabel from '@/components/SectionLabel';
-import SocialLink from '@/components/SocialLink';
-import WavyLine from '@/components/WavyLine';
-import experiencesData from '@/data/experiences.json' with { type: 'json' };
+import type { Metadata } from 'next';
+import CheckLine from '@/components/transcript/CheckLine';
+import ExternalLink from '@/components/transcript/ExternalLink';
+import NoteGroup from '@/components/transcript/NoteGroup';
+import NotesPanel from '@/components/transcript/NotesPanel';
+import PageFoot from '@/components/transcript/PageFoot';
+import PageShell from '@/components/transcript/PageShell';
+import QA from '@/components/transcript/QA';
+import RichText from '@/components/transcript/RichText';
+import Transcript from '@/components/transcript/Transcript';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
 
-export default function AboutPage() {
-  const { intro, academic, socialLinks, hobbies } = portfolioData;
-  const experiences = Object.entries(experiencesData);
+export const metadata: Metadata = {
+  title: 'About | Shakirul Hasan Khan',
+  description:
+    'Where Shakirul Hasan Khan studied, what he published, what he teaches, and how to reach him.',
+};
 
-  return (
-    <InnerPage>
-      <section className="space-y-6">
-        <SectionLabel as="h1" title="About" />
-        <div className="space-y-4 text-md">
-          {intro.paragraphs.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
-        </div>
-      </section>
+// One phrase to mark in peach per answer. A phrase that is not in the text is
+// simply not marked, so a copy edit in portfolio.json cannot break the page.
+const HIGHLIGHT = {
+  intro: 'software engineer from Bangladesh',
+  study: 'Shahjalal University of Science & Technology',
+  paper: 'BnPC',
+  teach: 'Python and system design',
+  hobbies: 'ambigrams',
+};
 
-      <WavyLine />
+const SENTENCE_END = /[.?!]$/;
+const FIRST_SENTENCE = /^[^.]*\./;
 
-      <section className="space-y-6">
-        <SectionLabel as="h2" title="Education" />
-        <div className="space-y-1">
-          <p className="text-md">{academic.education.degree}</p>
-          <p className="text-muted text-sm">{academic.education.institution}</p>
-          <p className="text-muted text-sm">{academic.education.details}</p>
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-6">
-        <SectionLabel as="h2" title="Work" />
-        <div className="space-y-8">
-          {experiences.map(([slug, experience]) => (
-            <ExperienceCard
-              company={experience.company}
-              description={experience.description}
-              duration={experience.duration}
-              key={slug}
-              position={experience.position}
-              slug={slug}
-            />
-          ))}
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-6">
-        <SectionLabel as="h2" title="Paper" />
-        <div className="space-y-4">
-          {academic.research.map((research, index) => (
-            <div className="space-y-1" key={index}>
-              {research.url ? (
-                <a
-                  className="text-md"
-                  href={research.url}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  {research.title}
-                </a>
-              ) : (
-                <p className="text-md">{research.title}</p>
-              )}
-              <p className="text-muted text-sm">{research.description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-6">
-        <SectionLabel as="h2" title="Teaching" />
-        <div className="space-y-4">
-          {academic.teaching.map((item, index) => (
-            <div className="space-y-1" key={index}>
-              <p className="text-md">{item.title}</p>
-              <p className="text-muted text-sm">{item.institution}</p>
-              <p className="text-muted text-sm">{item.details}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-6">
-        <SectionLabel as="h2" title="Certificates and awards" />
-        <div className="space-y-2">
-          {academic.certifications.map((cert, index) => (
-            <p className="text-muted text-sm" key={index}>
-              • {cert}
-            </p>
-          ))}
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-6">
-        <SectionLabel as="h2" title="Hobbies" />
-        <div className="space-y-4">
-          {hobbies.map((hobby, index) => (
-            <InterestCard
-              description={hobby.description}
-              href={hobby.href}
-              key={index}
-              title={hobby.title}
-            />
-          ))}
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-6">
-        <SectionLabel as="h2" title="Say hi" />
-        <p className="text-md">
-          I'm usually building something. A product, a chapter of Montu Mia, or
-          a tool I needed the week before. If you want to talk about a project
-          or system design in Bengali, say hi.
-        </p>
-        <div className="space-y-2">
-          {socialLinks.map((link) => (
-            <SocialLink
-              href={link.href}
-              icon={link.icon}
-              key={link.text}
-              text={link.text}
-            />
-          ))}
-        </div>
-      </section>
-
-      <div className="flex space-x-6 text-sm">
-        <Link href="/posts" prefetch={true}>
-          Posts
-        </Link>
-        <Link href="/projects" prefetch={true}>
-          Projects
-        </Link>
-      </div>
-    </InnerPage>
-  );
+/** Ends a fragment with a full stop unless it already ends a sentence. */
+function sentence(text: string): string {
+  return SENTENCE_END.test(text) ? text : `${text}.`;
 }
 
-export function generateMetadata() {
-  return {
-    title: 'About Shakirul Hasan Khan',
-    description:
-      "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",
-    openGraph: {
-      title: 'About Shakirul Hasan Khan',
-      description:
-        "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",
-      type: 'profile',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      site: '@shaakirul',
-      creator: '@shaakirul',
-      title: 'About Shakirul Hasan Khan',
-      description:
-        "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",
-    },
-  };
+function firstSentence(text: string): string {
+  return text.match(FIRST_SENTENCE)?.at(0) ?? text;
+}
+
+export default function AboutPage() {
+  const { intro, academic, socialLinks, hobbies, interests } = portfolioData;
+  const { education, research, teaching, certifications } = academic;
+  const email = socialLinks.find((link) => link.href.startsWith('mailto:'));
+  // The source-code link is for the footer of the repo, not a way to reach me.
+  const reach = socialLinks.filter((link) => link.text !== 'Source code');
+
+  return (
+    <PageShell
+      current="about"
+      foot={
+        <PageFoot
+          aside={<a href="/resume">Resume</a>}
+          next={{ prefix: 'Back to ', label: 'the conversation', href: '/' }}
+        />
+      }
+      label="About"
+      lede="The longer version: where I studied, what I published, what I teach, and what I do when I'm not shipping."
+      title="Tell me about yourself."
+    >
+      <Transcript>
+        <QA question="The short version?">
+          {intro.paragraphs.map((paragraph) => (
+            <p className="m-0" key={paragraph}>
+              <RichText highlight={HIGHLIGHT.intro} text={paragraph} />
+            </p>
+          ))}
+        </QA>
+
+        <QA question="Where did you study?">
+          <p className="m-0">
+            <RichText
+              highlight={HIGHLIGHT.study}
+              text={`${education.institution}. ${sentence(education.degree)} ${education.details}`}
+            />
+          </p>
+        </QA>
+
+        <QA question="Have you published anything?">
+          {research.map((paper) => (
+            <p className="m-0" key={paper.url}>
+              <RichText
+                highlight={HIGHLIGHT.paper}
+                text={`${sentence(paper.title)} ${paper.description}`}
+              />
+            </p>
+          ))}
+        </QA>
+
+        <QA question="Do you teach?">
+          <p className="m-0">
+            <RichText
+              highlight={HIGHLIGHT.teach}
+              text={teaching
+                .map(
+                  (item) =>
+                    `${item.title} at ${item.institution}. ${item.details}`
+                )
+                .join(' ')}
+            />
+          </p>
+        </QA>
+
+        <QA question="And when you're not working?">
+          <p className="m-0">
+            <RichText
+              highlight={HIGHLIGHT.hobbies}
+              text={hobbies
+                .map((hobby) =>
+                  sentence(`${hobby.title}: ${hobby.description}`)
+                )
+                .join(' ')}
+            />
+          </p>
+        </QA>
+
+        <QA question="How do I reach you?">
+          <p className="m-0">
+            I'm usually building something. A product, a chapter of Montu Mia,
+            or a tool I needed the week before. If you want to talk about a
+            project or system design in Bengali
+            {email ? (
+              <>
+                , say hi at <a href={email.href}>{email.text}</a>.
+              </>
+            ) : (
+              ', say hi.'
+            )}
+          </p>
+        </QA>
+      </Transcript>
+
+      <NotesPanel>
+        <NoteGroup label="Education">
+          <p className="m-0">
+            {education.degree}, {education.institution}.
+          </p>
+          <p className="m-0 text-muted">{education.details}</p>
+        </NoteGroup>
+
+        <NoteGroup label="Paper">
+          {research.map((paper) => (
+            <div className="flex flex-col gap-1.5" key={paper.url}>
+              <ExternalLink href={paper.url}>{paper.title}</ExternalLink>
+              <p className="m-0 text-muted">
+                {firstSentence(paper.description)}
+              </p>
+            </div>
+          ))}
+        </NoteGroup>
+
+        <NoteGroup label="Teaching">
+          {teaching.map((item) => (
+            <CheckLine done key={`${item.title}-${item.institution}`}>
+              {item.title}, {item.institution}
+            </CheckLine>
+          ))}
+        </NoteGroup>
+
+        <NoteGroup label="Certificates and awards">
+          {certifications.map((item) => (
+            <CheckLine done key={item}>
+              {item}
+            </CheckLine>
+          ))}
+        </NoteGroup>
+
+        <NoteGroup label="Interests">
+          {interests.map((interest) => (
+            <p className="m-0" key={interest.title}>
+              {interest.title}: {interest.description}
+            </p>
+          ))}
+        </NoteGroup>
+
+        <NoteGroup label="Reach">
+          <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+            {reach.map((link) => (
+              <li key={link.href}>
+                {link.href.startsWith('mailto:') ? (
+                  <a href={link.href}>{link.text}</a>
+                ) : (
+                  <ExternalLink href={link.href}>{link.text}</ExternalLink>
+                )}
+              </li>
+            ))}
+          </ul>
+        </NoteGroup>
+      </NotesPanel>
+    </PageShell>
+  );
 }
