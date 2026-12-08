@@ -198,7 +198,10 @@ export function minutesOf(date: Date): number {
  * The moon does the same from dusk to dawn, and comes round once more by day,
  * so the dark theme always has a moon in the sky.
  */
-export function arcAt(minutes: number, dark: boolean): { x: number; lift: number } {
+export function arcAt(
+  minutes: number,
+  dark: boolean
+): { x: number; lift: number } {
   const m = wrap(minutes);
   let t = 0;
   if (dark) {

@@ -213,7 +213,8 @@ function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
 }
 
 /** The trees, the page colour their haze fades into, and the hour's light. */
-type Forest = { trees: Tree[]; bg: RGB; light: Palette };
+type Air = { bg: RGB; light: Palette };
+type Forest = Air & { trees: Tree[] };
 
 /** The sun or moon in scene units. */
 type Disc = { moon: boolean; x: number; y: number };
@@ -260,13 +261,8 @@ function treeAt(
 }
 
 /** Sky: the sun or moon, its glow, and a little haze above the far ridge. */
-function skyAt(
-  x: number,
-  y: number,
-  disc: Disc,
-  bg: RGB,
-  light: Palette
-): Sample {
+function skyAt(x: number, y: number, disc: Disc, air: Air): Sample {
+  const { bg, light } = air;
   const sx = x - disc.x;
   const sy = y - disc.y;
   const distance = Math.sqrt(sx * sx + sy * sy);
@@ -300,13 +296,8 @@ function skyAt(
 }
 
 /** A hillside: tea rows, light from the slope, mist in the valleys. */
-function hillAt(
-  layer: number,
-  x: number,
-  y: number,
-  bg: RGB,
-  light: Palette
-): Sample {
+function hillAt(layer: number, x: number, y: number, air: Air): Sample {
+  const { bg, light } = air;
   const l = layerAt(layer);
   const top = ridge(layer, x);
   const bottom = layer < FRONT ? ridge(layer + 1, x) : SCENE_HEIGHT;
@@ -350,10 +341,7 @@ function discFor(sky: Sky | undefined, sceneWidth: number, top: number): Disc {
   const x = sceneWidth * sky.x;
   const rest = ridge(0, x) - ARC_REST;
   // A short canvas cuts the sky off, so the arc tops out lower there.
-  const peak = Math.min(
-    rest,
-    Math.max(ARC_TOP, top + SUN_R + ARC_HEADROOM)
-  );
+  const peak = Math.min(rest, Math.max(ARC_TOP, top + SUN_R + ARC_HEADROOM));
   return { moon: sky.body === 'moon', x, y: rest - sky.lift * (rest - peak) };
 }
 
@@ -362,12 +350,11 @@ function discFor(sky: Sky | undefined, sceneWidth: number, top: number): Disc {
  * generator, so adding them never shifts a dot of the hills.
  */
 function starDots(
-  width: number,
-  height: number,
-  scale: number,
+  frame: { width: number; height: number; scale: number },
   bg: RGB,
   open: (x: number, y: number) => number
 ): Dot[] {
+  const { width, height, scale } = frame;
   const rnd = seeded(STAR_SEED);
   const stars: Dot[] = [];
   const tries = Math.round((width * height) / STAR_AREA);
@@ -382,11 +369,7 @@ function starDots(
     if (clear <= 0 || shine > 0.62) {
       continue;
     }
-    const [red, green, blue] = mix(
-      bg,
-      [236, 234, 230],
-      (0.3 + shine) * clear
-    );
+    const [red, green, blue] = mix(bg, [236, 234, 230], (0.3 + shine) * clear);
     stars.push({
       x: px,
       y: py,
@@ -428,9 +411,7 @@ export function hillDots(
     if (tree) {
       return tree;
     }
-    return layer < 0
-      ? skyAt(x, y, disc, bg, light)
-      : hillAt(layer, x, y, bg, light);
+    return layer < 0 ? skyAt(x, y, disc, forest) : hillAt(layer, x, y, forest);
   };
 
   const dots: Dot[] = [];
@@ -478,7 +459,7 @@ export function hillDots(
       const aboveRidge = ridge(0, x) - y - 14;
       return clamp(Math.min(fromMoon, aboveRidge) / 40, 0, 1);
     };
-    dots.push(...starDots(width, height, scale, bg, open));
+    dots.push(...starDots({ width, height, scale }, bg, open));
   }
   return dots.sort((a, b) => a.at - b.at);
 }

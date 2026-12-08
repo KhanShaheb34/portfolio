@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { hash } from 'bun';
 import { skyAt } from './sky';
 import { hillDots } from './tea-hills';
 
@@ -34,7 +35,7 @@ test('the page colour changes the haze', () => {
 
 /** Everything the canvas draws for a dot, without the bookkeeping. */
 const print = (dots: ReturnType<typeof hillDots>) =>
-  Bun.hash(
+  hash(
     JSON.stringify(dots.map((d) => [d.x, d.y, d.r, d.color, d.at]))
   ).toString(16);
 
@@ -48,9 +49,7 @@ const place = (dots: ReturnType<typeof hillDots>) =>
   dots
     .filter((d) => d.kind === 'land' || d.kind === 'tree')
     .map((d) => [d.x, d.y, d.r])
-    .sort(
-      (a, b) => (a[1] ?? 0) - (b[1] ?? 0) || (a[0] ?? 0) - (b[0] ?? 0)
-    );
+    .sort((a, b) => (a[1] ?? 0) - (b[1] ?? 0) || (a[0] ?? 0) - (b[0] ?? 0));
 
 test('the hour moves the sun and the colours, never a hill or a tree', () => {
   const board = place(hillDots(900, 300, PAGE));

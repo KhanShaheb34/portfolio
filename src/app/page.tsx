@@ -1,4 +1,5 @@
 import Conversation from '@/components/home/Conversation';
+import HeroSky from '@/components/home/HeroSky';
 import SiteHeader from '@/components/site/SiteHeader';
 import Frame from '@/components/transcript/Frame';
 import { conversation } from '@/lib/conversation';
@@ -64,14 +65,18 @@ export default function Home() {
       <Frame>
         <SiteHeader />
         <main className="flex flex-col" data-testid="home-shell">
-          <h1 className="mt-24 phone:mt-14 mb-0 max-w-[760px] text-balance font-medium text-[clamp(30px,3.6vw,48px)] leading-[1.12] tracking-[-0.02em]">
-            A short conversation with Shakirul Hasan Khan.
-          </h1>
-          <p className="mt-5 mb-0 max-w-[620px] text-pretty text-[19px] text-muted leading-[1.55]">
-            I build a meeting agent that turns a conversation into notes and
-            checklists. So here is mine: the conversation on the left, the notes
-            on the right.
-          </p>
+          {/* The title and intro keep to the left; the little sky sits in the space beside them. */}
+          <div className="relative mt-24 phone:mt-14">
+            <h1 className="m-0 max-w-[760px] text-balance font-medium text-[clamp(30px,3.6vw,48px)] leading-[1.12] tracking-[-0.02em]">
+              A short conversation with Shakirul Hasan Khan.
+            </h1>
+            <p className="mt-5 mb-0 max-w-[620px] text-pretty text-[19px] text-muted leading-[1.55]">
+              I build a meeting agent that turns a conversation into notes and
+              checklists. So here is mine: the conversation on the left, the
+              notes on the right.
+            </p>
+            <HeroSky />
+          </div>
           <Conversation
             askEnabled={askEnabled}
             data={conversation}

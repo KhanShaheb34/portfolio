@@ -29,6 +29,9 @@ const HTTP_SERVER_ERROR = 500;
 const HTTP_UNAVAILABLE = 503;
 const TWELVE_THINGS = /^Twelve things so far\./;
 const EIGHT_ROLES = /^Eight roles since 2020\./;
+const MINUTE = /^\d+$/;
+const UNDER_SUN = /with the sun/;
+const UNDER_MOON = /crescent moon and stars/;
 
 /** A request that is never answered. */
 const hang = () =>
@@ -710,5 +713,312 @@ test.describe('ask box', () => {
       data: { question: 'What do you teach?' },
     });
     expect(good.status()).toBe(HTTP_UNAVAILABLE);
+  });
+});
+
+test.describe('sky', () => {
+  test.use({ timezoneId: 'Asia/Dhaka' });
+
+  const at = (hhmm: string) => new Date(`2026-12-08T${hhmm}:00+06:00`);
+  const hillsOf = (page: Page) => page.getByRole('img', { name: TEA_HILLS });
+
+  /**
+   * What is in the sky part of the footer picture: how many peach pixels (the
+   * sun), how many pale ones (moon and stars), and where the peach ones sit,
+   * as shares of the canvas width and height.
+   */
+  const skyTally = (page: Page) =>
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: runs in the page, so it cannot be split into helpers out here
+    hillsOf(page).evaluate((canvas: HTMLCanvasElement) => {
+      const rows = Math.floor(canvas.height * 0.42);
+      const data =
+        canvas.getContext('2d')?.getImageData(0, 0, canvas.width, rows).data ??
+        new Uint8ClampedArray();
+      const tally = { peach: 0, pale: 0, x: 0, y: 0, sum: 0 };
+      for (let i = 0; i < data.length; i += 4) {
+        const [r = 0, g = 0, b = 0, a = 0] = data.subarray(i, i + 4);
+        if (a < 200) {
+          continue;
+        }
+        tally.sum += r + g + b;
+        if (r > 200 && g > 85 && g < 185 && b < 135 && r - b > 90) {
+          tally.peach += 1;
+          tally.x += ((i / 4) % canvas.width) / canvas.width;
+          tally.y += Math.floor(i / 4 / canvas.width) / canvas.height;
+        } else if (r > 195 && g > 195 && b > 190) {
+          tally.pale += 1;
+        }
+      }
+      tally.x /= tally.peach || 1;
+      tally.y /= tally.peach || 1;
+      return tally;
+    });
+
+  /** Open a page with the clock stopped at a time, footer picture drawn finished. */
+  const openAt = async (page: Page, hhmm: string, path = '/about') => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(at(hhmm));
+    await page.goto(path);
+    await hillsOf(page).scrollIntoViewIfNeeded();
+    await expect(hillsOf(page)).toHaveAttribute('data-minute', MINUTE);
+  };
+
+  test('light theme has a peach sun; dark theme has a pale moon and stars instead', async ({
+    page,
+  }) => {
+    await openAt(page, '12:00');
+    await expect(hillsOf(page)).toHaveAttribute('data-sky', 'sun');
+    await expect(hillsOf(page)).toHaveAccessibleName(UNDER_SUN);
+    const day = await skyTally(page);
+    expect(day.peach).toBeGreaterThan(500);
+
+    await page.getByRole('button', { name: TO_DARK }).click();
+    await expect(hillsOf(page)).toHaveAttribute('data-sky', 'moon');
+    await expect(hillsOf(page)).toHaveAccessibleName(UNDER_MOON);
+    await expect.poll(async () => (await skyTally(page)).peach).toBe(0);
+    const night = await skyTally(page);
+    expect(night.pale).toBeGreaterThan(300);
+  });
+
+  test('the sun sits where the local clock puts it', async ({ browser }) => {
+    const sunAt = async (hhmm: string) => {
+      const context = await browser.newContext({
+        timezoneId: 'Asia/Dhaka',
+        viewport: { width: 1440, height: 900 },
+      });
+      const page = await context.newPage();
+      await openAt(page, hhmm);
+      const tally = await skyTally(page);
+      await context.close();
+      return tally;
+    };
+    const morning = await sunAt('07:00');
+    const noon = await sunAt('12:00');
+    const evening = await sunAt('17:00');
+    expect(morning.x).toBeLessThan(0.3);
+    expect(noon.x).toBeGreaterThan(0.45);
+    expect(noon.x).toBeLessThan(0.55);
+    expect(evening.x).toBeGreaterThan(0.7);
+    // Low near sunrise and sunset, high at midday.
+    expect(noon.y).toBeLessThan(morning.y - 0.08);
+    expect(noon.y).toBeLessThan(evening.y - 0.08);
+    // And the light on the hills is not the same at the three hours.
+    expect(new Set([morning.sum, noon.sum, evening.sum]).size).toBe(3);
+  });
+
+  test('the picture follows the clock a minute at a time, only while it is on screen', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: at('12:00') });
+    await page.goto('/about');
+    const hills = hillsOf(page);
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-minute', '720');
+
+    await page.clock.fastForward('30:00');
+    await expect(hills).toHaveAttribute('data-minute', '750');
+
+    // Scrolled away, the clock goes on but the picture is left alone.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(hills).not.toBeInViewport();
+    await page.clock.fastForward('30:00');
+    await page.clock.fastForward('02:00');
+    await expect(hills).toHaveAttribute('data-minute', '750');
+
+    // Back in view it catches up at once.
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-minute', '782');
+  });
+
+  test('reduced motion keeps the hour the picture was drawn at', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install({ time: at('12:00') });
+    await page.goto('/about');
+    const hills = hillsOf(page);
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-minute', '720');
+    const before = await skyTally(page);
+    await page.clock.fastForward('45:00');
+    await page.clock.fastForward('02:00');
+    await expect(hills).toHaveAttribute('data-minute', '720');
+    expect(await skyTally(page)).toEqual(before);
+  });
+});
+
+test.describe('home sky', () => {
+  type Box = { x: number; y: number; width: number; height: number };
+  const overlap = (a: Box, b: Box) =>
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height;
+
+  const boxOf = async (target: ReturnType<Page['locator']>) => {
+    const box = await target.boundingBox();
+    expect(box).not.toBeNull();
+    return box as Box;
+  };
+
+  /** How each moving part of the little sky is animated right now. */
+  const motion = (page: Page) =>
+    page.getByTestId('hero-sky').evaluate((sky) =>
+      [...sky.querySelectorAll('canvas')].map((canvas) => ({
+        part: canvas.dataset.part ?? '',
+        left: canvas.getBoundingClientRect().left,
+        animations: canvas.getAnimations().map((animation) => ({
+          state: animation.playState,
+          iterations: animation.effect?.getComputedTiming().iterations,
+        })),
+      }))
+    );
+
+  /** Painted pixels on one canvas of the little sky. */
+  const painted = (page: Page, part: string) =>
+    page
+      .locator(`[data-testid="hero-sky"] canvas[data-part="${part}"]`)
+      .evaluate((canvas: HTMLCanvasElement) => {
+        const data =
+          canvas
+            .getContext('2d')
+            ?.getImageData(0, 0, canvas.width, canvas.height).data ??
+          new Uint8ClampedArray();
+        let count = 0;
+        for (let i = 3; i < data.length; i += 4) {
+          count += (data.at(i) ?? 0) > 0 ? 1 : 0;
+        }
+        return count;
+      });
+
+  test('a phone gets no clouds, birds or stars beside the title', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      colorScheme: 'dark',
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByTestId('hero-sky')).toBeHidden();
+    // Nothing is even drawn: the canvases keep their untouched default size.
+    expect(await painted(page, 'stars')).toBe(0);
+    expect(await painted(page, 'cloud-11')).toBe(0);
+    await context.close();
+  });
+
+  for (const width of [1100, 1440, 1920]) {
+    test(`at ${width}px the sky keeps clear of the title, intro and controls`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/');
+      const sky = page.getByTestId('hero-sky');
+      await expect(sky).toBeVisible();
+      await expect(sky).toHaveAttribute('aria-hidden', 'true');
+      const skyBox = await boxOf(sky);
+      const title = page.getByRole('heading', { level: 1 });
+      const intro = page.getByText('I build a meeting agent');
+      const listen = page.getByRole('button', { name: 'Listen' });
+      const replay = page.getByRole('button', { name: 'Replay' });
+      const status = page.getByTestId('status');
+      for (const target of [title, intro, listen, replay, status]) {
+        expect(overlap(skyBox, await boxOf(target))).toBe(false);
+      }
+      // The controls and the ruler under them are wholly below the sky.
+      const listenBox = await boxOf(listen);
+      expect(skyBox.y + skyBox.height).toBeLessThanOrEqual(listenBox.y);
+      // It takes no room: the page is no wider than the window.
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true);
+      expect(await painted(page, 'cloud-11')).toBeGreaterThan(100);
+      expect(await painted(page, 'birds')).toBeGreaterThan(10);
+    });
+  }
+
+  test('the sky does not move the title', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const title = page.getByRole('heading', { level: 1 });
+    const controls = page.getByRole('button', { name: 'Listen' });
+    const before = [await boxOf(title), await boxOf(controls)];
+    await page.getByTestId('hero-sky').evaluate((sky) => sky.remove());
+    expect([await boxOf(title), await boxOf(controls)]).toEqual(before);
+  });
+
+  test('stars come out beside the title only in the dark theme', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const sky = page.getByTestId('hero-sky');
+    await expect(sky).toHaveAttribute('data-painted', 'light');
+    expect(await painted(page, 'stars')).toBe(0);
+    await page.getByRole('button', { name: TO_DARK }).click();
+    await expect(sky).toHaveAttribute('data-painted', 'dark');
+    expect(await painted(page, 'stars')).toBeGreaterThan(20);
+  });
+
+  test('clouds drift and the birds cross once; off screen everything pauses', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(page.getByTestId('hero-sky')).toHaveAttribute(
+      'data-painted',
+      'light'
+    );
+    const parts = await motion(page);
+    const clouds = parts.filter((p) => p.part.startsWith('cloud-'));
+    expect(clouds).toHaveLength(3);
+    for (const cloud of clouds) {
+      expect(cloud.animations).toEqual([
+        { state: 'running', iterations: Number.POSITIVE_INFINITY },
+      ]);
+    }
+    const birds = parts.find((p) => p.part === 'birds');
+    expect(birds?.animations.map((a) => a.iterations)).toEqual([1]);
+
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    await expect(page.getByTestId('hero-sky')).toHaveAttribute(
+      'data-paused',
+      ''
+    );
+    const away = await motion(page);
+    expect(
+      away
+        .filter((p) => p.part.startsWith('cloud-'))
+        .every((p) => p.animations.every((a) => a.state === 'paused'))
+    ).toBe(true);
+  });
+
+  test('with reduced motion nothing beside the title moves', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.getByTestId('hero-sky')).toHaveAttribute(
+      'data-painted',
+      'light'
+    );
+    const first = await motion(page);
+    expect(first.every((p) => p.animations.length === 0)).toBe(true);
+    await page.waitForTimeout(600);
+    expect(await motion(page)).toEqual(first);
+    // The birds are there, at rest, not waiting off stage.
+    const sky = await boxOf(page.getByTestId('hero-sky'));
+    const birds = first.find((p) => p.part === 'birds');
+    expect(birds?.left).toBeGreaterThan(sky.x);
+    expect(birds?.left).toBeLessThan(sky.x + sky.width);
   });
 });

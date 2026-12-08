@@ -524,3 +524,92 @@
     }
   }
 }
+
+/* The little sky beside the home title. Wide screens only: below this width
+   there is no empty space to the right of the title. */
+@layer components {
+  .hero-sky {
+    display: none;
+  }
+
+  @media (min-width: 1080px) {
+    .hero-sky {
+      display: block;
+      position: absolute;
+      /* Starts past the title's widest line (760px) and runs out to the window
+         edge, never wider than 620px. Above the title it uses some of the gap
+         under the header; it stops where the intro stops, above the buttons. */
+      top: -56px;
+      bottom: 0;
+      left: 780px;
+      width: min(
+        620px,
+        calc(
+          100% -
+          780px +
+          max(clamp(20px, 5vw, 72px), (100vw - 1180px) / 2 + 72px)
+        )
+      );
+      overflow: hidden;
+      pointer-events: none;
+      container-type: size;
+      /* Clouds and birds fade in and out at the sides instead of being cut. */
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 24%,
+        #000 80%,
+        transparent
+      );
+    }
+  }
+
+  .hero-cloud,
+  .hero-birds {
+    position: absolute;
+    left: 0;
+  }
+
+  /* Where things rest when nothing moves (reduced motion). */
+  .hero-cloud {
+    transform: translateX(calc(var(--start) * 100cqw));
+  }
+
+  .hero-birds {
+    top: 26%;
+    transform: translateX(56cqw);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-cloud {
+      animation: cloud-drift var(--drift) linear var(--head-start) infinite;
+    }
+
+    /* Once, a moment after load; it ends out of sight and stays there. */
+    .hero-birds {
+      animation: birds-cross 26s linear 1.6s 1 both;
+    }
+
+    .hero-sky[data-paused] > * {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes cloud-drift {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100cqw);
+    }
+  }
+
+  @keyframes birds-cross {
+    from {
+      transform: translate(100cqw, 18cqh);
+    }
+    to {
+      transform: translate(-100%, -22cqh);
+    }
+  }
+}
