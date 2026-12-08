@@ -31,13 +31,13 @@ export default function BlogLayout({ post, children }: BlogLayoutProps) {
       <p className="text-muted text-sm">
         Share on{' '}
         <a
-          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+          href={`https://x.com/intent/post?text=${encodeURIComponent(
             post.title
-          )}&url=${encodeURIComponent(postUrl)}`}
+          )}&url=${encodeURIComponent(postUrl)}&via=shaakirul`}
           rel="noopener noreferrer"
           target="_blank"
         >
-          Twitter
+          X
         </a>
         ,{' '}
         <a

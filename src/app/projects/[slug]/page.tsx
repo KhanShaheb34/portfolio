@@ -162,6 +162,8 @@ export async function generateMetadata({ params }: ProjectPageProps) {
     },
     twitter: {
       card: 'summary_large_image',
+      site: '@shaakirul',
+      creator: '@shaakirul',
       title: project.title,
       description: project.description,
       ...(firstImage ? { images: [firstImage] } : {}),

@@ -345,7 +345,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Website: [https://shakirul.com](https://shakirul.com)
 - GitHub: [@KhanShaheb34](https://github.com/KhanShaheb34)
 - LinkedIn: [shakirulhasan](https://linkedin.com/in/shakirulhasan)
-- Twitter: [@\_khanshaheb](https://x.com/_khanshaheb)
+- X: [@shaakirul](https://x.com/shaakirul)
 
 ## 🤝 Contributing
 
