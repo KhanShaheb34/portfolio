@@ -197,3 +197,41 @@ test.describe('not found', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('home', () => {
+  test('home is complete without scripts', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(page.getByText('The dates are in the resume.')).toBeVisible();
+    await expect(page.getByText('Sylhet, Bangladesh.')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'All twelve, in detail' })
+    ).toBeVisible();
+    await context.close();
+  });
+
+  test('reduced motion gets the finished page', async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    await context.close();
+  });
+
+  test('phone shows two tabs', async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Notes · 16' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Notes', exact: true })
+    ).toBeVisible();
+    await expect(page.getByText('Who are you?')).toBeHidden();
+    await context.close();
+  });
+});

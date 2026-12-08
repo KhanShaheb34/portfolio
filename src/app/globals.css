@@ -325,3 +325,151 @@
     color: var(--muted);
   }
 }
+
+@layer components {
+  /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
+  [data-seg] {
+    transition:
+      opacity 0.45s ease,
+      filter 0.6s ease;
+  }
+
+  [data-seg][data-state="w"] {
+    opacity: 0;
+    filter: blur(8px);
+    visibility: hidden;
+  }
+
+  [data-seg][data-state="s"] {
+    opacity: 0.6;
+    filter: blur(3.5px);
+  }
+
+  /* Inside the conversation the highlight sweeps in when its sentence is final. */
+  [data-seg] .hl {
+    animation: none;
+    background-size: 0% 100%;
+    transition: background-size 0.6s ease 0.1s;
+  }
+
+  [data-seg][data-state="f"] .hl {
+    background-size: 100% 100%;
+  }
+
+  [data-note] {
+    transition:
+      opacity 0.5s ease,
+      transform 0.5s ease;
+  }
+
+  [data-note][data-state="w"] {
+    opacity: 0;
+    transform: translateY(6px);
+    visibility: hidden;
+  }
+
+  .nbox-open {
+    stroke: var(--muted);
+  }
+
+  .nbox {
+    stroke: var(--ink);
+    fill: transparent;
+    transition: fill 0.25s ease 0.15s;
+  }
+
+  [data-note][data-state="f"] .nbox {
+    fill: var(--ink);
+  }
+
+  .ntick {
+    stroke: var(--bg);
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    transition: stroke-dashoffset 0.35s ease 0.3s;
+  }
+
+  [data-note][data-state="f"] .ntick {
+    stroke-dashoffset: 0;
+  }
+
+  /* Equaliser bars beside the status text. */
+  .eq span {
+    display: block;
+    width: 2px;
+    height: 14px;
+    background: var(--acc);
+    transform-origin: 50% 100%;
+    transform: scaleY(0.2);
+  }
+
+  .eq[data-on] span {
+    animation: eq 0.9s ease-in-out infinite;
+  }
+
+  .eq[data-on] span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .eq[data-on] span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  .eq[data-on] span:nth-child(4) {
+    animation-delay: 0.45s;
+  }
+
+  .eq[data-on] span:nth-child(5) {
+    animation-delay: 0.6s;
+  }
+
+  @keyframes eq {
+    0%,
+    100% {
+      transform: scaleY(0.2);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  /*
+   * First visit: the script in <head> marks <html data-convo="play"> so the
+   * conversation starts hidden instead of flashing finished. Once the page's
+   * own scripts are running (data-convo-live) the states above take over.
+   */
+  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
+    :is([data-seg], [data-note]) {
+    opacity: 0;
+  }
+
+  /* Phone: two tabs instead of two columns, but only once scripts run. */
+  .convo-tabs {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    [data-convo-live] .convo-tabs {
+      display: flex;
+    }
+
+    /* !important: the columns carry a display utility, and utilities outrank this layer. */
+    [data-convo-live] [data-col][data-off] {
+      display: none !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-seg],
+    [data-seg] .hl,
+    [data-note],
+    .nbox,
+    .ntick {
+      transition: none;
+    }
+
+    .eq[data-on] span {
+      animation: none;
+    }
+  }
+}

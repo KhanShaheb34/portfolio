@@ -10,7 +10,11 @@ test.describe('instant navigations', () => {
       async () => {
         await page.goto('/');
         await expect(page.getByTestId('home-shell')).toBeVisible();
-        await expect(page.getByText('INTRO', { exact: true })).toBeVisible();
+        await expect(
+          page.getByRole('heading', {
+            name: 'A short conversation with Shakirul Hasan Khan.',
+          })
+        ).toBeVisible();
       },
       { baseURL: BASE_URL }
     );
@@ -33,9 +37,11 @@ test.describe('instant navigations', () => {
     });
   });
 
-  test('home to montu commits the project shell', async ({ page }) => {
+  test('home to gg commits the project shell', async ({ page }) => {
+    // Reduced motion gives the finished page, so the notes are there at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const trigger = page.locator('a[href="/projects/montu-mia"]');
+    const trigger = page.locator('a[href="/projects/gg"]');
     await expect(trigger).toBeVisible();
 
     await instant(page, async () => {
