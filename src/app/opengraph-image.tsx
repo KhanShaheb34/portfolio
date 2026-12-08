@@ -7,6 +7,23 @@ export const size = {
 };
 export const contentType = 'image/png';
 
+const PAGE = '#FBFBFA';
+const INK = '#1B1B1F';
+const MUTED = '#62646B';
+const PEACH = '#EE8155';
+const TICK = 'rgba(27, 27, 31, 0.28)';
+
+const TICKS = 61;
+const TALL_EVERY = 5;
+const PLAYHEAD_AT = 22;
+const TALL = 22;
+const SHORT = 12;
+
+const ticks = Array.from({ length: TICKS }, (_, position) => ({
+  position,
+  tall: position % TALL_EVERY === 0,
+}));
+
 export default function Image() {
   return new ImageResponse(
     <div
@@ -15,90 +32,84 @@ export default function Image() {
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#141210',
-        color: '#efefef',
-        fontFamily: 'monospace',
+        justifyContent: 'space-between',
+        padding: '84px 96px 88px',
+        background: PAGE,
+        color: INK,
       }}
     >
-      {/* Background Pattern */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'linear-gradient(135deg, #141210 0%, #201e18 100%)',
-        }}
-      />
-
-      {/* Main Content */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          zIndex: 1,
-          padding: '60px',
-        }}
-      >
-        {/* Name */}
-        <h1
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div
           style={{
-            fontSize: '72px',
-            fontWeight: '700',
-            margin: '0 0 20px 0',
-            color: '#fff',
+            display: 'flex',
+            fontSize: 22,
+            letterSpacing: '0.08em',
             textTransform: 'uppercase',
-            letterSpacing: '0.05em',
+            color: MUTED,
+          }}
+        >
+          shakirul.com
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            marginTop: 56,
+            fontSize: 84,
+            fontWeight: 600,
+            letterSpacing: '-0.02em',
+            lineHeight: 1.1,
           }}
         >
           Shakirul Hasan Khan
-        </h1>
-
-        {/* Title */}
-        <p
+        </div>
+        <div
           style={{
-            fontSize: '36px',
-            margin: '0 0 40px 0',
-            color: '#ffe0c2',
-            fontWeight: '400',
+            display: 'flex',
+            marginTop: 28,
+            fontSize: 38,
+            lineHeight: 1.35,
+            color: MUTED,
           }}
         >
-          Software engineer
-        </p>
-
-        {/* Description */}
-        <p
-          style={{
-            fontSize: '24px',
-            margin: '0',
-            color: '#b4b4b4',
-            maxWidth: '800px',
-            lineHeight: 1.4,
-          }}
-        >
-          I work on Peaches at Ramble. I write Montu Mia's System Design.
-        </p>
+          A short conversation, and the notes it turned into.
+        </div>
       </div>
 
-      {/* Decorative Element */}
+      {/* Tick ruler with the peach playhead, as on the home page. */}
       <div
         style={{
-          position: 'absolute',
-          bottom: '40px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '200px',
-          height: '2px',
-          background: '#ffe0c2',
-          opacity: 0.6,
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          height: 44,
         }}
-      />
+      >
+        {ticks.map((tick) => {
+          if (tick.position === PLAYHEAD_AT) {
+            return (
+              <div
+                key={tick.position}
+                style={{
+                  width: 4,
+                  height: 44,
+                  borderRadius: 2,
+                  background: PEACH,
+                }}
+              />
+            );
+          }
+          return (
+            <div
+              key={tick.position}
+              style={{
+                width: 2,
+                height: tick.tall ? TALL : SHORT,
+                background: TICK,
+              }}
+            />
+          );
+        })}
+      </div>
     </div>,
     {
       ...size,

@@ -1,3 +1,4 @@
+import { cacheLife } from 'next/cache';
 import Link from 'next/link';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
 import { NAV_ITEMS } from './SiteHeader';
@@ -21,6 +22,8 @@ const CHIP =
 // biome-ignore lint/suspicious/useAwait: a "use cache" function has to be async
 async function copyrightYear() {
   'use cache';
+  // The year only has to be right within a day; no need to rebuild pages every 15 minutes.
+  cacheLife('days');
   return new Date().getFullYear();
 }
 
