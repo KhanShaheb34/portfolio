@@ -15,17 +15,26 @@ type ConversationProps = {
   askEnabled: boolean;
 };
 
-const listenLater = () => {
-  // Listen mode is wired up with the audio.
-};
-
 /** The home page: a transcript that plays and the notes it turns into. */
 export default function Conversation({
   data,
   projectCount,
 }: ConversationProps) {
-  const { live, snap, status, moving, actLabel, onAct, finish, blockRefs } =
-    usePlayback(data);
+  const {
+    live,
+    snap,
+    status,
+    moving,
+    actLabel,
+    onAct,
+    listenLabel,
+    onListen,
+    listening,
+    finish,
+    blockRefs,
+    audioRef,
+    onAudioError,
+  } = usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
   const noteCount = snap.notes.filter(Boolean).length;
 
@@ -33,7 +42,7 @@ export default function Conversation({
   // finishes the conversation.
   const openNotes = () => {
     setTab('notes');
-    if (!snap.done) {
+    if (!(listening || snap.done)) {
       finish();
     }
   };
@@ -42,12 +51,20 @@ export default function Conversation({
     <div data-convo-live={live ? '' : undefined} data-convo-root>
       <ConvoControls
         actLabel={actLabel}
-        listenLabel="Listen"
+        listenLabel={listenLabel}
         moving={moving}
         onAct={onAct}
-        onListen={listenLater}
+        onListen={onListen}
         percent={snap.percent}
         status={status}
+      />
+
+      {/* biome-ignore lint/a11y/useMediaCaption: the transcript on this page is the caption, and it follows the voice */}
+      <audio
+        onError={onAudioError}
+        preload="none"
+        ref={audioRef}
+        src="/audio/conversation-mix.mp3"
       />
 
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to two view buttons */}

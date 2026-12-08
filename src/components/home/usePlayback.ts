@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -15,17 +16,21 @@ import {
   snapshot,
 } from '@/lib/conversation';
 import { SEEN_KEY } from '@/lib/theme';
+import { clock, useAudioClock } from './useAudioClock';
 
 /**
  * done: everything is on the page.
  * silent: each block plays when it scrolls into view. `starts` holds the
  * second each block started (or will start); null means not yet.
+ * listen: the page follows the audio. `time` is the audio position in seconds.
  */
-type Play = { mode: 'done' } | { mode: 'silent'; starts: (number | null)[] };
+type Play =
+  | { mode: 'done' }
+  | { mode: 'silent'; starts: (number | null)[] }
+  | { mode: 'listen'; playing: boolean; time: number };
 
 /** A start so far in the past that the block is simply finished. */
 const FINISHED = Number.NEGATIVE_INFINITY;
-const MS = 1000;
 const TICK_MS = 100;
 /** Keep ticking this long after a block ends, so its last transition runs. */
 const SETTLE = 0.3;
@@ -33,8 +38,8 @@ const START_DELAY = 0.2;
 /** If nothing has scrolled into view by now, play the blocks in order. */
 const FALLBACK_MS = 1500;
 const IN_VIEW = 0.2;
-
-const clock = () => performance.now() / MS;
+/** Within this many seconds of the end counts as the end. */
+const END_EPS = 0.05;
 
 /** A first visit with motion allowed plays; everyone else gets the finished page. */
 function shouldPlay(): boolean {
@@ -57,6 +62,76 @@ function markSeen() {
   }
 }
 
+/** Queue block `index` behind whatever is still playing. */
+function queueBlock(
+  starts: (number | null)[],
+  index: number,
+  lengths: number[]
+): (number | null)[] {
+  // Blocks the visitor scrolled past without seeing are simply finished.
+  const next = starts.map((start, j) =>
+    j < index && start === null ? FINISHED : start
+  );
+  let begin = clock();
+  for (const [j, start] of next.entries()) {
+    if (j !== index && start !== null && Number.isFinite(start)) {
+      begin = Math.max(begin, start + (lengths.at(j) ?? 0));
+    }
+  }
+  return next.map((start, j) => (j === index ? begin : start));
+}
+
+function toClock(play: Play, now: number, rate: number): Clock {
+  if (play.mode === 'listen') {
+    return { mode: 'listen', time: play.time, playing: play.playing };
+  }
+  if (play.mode === 'silent') {
+    return {
+      mode: 'silent',
+      elapsed: play.starts.map((start) =>
+        start === null || now < start ? null : (now - start) * rate
+      ),
+    };
+  }
+  return { mode: 'done' };
+}
+
+/** True while a silent block is playing or queued to play. */
+function isBusy(play: Play, now: number, lengths: number[]): boolean {
+  return (
+    play.mode === 'silent' &&
+    play.starts.some(
+      (start, i) =>
+        start !== null &&
+        Number.isFinite(start) &&
+        now < start + (lengths.at(i) ?? 0) + SETTLE
+    )
+  );
+}
+
+function statusOf(play: Play, done: boolean, busy: boolean): string {
+  if (play.mode === 'listen' && play.playing) {
+    return 'Speaking';
+  }
+  if (done) {
+    return 'Noted';
+  }
+  // Silent and nothing started yet: the first block is about to.
+  const waiting =
+    play.mode === 'silent' && play.starts.every((start) => start === null);
+  return busy || waiting ? 'Listening' : 'Paused';
+}
+
+function listenLabelOf(play: Play, done: boolean): string {
+  if (play.mode !== 'listen') {
+    return 'Listen';
+  }
+  if (play.playing) {
+    return 'Pause';
+  }
+  return done ? 'Listen again' : 'Resume';
+}
+
 export type Playback = {
   /** True once scripts are running on the page. */
   live: boolean;
@@ -66,17 +141,80 @@ export type Playback = {
   moving: boolean;
   actLabel: string;
   onAct: () => void;
+  listenLabel: string;
+  onListen: () => void;
+  /** True from the first press of Listen until Skip or Replay. */
+  listening: boolean;
   /** Stop the playback and show everything. */
   finish: () => void;
   /** Ref callbacks for the six blocks, for the scroll observer. */
   blockRefs: ((el: HTMLDivElement | null) => void)[];
+  audioRef: RefObject<HTMLAudioElement | null>;
+  onAudioError: () => void;
 };
+
+/** Starts a silent block when it scrolls into view. */
+function useBlocksInView(
+  active: boolean,
+  count: number,
+  onBlock: (index: number) => void,
+  onNothing: () => void
+) {
+  const els = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    const blocks = els.current;
+    const observer =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver(
+            (entries) => {
+              const hits = entries
+                .filter((entry) => entry.isIntersecting)
+                .map((entry) => blocks.indexOf(entry.target as HTMLDivElement))
+                .filter((index) => index >= 0)
+                .sort((a, b) => a - b);
+              for (const index of hits) {
+                onBlock(index);
+              }
+            },
+            { threshold: IN_VIEW }
+          );
+    for (const el of blocks) {
+      if (el) {
+        observer?.observe(el);
+      }
+    }
+    const fallback = window.setTimeout(onNothing, FALLBACK_MS);
+    return () => {
+      observer?.disconnect();
+      window.clearTimeout(fallback);
+    };
+  }, [active, onBlock, onNothing]);
+
+  return useMemo(
+    () =>
+      Array.from(
+        { length: count },
+        (_, index) => (el: HTMLDivElement | null) => {
+          els.current[index] = el;
+        }
+      ),
+    [count]
+  );
+}
 
 export function usePlayback(data: Conversation): Playback {
   const [live, setLive] = useState(false);
   const [play, setPlay] = useState<Play>({ mode: 'done' });
   const [now, setNow] = useState(0);
-  const blockEls = useRef<(HTMLDivElement | null)[]>([]);
+  const audio = useAudioClock(data.duration);
+  // The latest state, for handlers that must read it without waiting for a render.
+  const current = useRef(play);
+  current.current = play;
 
   const lengths = useMemo(
     () => data.blocks.map((block) => block.silentDuration / data.rate),
@@ -104,94 +242,63 @@ export function usePlayback(data: Conversation): Playback {
   }, [lengths]);
 
   const playAll = useCallback(() => {
+    audio.stop();
     setNow(clock());
     setPlay({ mode: 'silent', starts: sequence() });
-  }, [sequence]);
+  }, [audio.stop, sequence]);
 
   const finish = useCallback(() => {
+    audio.stop();
     markSeen();
     setPlay({ mode: 'done' });
-  }, []);
+  }, [audio.stop]);
 
-  /** A block scrolled into view: queue it behind whatever is still playing. */
   const startBlock = useCallback(
     (index: number) => {
       setNow(clock());
-      setPlay((prev) => {
-        if (prev.mode !== 'silent' || prev.starts.at(index) !== null) {
-          return prev;
-        }
-        // Blocks the visitor scrolled past without seeing are simply finished.
-        const starts = prev.starts.map((start, j) =>
-          j < index && start === null ? FINISHED : start
-        );
-        let begin = clock();
-        for (const [j, start] of starts.entries()) {
-          if (j !== index && start !== null && Number.isFinite(start)) {
-            begin = Math.max(begin, start + (lengths.at(j) ?? 0));
-          }
-        }
-        return {
-          mode: 'silent',
-          starts: starts.map((start, j) => (j === index ? begin : start)),
-        };
-      });
+      setPlay((prev) =>
+        prev.mode === 'silent' && prev.starts.at(index) === null
+          ? { mode: 'silent', starts: queueBlock(prev.starts, index, lengths) }
+          : prev
+      );
     },
     [lengths]
   );
 
-  const silent = play.mode === 'silent';
+  const playIfIdle = useCallback(() => {
+    setNow(clock());
+    setPlay((prev) =>
+      prev.mode === 'silent' && prev.starts.every((start) => start === null)
+        ? { mode: 'silent', starts: sequence() }
+        : prev
+    );
+  }, [sequence]);
 
-  useEffect(() => {
-    if (!silent) {
-      return;
+  const blockRefs = useBlocksInView(
+    play.mode === 'silent',
+    data.blocks.length,
+    startBlock,
+    playIfIdle
+  );
+
+  /** Listen, then Pause, then Resume; after the end, Listen again. */
+  const toggleListen = useCallback(() => {
+    const was = current.current;
+    const ended = was.mode === 'listen' && was.time >= audio.length() - END_EPS;
+    if (was.mode !== 'listen' || ended) {
+      audio.begin();
+      setPlay({ mode: 'listen', playing: true, time: 0 });
+    } else if (was.playing) {
+      setPlay({ mode: 'listen', playing: false, time: audio.pause() });
+    } else {
+      setPlay({ mode: 'listen', playing: true, time: audio.resume() });
     }
-    const els = blockEls.current;
-    const observer =
-      typeof IntersectionObserver === 'undefined'
-        ? null
-        : new IntersectionObserver(
-            (entries) => {
-              const hits = entries
-                .filter((entry) => entry.isIntersecting)
-                .map((entry) => els.indexOf(entry.target as HTMLDivElement))
-                .filter((index) => index >= 0)
-                .sort((a, b) => a - b);
-              for (const index of hits) {
-                startBlock(index);
-              }
-            },
-            { threshold: IN_VIEW }
-          );
-    for (const el of els) {
-      if (el) {
-        observer?.observe(el);
-      }
-    }
-    const fallback = window.setTimeout(() => {
-      setNow(clock());
-      setPlay((prev) =>
-        prev.mode === 'silent' && prev.starts.every((s) => s === null)
-          ? { mode: 'silent', starts: sequence() }
-          : prev
-      );
-    }, FALLBACK_MS);
-    return () => {
-      observer?.disconnect();
-      window.clearTimeout(fallback);
-    };
-  }, [silent, startBlock, sequence]);
+  }, [audio.begin, audio.length, audio.pause, audio.resume]);
 
-  const starts = play.mode === 'silent' ? play.starts : null;
-  const busy =
-    starts?.some(
-      (start, i) =>
-        start !== null &&
-        Number.isFinite(start) &&
-        now < start + (lengths.at(i) ?? 0) + SETTLE
-    ) ?? false;
-  const waiting = starts?.every((start) => start === null) ?? false;
+  const busy = isBusy(play, now, lengths);
+  const speaking = play.mode === 'listen' && play.playing;
 
+  // Silent playback: re-render ten times a second while something moves.
   useEffect(() => {
     if (!busy) {
       return;
@@ -200,47 +307,50 @@ export function usePlayback(data: Conversation): Playback {
     return () => window.clearInterval(id);
   }, [busy]);
 
-  const time: Clock = starts
-    ? {
-        mode: 'silent',
-        elapsed: starts.map((start) =>
-          start === null || now < start ? null : (now - start) * data.rate
-        ),
+  // Listen: follow the audio's clock, and stop at its end.
+  useEffect(() => {
+    if (!speaking) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      const time = audio.time(true);
+      const over = time >= audio.length() - END_EPS;
+      const at = over ? audio.finish() : time;
+      if (over) {
+        markSeen();
       }
-    : { mode: 'done' };
-  const snap = snapshot(data, time);
+      setPlay((prev) =>
+        prev.mode === 'listen' && prev.playing
+          ? { mode: 'listen', playing: !over, time: at }
+          : prev
+      );
+    }, TICK_MS);
+    return () => window.clearInterval(id);
+  }, [speaking, audio.time, audio.length, audio.finish]);
 
-  // Played to the end: remember it, so the next visit opens finished.
-  const played = silent && snap.done;
+  const snap = snapshot(data, toClock(play, now, data.rate));
+
+  // Silent playback reached the end: remember it, so the next visit opens finished.
+  const played = play.mode === 'silent' && snap.done;
   useEffect(() => {
     if (played) {
       finish();
     }
   }, [played, finish]);
 
-  const blockRefs = useMemo(
-    () =>
-      data.blocks.map((_, index) => (el: HTMLDivElement | null) => {
-        blockEls.current[index] = el;
-      }),
-    [data]
-  );
-
-  let status = 'Paused';
-  if (snap.done) {
-    status = 'Noted';
-  } else if (busy || waiting) {
-    status = 'Listening';
-  }
-
   return {
     live,
     snap,
-    status,
-    moving: busy,
+    status: statusOf(play, snap.done, busy),
+    moving: busy || speaking,
     actLabel: snap.done ? 'Replay' : 'Skip to notes',
     onAct: snap.done ? playAll : finish,
+    listenLabel: listenLabelOf(play, snap.done),
+    onListen: toggleListen,
+    listening: play.mode === 'listen',
     finish,
     blockRefs,
+    audioRef: audio.audioRef,
+    onAudioError: audio.markFailed,
   };
 }

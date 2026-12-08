@@ -295,3 +295,50 @@ test.describe('home playback', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('listen mode', () => {
+  test('audio is silent until Listen', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    const idle = await page
+      .locator('audio')
+      .evaluate((a: HTMLAudioElement) => a.paused && a.currentTime === 0);
+    expect(idle).toBe(true);
+  });
+
+  test('listen, pause, resume', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Paused');
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+  });
+
+  test('a broken audio file falls back to a timer', async ({ page }) => {
+    await page.route('**/audio/**', (route) => route.abort());
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await expect(page.locator('[data-seg][data-state="f"]').nth(2)).toBeVisible(
+      { timeout: 8000 }
+    );
+  });
+
+  test('skip to notes stops the voice', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Noted');
+    const paused = await page
+      .locator('audio')
+      .evaluate((a: HTMLAudioElement) => a.paused);
+    expect(paused).toBe(true);
+    await expect(
+      page.getByRole('button', { name: 'Listen', exact: true })
+    ).toBeVisible();
+  });
+});
