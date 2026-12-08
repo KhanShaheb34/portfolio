@@ -112,6 +112,8 @@
     padding: 1px 4px;
     margin: 0 -2px;
     border-radius: 4px;
+    /* <mark> is yellow by default; only the peach sweep should show. */
+    background-color: transparent;
     background-image: linear-gradient(var(--hl), var(--hl));
     background-repeat: no-repeat;
     background-size: 100% 100%;

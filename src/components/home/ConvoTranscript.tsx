@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import RichText from '@/components/transcript/RichText';
 import type { Block, SegState } from '@/lib/conversation';
 
@@ -8,8 +8,8 @@ type ConvoTranscriptProps = {
   sentences: SegState[][];
   /** Hidden on a phone while the Notes tab is open. */
   off: boolean;
-  /** Receives each block's element, for the scroll observer. */
-  blockRef: (index: number) => Ref<HTMLDivElement>;
+  /** One ref callback per block, for the scroll observer. */
+  blockRefs: ((el: HTMLDivElement | null) => void)[];
   /** The visitor's own questions and the Ask box, after the six blocks. */
   children?: ReactNode;
 };
@@ -20,7 +20,7 @@ export default function ConvoTranscript({
   questions,
   sentences,
   off,
-  blockRef,
+  blockRefs,
   children,
 }: ConvoTranscriptProps) {
   return (
@@ -33,7 +33,7 @@ export default function ConvoTranscript({
       {blocks.map((block, b) => {
         const asked = questions.at(b) ?? 'f';
         return (
-          <div className="flex gap-5" key={block.time} ref={blockRef(b)}>
+          <div className="flex gap-5" key={block.time} ref={blockRefs.at(b)}>
             <span
               className="lab phone:hidden flex-[0_0_48px] pt-[3px] normal-case tracking-normal"
               data-seg

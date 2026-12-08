@@ -1,10 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
-import { type Conversation as Data, snapshot } from '@/lib/conversation';
+import { useState } from 'react';
+import type { Conversation as Data } from '@/lib/conversation';
 import ConvoControls from './ConvoControls';
 import ConvoNotes from './ConvoNotes';
 import ConvoTranscript from './ConvoTranscript';
+import { usePlayback } from './usePlayback';
 
 type Tab = 'transcript' | 'notes';
 
@@ -14,8 +15,8 @@ type ConversationProps = {
   askEnabled: boolean;
 };
 
-const noop = () => {
-  // Wired up with playback.
+const listenLater = () => {
+  // Listen mode is wired up with the audio.
 };
 
 /** The home page: a transcript that plays and the notes it turns into. */
@@ -23,27 +24,30 @@ export default function Conversation({
   data,
   projectCount,
 }: ConversationProps) {
-  const [live, setLive] = useState(false);
+  const { live, snap, status, moving, actLabel, onAct, finish, blockRefs } =
+    usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
-
-  // Scripts are running: the phone tabs can take over from the stacked layout.
-  useLayoutEffect(() => {
-    setLive(true);
-  }, []);
-
-  const snap = snapshot(data, { mode: 'done' });
   const noteCount = snap.notes.filter(Boolean).length;
+
+  // On a phone the notes tab has nothing to show mid-playback, so opening it
+  // finishes the conversation.
+  const openNotes = () => {
+    setTab('notes');
+    if (!snap.done) {
+      finish();
+    }
+  };
 
   return (
     <div data-convo-live={live ? '' : undefined} data-convo-root>
       <ConvoControls
-        actLabel="Replay"
+        actLabel={actLabel}
         listenLabel="Listen"
-        moving={snap.active}
-        onAct={noop}
-        onListen={noop}
+        moving={moving}
+        onAct={onAct}
+        onListen={listenLater}
         percent={snap.percent}
-        status="Noted"
+        status={status}
       />
 
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to two view buttons */}
@@ -59,14 +63,14 @@ export default function Conversation({
         />
         <TabButton
           label={`Notes · ${noteCount}`}
-          onSelect={() => setTab('notes')}
+          onSelect={openNotes}
           selected={tab === 'notes'}
         />
       </div>
 
       <div className="mt-14 flex flex-wrap items-start justify-between gap-x-[88px] gap-y-14">
         <ConvoTranscript
-          blockRef={() => null}
+          blockRefs={blockRefs}
           blocks={data.blocks}
           off={tab === 'notes'}
           questions={snap.questions}

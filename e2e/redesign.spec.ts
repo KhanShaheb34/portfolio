@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
+const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
 const TO_DARK = /Switch to the dark theme/;
 const TOGGLE = /Switch to the/;
@@ -233,5 +235,63 @@ test.describe('home', () => {
     ).toBeVisible();
     await expect(page.getByText('Who are you?')).toBeHidden();
     await context.close();
+  });
+});
+
+test.describe('home playback', () => {
+  test('first visit plays, skip finishes, reload stays finished', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await expect(page.locator('[data-seg][data-state="w"]')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await page.getByRole('button', { name: 'Replay' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+  });
+
+  test('the opening finishes by itself', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 4000 });
+    await page.goto('/');
+    await expect(page.getByTestId('status')).toHaveText('Noted', {
+      timeout: 25_000,
+    });
+  });
+
+  test('content unhides if hydration never arrives', async ({ page }) => {
+    // Scripts fail to load; the stylesheet (same folder) still arrives.
+    await page.route(SCRIPT_CHUNK, (route) => route.abort());
+    await page.goto('/');
+    const line = page
+      .locator('[data-seg]')
+      .filter({ hasText: 'The dates are in the resume.' });
+    // The gate hides the conversation while it waits for the page's scripts,
+    await expect(line).toHaveCSS('opacity', '0');
+    // and gives up after four seconds so the content is never lost.
+    await expect(line).toHaveCSS('opacity', '1', { timeout: 6000 });
+  });
+
+  test('a first visit that arrives from another page still plays', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+    await page.getByRole('link', { name: 'Shakirul Hasan Khan' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+  });
+
+  test('opening the notes tab on a phone finishes the playback', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await page.getByRole('button', { name: NOTES_TAB }).click();
+    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await expect(
+      page.getByRole('button', { name: 'Notes · 16' })
+    ).toBeVisible();
   });
 });
