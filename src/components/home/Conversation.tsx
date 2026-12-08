@@ -1,13 +1,23 @@
 'use client';
 
 import { useState } from 'react';
+import RichText from '@/components/transcript/RichText';
+import type { AskReply } from '@/lib/ask/schema';
 import type { Conversation as Data } from '@/lib/conversation';
+import AskBox from './AskBox';
+import AskedPair, { AskFallback } from './AskedPair';
 import ConvoControls from './ConvoControls';
 import ConvoNotes from './ConvoNotes';
 import ConvoTranscript from './ConvoTranscript';
 import { usePlayback } from './usePlayback';
 
 type Tab = 'transcript' | 'notes';
+
+type Asked = { id: string; question: string; answer: string };
+type AskedNote = { id: string; text: string };
+
+/** The fixed out-of-scope line names the address; link it wherever an answer does. */
+const EMAIL = [{ phrase: 'hi@shakirul.com', href: 'mailto:hi@shakirul.com' }];
 
 type ConversationProps = {
   data: Data;
@@ -19,6 +29,7 @@ type ConversationProps = {
 export default function Conversation({
   data,
   projectCount,
+  askEnabled,
 }: ConversationProps) {
   const {
     live,
@@ -36,7 +47,22 @@ export default function Conversation({
     onAudioError,
   } = usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
-  const noteCount = snap.notes.filter(Boolean).length;
+  const [asked, setAsked] = useState<Asked[]>([]);
+  const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
+  const noteCount = snap.notes.filter(Boolean).length + askedNotes.length;
+
+  // An answered question joins the transcript; its facts join the notes.
+  const onAsked = (question: string, reply: AskReply) => {
+    const id = `${Date.now()}-${question}`;
+    setAsked((before) => [...before, { id, question, answer: reply.answer }]);
+    setAskedNotes((before) => [
+      ...before,
+      ...[...new Set(reply.notes)].map((text) => ({
+        id: `${id}-${text}`,
+        text,
+      })),
+    ]);
+  };
 
   // On a phone the notes tab has nothing to show mid-playback, so opening it
   // finishes the conversation.
@@ -92,13 +118,46 @@ export default function Conversation({
           off={tab === 'notes'}
           questions={snap.questions}
           sentences={snap.sentences}
-        />
+        >
+          {askEnabled ? (
+            <>
+              <div aria-live="polite" className="contents">
+                {asked.map((pair) => (
+                  <AskedPair key={pair.id} question={pair.question}>
+                    <p className="ask-in m-0 text-pretty phone:text-[19px] text-[21px] leading-[1.6]">
+                      <RichText links={EMAIL} text={pair.answer} />
+                    </p>
+                  </AskedPair>
+                ))}
+              </div>
+              <AskBox onAsked={onAsked} />
+              <AskFallback className="ask-fallback" />
+            </>
+          ) : (
+            <AskFallback />
+          )}
+        </ConvoTranscript>
         <ConvoNotes
           notes={data.notes}
           off={tab === 'transcript'}
           projectCount={projectCount}
           shown={snap.notes}
-        />
+        >
+          {askedNotes.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <h3 className="lab">You asked</h3>
+              {askedNotes.map((note) => (
+                <div className="note-in flex gap-2.5" key={note.id}>
+                  <span aria-hidden="true" className="ck" />
+                  <span>
+                    <span className="sr-only">Done: </span>
+                    {note.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </ConvoNotes>
       </div>
     </div>
   );

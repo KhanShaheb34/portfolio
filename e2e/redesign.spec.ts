@@ -13,6 +13,14 @@ const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
 const TO_DARK = /Switch to the dark theme/;
 const TOGGLE = /Switch to the/;
+const ASK_LABEL = 'Your turn. Ask something.';
+const OUT_OF_SCOPE =
+  "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.";
+const SLOW_REPLY_MS = 500;
+const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_SERVER_ERROR = 500;
+const HTTP_UNAVAILABLE = 503;
 const TWELVE_THINGS = /^Twelve things so far\./;
 const EIGHT_ROLES = /^Eight roles since 2020\./;
 
@@ -218,6 +226,9 @@ test.describe('home', () => {
     await expect(
       page.getByRole('link', { name: 'All twelve, in detail' })
     ).toBeVisible();
+    // A form that needs scripts would do nothing here; the email line stands in.
+    await expect(page.getByLabel(ASK_LABEL)).toBeHidden();
+    await expect(page.getByText('Your turn. Write to')).toBeVisible();
     await context.close();
   });
 
@@ -389,5 +400,137 @@ test.describe('footer', () => {
     expect(light.painted).toBeGreaterThan(10_000);
     await page.getByRole('button', { name: TO_DARK }).click();
     await expect.poll(async () => (await corner()).sum).not.toBe(light.sum);
+  });
+});
+
+test.describe('ask box', () => {
+  test.beforeEach(async ({ page }) => {
+    // Reduced motion: the conversation starts finished.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  const reply = (page: Page, status: number, body?: object) =>
+    page.route('**/api/ask', (r) => r.fulfill({ status, json: body ?? {} }));
+
+  test('an answer joins the transcript and the notes', async ({ page }) => {
+    await reply(page, HTTP_OK, {
+      answer: 'Python on the server, Swift on Mac and iPhone.',
+      notes: ['Python, TypeScript, React, Swift'],
+      inScope: true,
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: "What's your stack?" }).click();
+    await expect(
+      page.getByText('Python on the server, Swift on Mac and iPhone.')
+    ).toBeVisible();
+    await expect(page.getByText('You asked', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Python, TypeScript, React, Swift')
+    ).toBeVisible();
+    await expect(page.getByLabel(ASK_LABEL)).toHaveValue('');
+  });
+
+  test('a failure keeps the question', async ({ page }) => {
+    await reply(page, HTTP_SERVER_ERROR);
+    await page.goto('/');
+    await page.getByLabel(ASK_LABEL).fill('What was hard about Peaches?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Not sent.' })
+    ).toBeVisible();
+    await expect(page.getByLabel(ASK_LABEL)).toHaveValue(
+      'What was hard about Peaches?'
+    );
+  });
+
+  test('a reply that is not an answer counts as a failure', async ({
+    page,
+  }) => {
+    await reply(page, HTTP_OK, { hello: 'world' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'What do you teach?' }).click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Not sent.' })
+    ).toBeVisible();
+    await expect(page.getByLabel(ASK_LABEL)).toHaveValue('What do you teach?');
+  });
+
+  test('out of scope shows the fixed line', async ({ page }) => {
+    await reply(page, HTTP_OK, {
+      answer: OUT_OF_SCOPE,
+      notes: [],
+      inScope: false,
+    });
+    await page.goto('/');
+    await page.getByLabel(ASK_LABEL).fill('What is your favourite film?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(
+      page.getByText("I can only answer from what's on this site.")
+    ).toBeVisible();
+    await expect(page.getByText('You asked', { exact: true })).toHaveCount(0);
+  });
+
+  test('empty and double submits send nothing extra', async ({ page }) => {
+    let sent = 0;
+    await page.route('**/api/ask', async (r) => {
+      sent += 1;
+      await new Promise((done) => setTimeout(done, SLOW_REPLY_MS));
+      await r.fulfill({
+        status: HTTP_OK,
+        json: { answer: 'Yes.', notes: [], inScope: true },
+      });
+    });
+    await page.goto('/');
+    const ask = page.getByRole('button', { name: 'Ask', exact: true });
+    await ask.click();
+    expect(sent).toBe(0);
+    await page.getByLabel(ASK_LABEL).fill('Do you teach?');
+    await ask.click();
+    await expect(page.getByText('Thinking', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Do you teach?', { exact: true })
+    ).toBeVisible();
+    await ask.click({ force: true });
+    await expect(page.getByText('Yes.')).toBeVisible();
+    expect(sent).toBe(1);
+  });
+
+  test('on a phone an asked note counts in the notes tab', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    await reply(page, HTTP_OK, {
+      answer: 'Python and system design.',
+      notes: ['Teaches Python and system design'],
+      inScope: true,
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'What do you teach?' }).click();
+    await expect(page.getByText('Python and system design.')).toBeVisible();
+    await page.getByRole('button', { name: 'Notes · 17' }).click();
+    await expect(
+      page.getByText('Teaches Python and system design')
+    ).toBeVisible();
+    await context.close();
+  });
+
+  test('the route refuses a bad body and is not answering yet', async ({
+    request,
+  }) => {
+    const bad = await request.post('/api/ask', { data: { nope: 1 } });
+    expect(bad.status()).toBe(HTTP_BAD_REQUEST);
+    const notJson = await request.post('/api/ask', {
+      data: 'hello',
+      headers: { 'content-type': 'text/plain' },
+    });
+    expect(notJson.status()).toBe(HTTP_BAD_REQUEST);
+    const good = await request.post('/api/ask', {
+      data: { question: 'What do you teach?' },
+    });
+    expect(good.status()).toBe(HTTP_UNAVAILABLE);
   });
 });

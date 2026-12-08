@@ -461,6 +461,50 @@
     }
   }
 
+  /* An answer to the visitor's own question settles in like a spoken sentence. */
+  .ask-in {
+    animation: ask-in 1s ease both;
+  }
+
+  @keyframes ask-in {
+    from {
+      opacity: 0.6;
+      filter: blur(3.5px);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  /* Its notes land once the answer has settled. */
+  .note-in {
+    animation: note-in 0.5s ease 1s both;
+  }
+
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /*
+   * The Ask box needs scripts. Until they run, the email line stands in for it.
+   * !important: both carry utilities, and utilities outrank this layer.
+   */
+  [data-convo-root]:not([data-convo-live]) .askpad {
+    display: none !important;
+  }
+
+  [data-convo-live] .ask-fallback {
+    display: none !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     [data-seg],
     [data-seg] .hl,
@@ -468,6 +512,11 @@
     .nbox,
     .ntick {
       transition: none;
+    }
+
+    .ask-in,
+    .note-in {
+      animation: none;
     }
 
     .eq[data-on] span {
