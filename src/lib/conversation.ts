@@ -1,0 +1,183 @@
+import conversationData from '@/data/conversation.json' with { type: 'json' };
+
+export type Range = [start: number, end: number];
+
+export type PhraseLink = { phrase: string; href: string };
+
+export type Sentence = {
+  text: string;
+  highlight?: string;
+  links?: PhraseLink[];
+  silent: Range;
+  voice: Range;
+};
+
+export type Block = {
+  time: string;
+  question: string;
+  voiceStart: number;
+  silentDuration: number;
+  sentences: Sentence[];
+};
+
+export type NoteGroupName =
+  | 'Who'
+  | 'In progress'
+  | 'Writing'
+  | 'Made'
+  | 'Worked at'
+  | 'Reach';
+
+export type Note = {
+  group: NoteGroupName;
+  kind: 'text' | 'open' | 'done' | 'link';
+  text: string;
+  href?: string;
+  links?: PhraseLink[];
+  /** 0-based sentence index inside the block; the question is not counted. */
+  after: { block: number; sentence: number };
+  silentAt: number;
+};
+
+export type Conversation = {
+  voiceOffset: number;
+  duration: number;
+  rate: number;
+  blocks: Block[];
+  notes: Note[];
+};
+
+/** waiting, speaking, final */
+export type SegState = 'w' | 's' | 'f';
+
+export type Clock =
+  | { mode: 'done' }
+  /** Per block: seconds since it started, times the rate. null = not started. */
+  | { mode: 'silent'; elapsed: (number | null)[] }
+  /** Audio seconds. */
+  | { mode: 'listen'; time: number; playing: boolean };
+
+export type Snapshot = {
+  questions: SegState[];
+  sentences: SegState[][];
+  notes: boolean[];
+  percent: number;
+  done: boolean;
+  active: boolean;
+};
+
+export const conversation = conversationData as Conversation;
+
+const SPEAK_LEAD = 0.1;
+const SPEAK_MAX = 0.9;
+const SPEAK_SHARE = 0.5;
+const ALMOST_OVER = 0.995;
+const TENTHS = 10;
+const FULL = 100;
+
+const oneDecimal = (value: number) => Math.round(value * TENTHS) / TENTHS;
+
+function countFinals(questions: SegState[], sentences: SegState[][]) {
+  const all = [...questions, ...sentences.flat()];
+  return { finals: all.filter((s) => s === 'f').length, total: all.length };
+}
+
+function doneSnapshot(c: Conversation): Snapshot {
+  return {
+    questions: c.blocks.map(() => 'f'),
+    sentences: c.blocks.map((b) => b.sentences.map(() => 'f')),
+    notes: c.notes.map(() => true),
+    percent: FULL,
+    done: true,
+    active: false,
+  };
+}
+
+function silentState(sentence: Sentence, elapsed: number | null): SegState {
+  if (elapsed === null || elapsed < sentence.silent[0]) {
+    return 'w';
+  }
+  return elapsed < sentence.silent[1] ? 's' : 'f';
+}
+
+function silentSnapshot(c: Conversation, elapsed: (number | null)[]): Snapshot {
+  const at = (block: number) => elapsed.at(block) ?? null;
+  const questions = c.blocks.map(
+    (_, b): SegState => (at(b) === null ? 'w' : 'f')
+  );
+  const sentences = c.blocks.map((block, b) =>
+    block.sentences.map((sentence) => silentState(sentence, at(b)))
+  );
+  const notes = c.notes.map((note) => {
+    const t = at(note.after.block);
+    return t !== null && t >= note.silentAt;
+  });
+  const { finals, total } = countFinals(questions, sentences);
+  const active = c.blocks.some((block, b) => {
+    const t = at(b);
+    return t !== null && t >= 0 && t < block.silentDuration;
+  });
+  return {
+    questions,
+    sentences,
+    notes,
+    percent: oneDecimal((finals / total) * FULL),
+    done: finals === total,
+    active,
+  };
+}
+
+function listenState(sentence: Sentence, t: number): SegState {
+  const [start, end] = sentence.voice;
+  if (t < start - SPEAK_LEAD) {
+    return 'w';
+  }
+  const settle = start + Math.min(SPEAK_MAX, (end - start) * SPEAK_SHARE);
+  return t < settle ? 's' : 'f';
+}
+
+function listenSnapshot(
+  c: Conversation,
+  time: number,
+  playing: boolean
+): Snapshot {
+  const frac = Math.max(0, Math.min(1, time / c.duration));
+  const percent = oneDecimal(frac * FULL);
+  if (frac >= ALMOST_OVER) {
+    return { ...doneSnapshot(c), percent, active: playing };
+  }
+  const t = time - c.voiceOffset;
+  const questions = c.blocks.map(
+    (block): SegState => (t >= block.voiceStart ? 'f' : 'w')
+  );
+  const sentences = c.blocks.map((block) =>
+    block.sentences.map((sentence) => listenState(sentence, t))
+  );
+  const notes = c.notes.map((note) => {
+    const sentence = c.blocks
+      .at(note.after.block)
+      ?.sentences.at(note.after.sentence);
+    return sentence ? t >= sentence.voice[1] : true;
+  });
+  const { finals, total } = countFinals(questions, sentences);
+  return {
+    questions,
+    sentences,
+    notes,
+    percent,
+    done: finals === total,
+    active: playing,
+  };
+}
+
+/** What the page shows at one moment: each line's state and which notes exist. */
+export function snapshot(c: Conversation, clock: Clock): Snapshot {
+  switch (clock.mode) {
+    case 'silent':
+      return silentSnapshot(c, clock.elapsed);
+    case 'listen':
+      return listenSnapshot(c, clock.time, clock.playing);
+    default:
+      return doneSnapshot(c);
+  }
+}
