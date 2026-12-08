@@ -28,10 +28,11 @@
       }
     },
     {
-      // The skies drawn round the footer picture and the home title: their
-      // numbers are colours and shapes, the painting itself.
+      // The skies drawn round the footer picture and the home title, and the
+      // hours each time of day runs: their numbers are the design itself.
       "includes": [
         "src/lib/sky.ts",
+        "src/lib/time-of-day.ts",
         "src/lib/hero-sky.ts",
         "src/components/home/HeroSky.tsx"
       ],

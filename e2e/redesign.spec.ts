@@ -15,8 +15,13 @@ const FOOTER_WORDS = {
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
-const TO_DARK = /Switch to the dark theme/;
-const TOGGLE = /Switch to the/;
+const TOGGLE = /look\. Switch to/;
+const SHORT_HEX = /^#(.)(.)(.)$/;
+const TIMES = ['morning', 'day', 'evening', 'night'] as const;
+type TimeOfDay = (typeof TIMES)[number];
+const ZONE = 'Asia/Dhaka';
+/** A moment on one fixed day in that zone. */
+const clockAt = (hhmm: string) => new Date(`2026-12-08T${hhmm}:00+06:00`);
 const ASK_LABEL = 'Your turn. Ask something.';
 const OUT_OF_SCOPE =
   "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.";
@@ -55,6 +60,29 @@ const voiceStarted = (page: Page) =>
     )
     .toBeGreaterThan(0);
 
+/** The time of day the page is showing. */
+const shownTime = (page: Page) =>
+  page.evaluate(() => document.documentElement.dataset.time ?? '');
+
+/** Press the time-of-day button until the page shows this time. */
+const switchTo = async (page: Page, time: TimeOfDay): Promise<void> => {
+  if ((await shownTime(page)) === time) {
+    return;
+  }
+  const before = await shownTime(page);
+  await page.getByRole('button', { name: TOGGLE }).click();
+  await expect.poll(() => shownTime(page)).not.toBe(before);
+  await switchTo(page, time);
+};
+
+/** Open a page as a visitor who chose this time of day on an earlier visit. */
+const openWithChoice = async (page: Page, stored: string, path: string) => {
+  await page.addInitScript((value) => {
+    window.localStorage.setItem('theme', value);
+  }, stored);
+  await page.goto(path);
+};
+
 const headingsVisible = (page: Page, names: string[]) =>
   Promise.all(
     names.map((name) =>
@@ -70,23 +98,112 @@ const labelsVisible = (page: Page, labels: string[]) =>
   );
 
 test.describe('theme', () => {
-  test('theme follows the system on a first visit', async ({ browser }) => {
-    const context = await browser.newContext({ colorScheme: 'dark' });
-    const page = await context.newPage();
-    await page.goto('/about');
-    await expect(page.locator('html')).toHaveClass(DARK);
-    await context.close();
+  test.use({ timezoneId: ZONE });
+
+  test("a first visit follows the visitor's clock, night included", async ({
+    browser,
+  }) => {
+    const firstVisitAt = async (hhmm: string) => {
+      // The system setting no longer decides: the clock does.
+      const context = await browser.newContext({
+        colorScheme: 'dark',
+        timezoneId: ZONE,
+      });
+      const page = await context.newPage();
+      await page.clock.setFixedTime(clockAt(hhmm));
+      await page.goto('/about');
+      const seen = {
+        time: await shownTime(page),
+        dark: await page.evaluate(() =>
+          document.documentElement.classList.contains('dark')
+        ),
+      };
+      await context.close();
+      return seen;
+    };
+    expect(await firstVisitAt('07:00')).toEqual({
+      time: 'morning',
+      dark: false,
+    });
+    expect(await firstVisitAt('12:00')).toEqual({ time: 'day', dark: false });
+    expect(await firstVisitAt('17:00')).toEqual({
+      time: 'evening',
+      dark: false,
+    });
+    expect(await firstVisitAt('23:00')).toEqual({ time: 'night', dark: true });
+    expect(await firstVisitAt('03:00')).toEqual({ time: 'night', dark: true });
   });
 
-  test('theme choice survives a reload', async ({ page }) => {
+  test('the button cycles morning, day, evening, night and says what comes next', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(clockAt('07:00'));
     await page.goto('/about');
-    await page.getByRole('button', { name: TO_DARK }).click();
+    const html = page.locator('html');
+    const button = page.getByRole('button', { name: TOGGLE });
+    await expect(html).toHaveAttribute('data-time', 'morning');
+    await expect(button).toHaveAccessibleName('Morning look. Switch to day');
+    await expect(button).toHaveAttribute('data-time-toggle', 'morning');
+
+    await button.click();
+    await expect(html).toHaveAttribute('data-time', 'day');
+    await expect(button).toHaveAccessibleName('Day look. Switch to evening');
+    await expect(html).not.toHaveClass(DARK);
+
+    await button.click();
+    await expect(html).toHaveAttribute('data-time', 'evening');
+    await expect(button).toHaveAccessibleName('Evening look. Switch to night');
+
+    await button.click();
+    await expect(html).toHaveAttribute('data-time', 'night');
+    await expect(html).toHaveClass(DARK);
+    await expect(button).toHaveAccessibleName('Night look. Switch to morning');
+    await expect(button).toHaveAttribute('data-time-toggle', 'night');
+
+    await button.click();
+    await expect(html).toHaveAttribute('data-time', 'morning');
+    await expect(html).not.toHaveClass(DARK);
+  });
+
+  test('theme choice survives a reload, whatever the clock says', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(clockAt('12:00'));
+    await page.goto('/about');
+    await switchTo(page, 'night');
     await expect(page.locator('html')).toHaveClass(DARK);
+    expect(
+      await page.evaluate(() => window.localStorage.getItem('theme'))
+    ).toBe('night');
     await page.reload();
     await expect(page.locator('html')).toHaveClass(DARK);
+    await expect(page.locator('html')).toHaveAttribute('data-time', 'night');
+
+    await switchTo(page, 'morning');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-time', 'morning');
+  });
+
+  test('a stored dark or light from before reads as night or day', async ({
+    browser,
+  }) => {
+    const returning = async (stored: string, hhmm: string) => {
+      const context = await browser.newContext({ timezoneId: ZONE });
+      const page = await context.newPage();
+      await page.clock.setFixedTime(clockAt(hhmm));
+      await openWithChoice(page, stored, '/about');
+      const time = await shownTime(page);
+      await context.close();
+      return time;
+    };
+    expect(await returning('dark', '12:00')).toBe('night');
+    expect(await returning('light', '23:00')).toBe('day');
+    // Anything else stored is ignored, and the clock decides.
+    expect(await returning('purple', '17:00')).toBe('evening');
   });
 
   test('page renders when storage is blocked', async ({ page }) => {
+    await page.clock.setFixedTime(clockAt('12:00'));
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {
         get() {
@@ -96,8 +213,95 @@ test.describe('theme', () => {
     });
     await page.goto('/about');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await page.getByRole('button', { name: TOGGLE }).click();
+    // The clock still picks the time, and the button still works for this page.
+    await expect(page.locator('html')).toHaveAttribute('data-time', 'day');
+    await switchTo(page, 'night');
     await expect(page.locator('html')).toHaveClass(DARK);
+  });
+
+  test('each time of day has its own page colours, all readable', async ({
+    browser,
+  }) => {
+    const coloursOf = async (time: TimeOfDay) => {
+      const context = await browser.newContext({ timezoneId: ZONE });
+      const page = await context.newPage();
+      await openWithChoice(page, time, '/');
+      const colours = await page.evaluate((shortHex) => {
+        const short = new RegExp(shortHex);
+        const style = getComputedStyle(document.documentElement);
+        // The build shortens #ffffff to #fff; read both as six digits.
+        const read = (name: string) =>
+          style.getPropertyValue(name).trim().replace(short, '#$1$1$2$2$3$3');
+        const light = (hex: string) => {
+          const n = Number.parseInt(hex.slice(1), 16);
+          const [r, g, b] = [n / 65_536, (n / 256) % 256, n % 256].map((v) => {
+            const c = Math.floor(v) / 255;
+            return c <= 0.039_28 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+        };
+        const contrast = (a: string, b: string) => {
+          const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+          return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+        };
+        const [bg, panel, field, ink, muted, acc] = [
+          '--bg',
+          '--panel',
+          '--field',
+          '--ink',
+          '--muted',
+          '--acc',
+        ].map(read) as [string, string, string, string, string, string];
+        return {
+          bg,
+          panel,
+          field,
+          acc,
+          painted: getComputedStyle(document.body).backgroundColor,
+          // WCAG AA for body text is 4.5 to 1.
+          weakest: Math.min(
+            contrast(ink, bg),
+            contrast(ink, panel),
+            contrast(ink, field),
+            contrast(muted, bg),
+            contrast(muted, panel)
+          ),
+        };
+      }, SHORT_HEX.source);
+      await context.close();
+      return colours;
+    };
+    const [morning, day, evening, night] = await Promise.all(
+      TIMES.map(coloursOf)
+    );
+    expect(morning).toMatchObject({
+      bg: '#fcf9f6',
+      panel: '#f4eeea',
+      field: '#fffdfb',
+      painted: 'rgb(252, 249, 246)',
+    });
+    expect(day).toMatchObject({
+      bg: '#fbfbfa',
+      panel: '#f1f0ec',
+      field: '#ffffff',
+      painted: 'rgb(251, 251, 250)',
+    });
+    expect(evening).toMatchObject({
+      bg: '#fbf6ee',
+      panel: '#f3ebdf',
+      field: '#fffcf6',
+      painted: 'rgb(251, 246, 238)',
+    });
+    expect(night).toMatchObject({
+      bg: '#161514',
+      painted: 'rgb(22, 21, 20)',
+    });
+    for (const colours of [morning, day, evening, night]) {
+      expect(colours?.weakest).toBeGreaterThanOrEqual(4.5);
+    }
+    // Peach is the one accent, the same in all three light looks.
+    expect(morning?.acc).toBe(day?.acc);
+    expect(evening?.acc).toBe(day?.acc);
   });
 });
 
@@ -549,6 +753,7 @@ test.describe('footer', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(clockAt('12:00'));
     await page.goto('/about');
     const hills = page.getByRole('img', { name: TEA_HILLS });
     await hills.scrollIntoViewIfNeeded();
@@ -568,7 +773,7 @@ test.describe('footer', () => {
       });
     const light = await corner();
     expect(light.painted).toBeGreaterThan(10_000);
-    await page.getByRole('button', { name: TO_DARK }).click();
+    await switchTo(page, 'night');
     await expect.poll(async () => (await corner()).sum).not.toBe(light.sum);
   });
 });
@@ -734,9 +939,9 @@ test.describe('ask box', () => {
 });
 
 test.describe('sky', () => {
-  test.use({ timezoneId: 'Asia/Dhaka' });
+  test.use({ timezoneId: ZONE });
 
-  const at = (hhmm: string) => new Date(`2026-12-08T${hhmm}:00+06:00`);
+  const at = clockAt;
   const hillsOf = (page: Page) => page.getByRole('img', { name: TEA_HILLS });
 
   /**
@@ -789,7 +994,7 @@ test.describe('sky', () => {
     const day = await skyTally(page);
     expect(day.peach).toBeGreaterThan(500);
 
-    await page.getByRole('button', { name: TO_DARK }).click();
+    await switchTo(page, 'night');
     await expect(hillsOf(page)).toHaveAttribute('data-sky', 'moon');
     await expect(hillsOf(page)).toHaveAccessibleName(UNDER_MOON);
     await expect.poll(async () => (await skyTally(page)).peach).toBe(0);
@@ -797,10 +1002,39 @@ test.describe('sky', () => {
     expect(night.pale).toBeGreaterThan(300);
   });
 
+  test('a chosen time of day sets the sky, even when the clock disagrees', async ({
+    page,
+  }) => {
+    // Midday by the clock.
+    await openAt(page, '12:00');
+    await expect(hillsOf(page)).toHaveAttribute('data-minute', '720');
+    const noon = await skyTally(page);
+
+    // Evening by choice: the sun goes low on the right, the light changes.
+    await switchTo(page, 'evening');
+    await expect(hillsOf(page)).toHaveAttribute('data-minute', '1035');
+    const evening = await skyTally(page);
+    expect(evening.x).toBeGreaterThan(0.7);
+    expect(evening.y).toBeGreaterThan(noon.y + 0.08);
+    expect(evening.sum).not.toBe(noon.sum);
+
+    await switchTo(page, 'night');
+    await expect(hillsOf(page)).toHaveAttribute('data-minute', '1380');
+    await expect(hillsOf(page)).toHaveAttribute('data-sky', 'moon');
+
+    await switchTo(page, 'morning');
+    await expect(hillsOf(page)).toHaveAttribute('data-minute', '450');
+    expect((await skyTally(page)).x).toBeLessThan(0.3);
+
+    // Back to day, which the clock agrees with: the real minute again.
+    await switchTo(page, 'day');
+    await expect(hillsOf(page)).toHaveAttribute('data-minute', '720');
+  });
+
   test('the sun sits where the local clock puts it', async ({ browser }) => {
     const sunAt = async (hhmm: string) => {
       const context = await browser.newContext({
-        timezoneId: 'Asia/Dhaka',
+        timezoneId: ZONE,
         viewport: { width: 1440, height: 900 },
       });
       const page = await context.newPage();
@@ -865,18 +1099,44 @@ test.describe('sky', () => {
 });
 
 test.describe('home sky', () => {
+  test.use({ timezoneId: ZONE });
+  // Midday by the clock, so a first visit shows the day look.
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(clockAt('12:00'));
+  });
+
   type Box = { x: number; y: number; width: number; height: number };
+  type Target = ReturnType<Page['locator']>;
   const overlap = (a: Box, b: Box) =>
     a.x < b.x + b.width &&
     b.x < a.x + a.width &&
     a.y < b.y + b.height &&
     b.y < a.y + a.height;
 
-  const boxOf = async (target: ReturnType<Page['locator']>) => {
+  const boxOf = async (target: Target) => {
     const box = await target.boundingBox();
     expect(box).not.toBeNull();
     return box as Box;
   };
+
+  /**
+   * The box round the words themselves. A heading's own box is wider than its
+   * words when the lines are balanced, and the sky may use that empty part.
+   */
+  const wordsOf = (target: Target) =>
+    target.evaluate((el): Box => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = [...range.getClientRects()];
+      const left = Math.min(...rects.map((r) => r.left));
+      const top = Math.min(...rects.map((r) => r.top));
+      return {
+        x: left,
+        y: top,
+        width: Math.max(...rects.map((r) => r.right)) - left,
+        height: Math.max(...rects.map((r) => r.bottom)) - top,
+      };
+    });
 
   /** How each moving part of the little sky is animated right now. */
   const motion = (page: Page) =>
@@ -891,7 +1151,7 @@ test.describe('home sky', () => {
       }))
     );
 
-  /** Painted pixels on one canvas of the little sky. */
+  /** Painted pixels on one canvas of the little sky, and the sum of their colour. */
   const painted = (page: Page, part: string) =>
     page
       .locator(`[data-testid="hero-sky"] canvas[data-part="${part}"]`)
@@ -901,11 +1161,15 @@ test.describe('home sky', () => {
             .getContext('2d')
             ?.getImageData(0, 0, canvas.width, canvas.height).data ??
           new Uint8ClampedArray();
-        let count = 0;
+        const seen = { count: 0, red: 0, blue: 0 };
         for (let i = 3; i < data.length; i += 4) {
-          count += (data.at(i) ?? 0) > 0 ? 1 : 0;
+          if ((data.at(i) ?? 0) > 0) {
+            seen.count += 1;
+            seen.red += data.at(i - 3) ?? 0;
+            seen.blue += data.at(i - 1) ?? 0;
+          }
         }
-        return count;
+        return seen;
       });
 
   test('a phone gets no clouds, birds or stars beside the title', async ({
@@ -913,20 +1177,20 @@ test.describe('home sky', () => {
   }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
-      colorScheme: 'dark',
     });
     const page = await context.newPage();
-    await page.goto('/');
+    await openWithChoice(page, 'night', '/');
+    await expect(page.locator('html')).toHaveClass(DARK);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByTestId('hero-sky')).toBeHidden();
     // Nothing is even drawn: the canvases keep their untouched default size.
-    expect(await painted(page, 'stars')).toBe(0);
-    expect(await painted(page, 'cloud-11')).toBe(0);
+    expect((await painted(page, 'stars')).count).toBe(0);
+    expect((await painted(page, 'cloud-11')).count).toBe(0);
     await context.close();
   });
 
   for (const width of [1100, 1440, 1920]) {
-    test(`at ${width}px the sky keeps clear of the title, intro and controls`, async ({
+    test(`at ${width}px the sky starts a small gap after the words and keeps clear of the controls`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -934,27 +1198,39 @@ test.describe('home sky', () => {
       await page.goto('/');
       const sky = page.getByTestId('hero-sky');
       await expect(sky).toBeVisible();
+      await expect(sky).toHaveAttribute('data-painted', 'day');
       await expect(sky).toHaveAttribute('aria-hidden', 'true');
       const skyBox = await boxOf(sky);
-      const title = page.getByRole('heading', { level: 1 });
-      const intro = page.getByText('I build a meeting agent');
-      const listen = page.getByRole('button', { name: 'Listen' });
-      const replay = page.getByRole('button', { name: 'Replay' });
-      const status = page.getByTestId('status');
-      for (const target of [title, intro, listen, replay, status]) {
-        expect(overlap(skyBox, await boxOf(target))).toBe(false);
+      const title = await wordsOf(page.getByRole('heading', { level: 1 }));
+      const intro = await wordsOf(page.getByText('I build a meeting agent'));
+      const listen = await boxOf(page.getByRole('button', { name: 'Listen' }));
+      const replay = await boxOf(page.getByRole('button', { name: 'Replay' }));
+      const status = await boxOf(page.getByTestId('status'));
+      for (const box of [title, intro, listen, replay, status]) {
+        expect(overlap(skyBox, box)).toBe(false);
       }
+      // A small space after the longest line of words, not a wide one.
+      const wordsEnd = Math.max(title.x + title.width, intro.x + intro.width);
+      expect(skyBox.x - wordsEnd).toBeGreaterThanOrEqual(24);
+      expect(skyBox.x - wordsEnd).toBeLessThanOrEqual(48);
       // The controls and the ruler under them are wholly below the sky.
-      const listenBox = await boxOf(listen);
-      expect(skyBox.y + skyBox.height).toBeLessThanOrEqual(listenBox.y);
+      expect(skyBox.y + skyBox.height).toBeLessThanOrEqual(listen.y);
       // It takes no room: the page is no wider than the window.
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth
         )
       ).toBe(true);
-      expect(await painted(page, 'cloud-11')).toBeGreaterThan(100);
-      expect(await painted(page, 'birds')).toBeGreaterThan(10);
+      // Four clouds and the flock, every one drawn and inside the sky.
+      const parts = await motion(page);
+      const clouds = parts.filter((p) => p.part.startsWith('cloud-'));
+      expect(clouds).toHaveLength(4);
+      for (const cloud of clouds) {
+        expect((await painted(page, cloud.part)).count).toBeGreaterThan(100);
+        expect(cloud.left).toBeGreaterThanOrEqual(skyBox.x);
+        expect(cloud.left).toBeLessThan(skyBox.x + skyBox.width);
+      }
+      expect((await painted(page, 'birds')).count).toBeGreaterThan(10);
     });
   }
 
@@ -964,23 +1240,44 @@ test.describe('home sky', () => {
     await page.goto('/');
     const title = page.getByRole('heading', { level: 1 });
     const controls = page.getByRole('button', { name: 'Listen' });
+    await expect(page.getByTestId('hero-sky')).toHaveAttribute(
+      'data-painted',
+      'day'
+    );
     const before = [await boxOf(title), await boxOf(controls)];
     await page.getByTestId('hero-sky').evaluate((sky) => sky.remove());
     expect([await boxOf(title), await boxOf(controls)]).toEqual(before);
   });
 
-  test('stars come out beside the title only in the dark theme', async ({
+  test('the clouds take the colour of the time of day; stars come out only at night', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const sky = page.getByTestId('hero-sky');
-    await expect(sky).toHaveAttribute('data-painted', 'light');
-    expect(await painted(page, 'stars')).toBe(0);
-    await page.getByRole('button', { name: TO_DARK }).click();
-    await expect(sky).toHaveAttribute('data-painted', 'dark');
-    expect(await painted(page, 'stars')).toBeGreaterThan(20);
+    await expect(sky).toHaveAttribute('data-painted', 'day');
+    expect((await painted(page, 'stars')).count).toBe(0);
+    const day = await painted(page, 'cloud-11');
+    // Blue-grey by day.
+    expect(day.blue).toBeGreaterThan(day.red);
+
+    await switchTo(page, 'evening');
+    await expect(sky).toHaveAttribute('data-painted', 'evening');
+    const evening = await painted(page, 'cloud-11');
+    // Warm in the evening.
+    expect(evening.red).toBeGreaterThan(evening.blue);
+    expect((await painted(page, 'stars')).count).toBe(0);
+
+    await switchTo(page, 'night');
+    await expect(sky).toHaveAttribute('data-painted', 'night');
+    expect((await painted(page, 'stars')).count).toBeGreaterThan(20);
+
+    await switchTo(page, 'morning');
+    await expect(sky).toHaveAttribute('data-painted', 'morning');
+    const morning = await painted(page, 'cloud-11');
+    expect(morning.red).toBeGreaterThan(morning.blue);
+    expect((await painted(page, 'stars')).count).toBe(0);
   });
 
   test('clouds drift and the birds cross once; off screen everything pauses', async ({
@@ -990,11 +1287,11 @@ test.describe('home sky', () => {
     await page.goto('/');
     await expect(page.getByTestId('hero-sky')).toHaveAttribute(
       'data-painted',
-      'light'
+      'day'
     );
     const parts = await motion(page);
     const clouds = parts.filter((p) => p.part.startsWith('cloud-'));
-    expect(clouds).toHaveLength(3);
+    expect(clouds).toHaveLength(4);
     for (const cloud of clouds) {
       expect(cloud.animations).toEqual([
         { state: 'running', iterations: Number.POSITIVE_INFINITY },
@@ -1026,7 +1323,7 @@ test.describe('home sky', () => {
     await page.goto('/');
     await expect(page.getByTestId('hero-sky')).toHaveAttribute(
       'data-painted',
-      'light'
+      'day'
     );
     const first = await motion(page);
     expect(first.every((p) => p.animations.length === 0)).toBe(true);

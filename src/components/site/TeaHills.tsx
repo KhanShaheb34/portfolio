@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { minutesOf, skyAt } from '@/lib/sky';
 import { everyMinuteInView } from '@/lib/sky-clock';
 import { mountTeaHills } from '@/lib/tea-hills';
-import { THEME_EVENT } from '@/lib/theme';
+import { shownTime, THEME_EVENT } from '@/lib/theme';
+import { skyMinuteFor } from '@/lib/time-of-day';
 
 const LABEL = {
   sun: 'Tea hills near Sylhet, painted in small dots, with the sun over them',
@@ -13,8 +14,8 @@ const LABEL = {
 
 /**
  * The footer picture. Grows once when it scrolls into view; a click grows it
- * again. The sun (or, in the dark theme, the moon) sits where the visitor's
- * clock puts it, and the light on the hills follows. The clock is read only
+ * again. The sun (or, at night, the moon) sits where the time of day shown
+ * and the visitor's clock put it, and the light on the hills follows. The clock is read only
  * in the browser, after the page has rendered, so the server and the first
  * paint always agree: an empty canvas.
  */
@@ -30,17 +31,20 @@ export default function TeaHills() {
     const pageColor = () => getComputedStyle(canvas).getPropertyValue('--bg');
     let minute = minutesOf(new Date());
     const sky = () => {
-      const dark = document.documentElement.classList.contains('dark');
-      setBody(dark ? 'moon' : 'sun');
-      canvas.dataset.minute = String(minute);
-      return skyAt(minute, dark);
+      // The time of day the page shows decides the sky. While the clock
+      // agrees with it the sun or moon sits at the real minute.
+      const time = shownTime();
+      const drawn = skyMinuteFor(time, minute);
+      setBody(time === 'night' ? 'moon' : 'sun');
+      canvas.dataset.minute = String(drawn);
+      return skyAt(drawn, time === 'night');
     };
     const hills = mountTeaHills(canvas, {
       background: pageColor(),
       sky: sky(),
     });
-    // The far hills fade into the page colour, and the dark theme swaps the
-    // sun for the moon, so a theme change repaints.
+    // The far hills fade into the page colour, and each time of day has its
+    // own sky, so a change of time repaints.
     const repaint = () => hills.setScene(pageColor(), sky());
     window.addEventListener(THEME_EVENT, repaint);
     // With reduced motion the picture keeps the hour it was drawn at.
@@ -49,8 +53,10 @@ export default function TeaHills() {
       ? null
       : everyMinuteInView(canvas, () => {
           const now = minutesOf(new Date());
-          if (now !== minute) {
-            minute = now;
+          minute = now;
+          // A chosen time the clock disagrees with keeps its stand-in minute.
+          const drawn = skyMinuteFor(shownTime(), now);
+          if (String(drawn) !== canvas.dataset.minute) {
             repaint();
           }
         });
