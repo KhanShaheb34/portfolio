@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { skyAt } from './sky';
 import { hillDots } from './tea-hills';
 
 const PAGE: [number, number, number] = [251, 251, 250];
@@ -29,4 +30,85 @@ test('the page colour changes the haze', () => {
   const light = hillDots(390, 280, PAGE).map((d) => d.color);
   const dark = hillDots(390, 280, [22, 21, 20]).map((d) => d.color);
   expect(dark).not.toEqual(light);
+});
+
+/** Everything the canvas draws for a dot, without the bookkeeping. */
+const print = (dots: ReturnType<typeof hillDots>) =>
+  Bun.hash(
+    JSON.stringify(dots.map((d) => [d.x, d.y, d.r, d.color, d.at]))
+  ).toString(16);
+
+test('without a sky the picture is dot for dot the one from the board', () => {
+  // Fingerprints taken before the sky was added.
+  expect(print(hillDots(600, 280, PAGE))).toBe('f2557daee2a571b6');
+  expect(print(hillDots(1440, 389, [22, 21, 20]))).toBe('241574c594b4c02b');
+});
+
+const place = (dots: ReturnType<typeof hillDots>) =>
+  dots
+    .filter((d) => d.kind === 'land' || d.kind === 'tree')
+    .map((d) => [d.x, d.y, d.r])
+    .sort(
+      (a, b) => (a[1] ?? 0) - (b[1] ?? 0) || (a[0] ?? 0) - (b[0] ?? 0)
+    );
+
+test('the hour moves the sun and the colours, never a hill or a tree', () => {
+  const board = place(hillDots(900, 300, PAGE));
+  for (const minutes of [0, 6 * 60, 9 * 60 + 17, 12 * 60, 18 * 60, 22 * 60]) {
+    for (const dark of [false, true]) {
+      expect(place(hillDots(900, 300, PAGE, skyAt(minutes, dark)))).toEqual(
+        board
+      );
+    }
+  }
+});
+
+test('the hour changes the colours of the hills', () => {
+  const colors = (minutes: number) =>
+    hillDots(390, 280, PAGE, skyAt(minutes, false))
+      .filter((d) => d.kind === 'land')
+      .map((d) => d.color);
+  expect(colors(6 * 60)).not.toEqual(colors(12 * 60));
+  expect(colors(12 * 60)).not.toEqual(colors(18 * 60));
+});
+
+test('the sun sits higher on the canvas at midday than at sunset', () => {
+  const sunY = (minutes: number) => {
+    const sun = hillDots(1440, 389, PAGE, skyAt(minutes, false)).filter(
+      (d) => d.kind === 'sun'
+    );
+    return sun.reduce((sum, d) => sum + d.y, 0) / sun.length;
+  };
+  expect(sunY(12 * 60)).toBeLessThan(sunY(17 * 60 + 30) - 20);
+});
+
+test('the whole sun fits on the canvas at midday, at every width', () => {
+  for (const [width, height] of [
+    [390, 280],
+    [1040, 281],
+    [1200, 324],
+    [1440, 389],
+    [1920, 400],
+  ] as const) {
+    const sun = hillDots(width, height, PAGE, skyAt(12 * 60, false)).filter(
+      (d) => d.kind === 'sun'
+    );
+    // The disc is 30 scene units in radius; its centre has to clear the top by that much.
+    const scale = Math.max(0.62, Math.min(1, width / 1200));
+    const centre = sun.reduce((sum, d) => sum + d.y, 0) / sun.length;
+    expect(centre).toBeGreaterThan(30 * scale);
+  }
+});
+
+test('stars come out only in the dark theme, and only in the sky', () => {
+  expect(
+    hillDots(1440, 389, PAGE, skyAt(0, false)).some((d) => d.kind === 'star')
+  ).toBe(false);
+  const night = hillDots(1440, 389, [22, 21, 20], skyAt(0, true));
+  const stars = night.filter((d) => d.kind === 'star');
+  expect(stars.length).toBeGreaterThan(30);
+  expect(stars.length).toBeLessThan(160);
+  // The far ridge never rises above scene height 120, which is 269 px from
+  // the bottom of a full-width canvas.
+  expect(stars.every((d) => d.y < 389 - 200)).toBe(true);
 });
