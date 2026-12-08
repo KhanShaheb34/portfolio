@@ -8,6 +8,10 @@ const FOOTER_PATHS = [
   '/posts/why-not-px',
   '/nope',
 ];
+const FOOTER_WORDS = {
+  home: ['End of transcript', 'Thanks for listening.'],
+  page: ['End of notes', 'Thanks for reading.'],
+};
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
@@ -512,12 +516,25 @@ test.describe('listen mode', () => {
   });
 });
 
+test.describe('ruler', () => {
+  test('only the home page ruler has a playhead', async ({ page }) => {
+    await page.goto('/work');
+    await expect(page.locator('[data-ruler]')).toHaveCount(1);
+    await expect(page.locator('[data-playhead]')).toHaveCount(0);
+    await page.goto('/');
+    await expect(page.locator('[data-playhead]')).toHaveCount(1);
+  });
+});
+
 test.describe('footer', () => {
   for (const path of FOOTER_PATHS) {
     test(`footer closes ${path}`, async ({ page }) => {
       await page.goto(path);
       const footer = page.getByRole('contentinfo');
-      await expect(footer.getByText('Thanks for listening.')).toBeVisible();
+      // Only the home page has something to listen to.
+      const [label, thanks] = FOOTER_WORDS[path === '/' ? 'home' : 'page'];
+      await expect(footer.getByText(thanks)).toBeVisible();
+      await expect(footer.getByText(label)).toBeVisible();
       await expect(
         footer.getByRole('link', { name: 'Google Scholar' })
       ).toBeVisible();

@@ -2,7 +2,8 @@
   "$schema": "https://biomejs.dev/schemas/2.2.0/schema.json",
   "extends": ["ultracite"],
   "files": {
-    "includes": ["**", "!design"]
+    // .claude/worktrees holds whole checkouts of this repo, each with its own config.
+    "includes": ["**", "!design", "!.claude/worktrees"]
   },
   "linter": {
     "rules": {
