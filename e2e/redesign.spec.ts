@@ -20,6 +20,9 @@ const SLOW_REPLY_MS = 500;
 const AWAY_REPLY_MS = 1500;
 const STALL_TIMEOUT_MS = 15_000;
 const SLOW_START_TIMEOUT_MS = 20_000;
+const PAST_FALLBACK_MS = 2500;
+const SHORT_WINDOW = { width: 1366, height: 600 };
+const ONE_SCREEN = 600;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
@@ -32,6 +35,18 @@ const hang = () =>
   new Promise<void>(() => {
     // Never settles.
   });
+
+/** Is the voice silent right now? */
+const voicePaused = (page: Page) =>
+  page.locator('audio').evaluate((a: HTMLAudioElement) => a.paused);
+
+/** Wait until the voice has really started. */
+const voiceStarted = (page: Page) =>
+  expect
+    .poll(() =>
+      page.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime)
+    )
+    .toBeGreaterThan(0);
 
 const headingsVisible = (page: Page, names: string[]) =>
   Promise.all(
@@ -151,6 +166,24 @@ test.describe('work', () => {
 });
 
 test.describe('about', () => {
+  test('a shared link to about carries its own title and address', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      'content',
+      'About | Shakirul Hasan Khan'
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      'content',
+      'https://shakirul.com/about'
+    );
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
+      'content',
+      'About | Shakirul Hasan Khan'
+    );
+  });
+
   test('about answers come from the data file', async ({ page }) => {
     await page.goto('/about');
     await headingsVisible(page, [
@@ -289,6 +322,40 @@ test.describe('home playback', () => {
     });
   });
 
+  test('the opening waits until its first question is on screen', async ({
+    page,
+  }) => {
+    // A short window: the first question starts below the fold.
+    await page.setViewportSize(SHORT_WINDOW);
+    await page.goto('/');
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await page.waitForTimeout(PAST_FALLBACK_MS);
+    await expect(page.locator('[data-seg][data-state="f"]')).toHaveCount(0);
+    await page.mouse.wheel(0, ONE_SCREEN);
+    await expect(
+      page.locator('[data-seg][data-state="f"]').first()
+    ).toBeVisible();
+  });
+
+  test('with reduced motion, Listen and Replay never hide the page', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/');
+    const hidden = page.locator(
+      '[data-seg][data-state="w"], [data-note][data-state="w"]'
+    );
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await expect(hidden).toHaveCount(0);
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await page.getByRole('button', { name: 'Replay' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(hidden).toHaveCount(0);
+    await context.close();
+  });
+
   test('content unhides if hydration never arrives', async ({ page }) => {
     // Scripts fail to load; the stylesheet (same folder) still arrives.
     await page.route(SCRIPT_CHUNK, (route) => route.abort());
@@ -338,11 +405,14 @@ test.describe('listen mode', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Listen', exact: true }).click();
     await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await voiceStarted(page);
     await page.getByRole('button', { name: 'Pause' }).click();
     await expect(page.getByTestId('status')).toHaveText('Paused');
+    expect(await voicePaused(page)).toBe(true);
     await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await expect.poll(() => voicePaused(page)).toBe(false);
   });
 
   test('a broken audio file falls back to a timer', async ({ page }) => {
@@ -426,12 +496,16 @@ test.describe('listen mode', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Listen', exact: true }).click();
     await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await voiceStarted(page);
     await page.getByRole('banner').getByRole('link', { name: 'About' }).click();
     await expect(
       page.getByRole('heading', { name: 'Tell me about yourself.' })
     ).toBeVisible();
+    // The voice must not carry on over another page.
+    await expect.poll(() => voicePaused(page)).toBe(true);
     await page.goBack();
     await expect(page.getByTestId('status')).toHaveText('Paused');
+    expect(await voicePaused(page)).toBe(true);
     await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(page.getByTestId('status')).toHaveText('Speaking');

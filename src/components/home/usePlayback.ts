@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import {
   type Clock,
@@ -35,15 +36,34 @@ const TICK_MS = 100;
 /** Keep ticking this long after a block ends, so its last transition runs. */
 const SETTLE = 0.3;
 const START_DELAY = 0.2;
-/** If nothing has scrolled into view by now, play the blocks in order. */
+/** Without a scroll observer, play the blocks in order after this long. */
 const FALLBACK_MS = 1500;
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const IN_VIEW = 0.2;
 /** Within this many seconds of the end counts as the end. */
 const END_EPS = 0.05;
 
+const prefersCalm = () => window.matchMedia(REDUCED_MOTION).matches;
+const neverCalm = () => false;
+
+function watchCalm(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/**
+ * With reduced motion nothing is ever hidden: Listen and Replay still move the
+ * status and the ruler, but every line and note stays on the page.
+ */
+function calmed(c: Conversation, timed: Snapshot): Snapshot {
+  const { questions, sentences, notes } = snapshot(c, { mode: 'done' });
+  return { ...timed, questions, sentences, notes };
+}
+
 /** A first visit with motion allowed plays; everyone else gets the finished page. */
 function shouldPlay(): boolean {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (prefersCalm()) {
     return false;
   }
   try {
@@ -170,33 +190,33 @@ function useBlocksInView(
     if (!active) {
       return;
     }
+    if (typeof IntersectionObserver === 'undefined') {
+      // No way to know what is on screen: play the blocks in order instead.
+      const fallback = window.setTimeout(onNothing, FALLBACK_MS);
+      return () => window.clearTimeout(fallback);
+    }
+    // With an observer a block only ever starts on screen. A timer here would
+    // play the whole opening below the fold on a short window.
     const blocks = els.current;
-    const observer =
-      typeof IntersectionObserver === 'undefined'
-        ? null
-        : new IntersectionObserver(
-            (entries) => {
-              const hits = entries
-                .filter((entry) => entry.isIntersecting)
-                .map((entry) => blocks.indexOf(entry.target as HTMLDivElement))
-                .filter((index) => index >= 0)
-                .sort((a, b) => a - b);
-              for (const index of hits) {
-                onBlock(index);
-              }
-            },
-            { threshold: IN_VIEW }
-          );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const hits = entries
+          .filter((entry) => entry.isIntersecting)
+          .map((entry) => blocks.indexOf(entry.target as HTMLDivElement))
+          .filter((index) => index >= 0)
+          .sort((a, b) => a - b);
+        for (const index of hits) {
+          onBlock(index);
+        }
+      },
+      { threshold: IN_VIEW }
+    );
     for (const el of blocks) {
       if (el) {
-        observer?.observe(el);
+        observer.observe(el);
       }
     }
-    const fallback = window.setTimeout(onNothing, FALLBACK_MS);
-    return () => {
-      observer?.disconnect();
-      window.clearTimeout(fallback);
-    };
+    return () => observer.disconnect();
   }, [active, onBlock, onNothing]);
 
   return useMemo(
@@ -345,7 +365,10 @@ export function usePlayback(data: Conversation): Playback {
 
   // Leaving the page stops the voice. Next may keep the page alive while it
   // is hidden, so on the way back it shows as paused, ready to resume.
-  useEffect(() => {
+  // A layout effect, with the element captured now: by the time an ordinary
+  // effect cleans up, React has already emptied the ref of a hidden page.
+  useLayoutEffect(() => {
+    const el = audio.audioRef.current;
     const at = audio.pausedAt();
     setPlay((prev) =>
       prev.mode === 'listen' && prev.playing
@@ -356,9 +379,8 @@ export function usePlayback(data: Conversation): Playback {
       const was = current.current;
       if (was.mode === 'listen' && was.playing) {
         audio.pause();
-      } else {
-        audio.audioRef.current?.pause();
       }
+      el?.pause();
     };
   }, [audio.pausedAt, audio.pause, audio.audioRef]);
 
@@ -395,7 +417,9 @@ export function usePlayback(data: Conversation): Playback {
     return () => window.clearInterval(id);
   }, [speaking, audio.time, audio.length, audio.finish]);
 
-  const snap = snapshot(data, toClock(play, now, data.rate));
+  const calm = useSyncExternalStore(watchCalm, prefersCalm, neverCalm);
+  const timed = snapshot(data, toClock(play, now, data.rate));
+  const snap = calm ? calmed(data, timed) : timed;
 
   // Silent playback reached the end: remember it, so the next visit opens finished.
   const played = play.mode === 'silent' && snap.done;
