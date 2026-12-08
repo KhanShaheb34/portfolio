@@ -167,6 +167,8 @@ export function generateMetadata() {
     },
     twitter: {
       card: 'summary_large_image',
+      site: '@shaakirul',
+      creator: '@shaakirul',
       title: 'About Shakirul Hasan Khan',
       description:
         "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",

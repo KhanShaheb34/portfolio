@@ -54,7 +54,8 @@ export const metadata: Metadata = {
     title: 'Shakirul Hasan Khan',
     description:
       "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",
-    creator: '@_khanshaheb',
+    site: '@shaakirul',
+    creator: '@shaakirul',
   },
   robots: {
     index: true,

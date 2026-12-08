@@ -25,7 +25,7 @@ const structuredData = {
     'https://github.com/KhanShaheb34',
     'https://linkedin.com/in/shakirulhasan',
     'https://montumia.com',
-    'https://x.com/_khanshaheb',
+    'https://x.com/shaakirul',
   ],
   knowsAbout: [
     'Software Engineering',
