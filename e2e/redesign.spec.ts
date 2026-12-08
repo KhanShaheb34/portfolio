@@ -39,6 +39,7 @@ const HTTP_UNAVAILABLE = 503;
 const TWELVE_THINGS = /^Twelve things so far\./;
 const EIGHT_ROLES = /^Eight roles since 2020\./;
 const MINUTE = /^\d+$/;
+const MINUTE_OR_TIME = /^(morning|day|evening|night)$/;
 const UNDER_SUN = /with the sun/;
 const UNDER_MOON = /crescent moon and stars/;
 
@@ -1289,6 +1290,7 @@ test.describe('home sky', () => {
       'data-painted',
       'day'
     );
+    await expect(page.getByTestId('hero-sky')).toHaveAttribute('data-seen', '');
     const parts = await motion(page);
     const clouds = parts.filter((p) => p.part.startsWith('cloud-'));
     expect(clouds).toHaveLength(4);
@@ -1334,5 +1336,203 @@ test.describe('home sky', () => {
     const birds = first.find((p) => p.part === 'birds');
     expect(birds?.left).toBeGreaterThan(sky.x);
     expect(birds?.left).toBeLessThan(sky.x + sky.width);
+  });
+});
+
+test.describe('footer sky', () => {
+  test.use({ timezoneId: ZONE });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(clockAt('12:00'));
+  });
+
+  type Box = { x: number; y: number; width: number; height: number };
+  const overlap = (a: Box, b: Box) =>
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height;
+  const boxOf = async (target: ReturnType<Page['locator']>) => {
+    const box = await target.boundingBox();
+    expect(box).not.toBeNull();
+    return box as Box;
+  };
+
+  /** Each canvas of the footer sky: shown or not, drawn or not, and how it is animated. */
+  const parts = (page: Page) =>
+    page.getByTestId('footer-sky').evaluate((sky) =>
+      [...sky.querySelectorAll('canvas')].map((canvas) => {
+        const data =
+          canvas
+            .getContext('2d')
+            ?.getImageData(0, 0, canvas.width, canvas.height).data ??
+          new Uint8ClampedArray();
+        let drawn = 0;
+        let alpha = 0;
+        for (let i = 3; i < data.length; i += 4) {
+          drawn += (data.at(i) ?? 0) > 0 ? 1 : 0;
+          alpha += data.at(i) ?? 0;
+        }
+        const style = getComputedStyle(canvas);
+        return {
+          part: canvas.dataset.part ?? '',
+          shown: style.display !== 'none' && style.visibility !== 'hidden',
+          drawn,
+          alpha,
+          left: canvas.getBoundingClientRect().left,
+          animations: canvas.getAnimations().map((animation) => ({
+            state: animation.playState,
+            iterations: animation.effect?.getComputedTiming().iterations,
+          })),
+        };
+      })
+    );
+  const cloudsOf = (all: Awaited<ReturnType<typeof parts>>) =>
+    all.filter((p) => p.part.startsWith('cloud-') && p.shown);
+  const birdsOf = (all: Awaited<ReturnType<typeof parts>>) =>
+    all.find((p) => p.part === 'birds');
+
+  /** Open an inner page and bring the footer picture into view. */
+  const openFooter = async (page: Page, path = '/projects') => {
+    await page.goto(path);
+    const sky = page.getByTestId('footer-sky');
+    await page.getByRole('img', { name: TEA_HILLS }).scrollIntoViewIfNeeded();
+    await expect(sky).toHaveAttribute('data-painted', MINUTE_OR_TIME);
+    return sky;
+  };
+
+  test('clouds drift over the hills on an inner page and the birds cross once, after the hills grow', async ({
+    page,
+  }) => {
+    const sky = await openFooter(page);
+    await expect(sky).toBeVisible();
+    await expect(sky).toHaveAttribute('aria-hidden', 'true');
+    await expect(sky).toHaveAttribute('data-painted', 'day');
+    await expect(sky).toHaveAttribute('data-seen', '');
+    const all = await parts(page);
+    const clouds = cloudsOf(all);
+    expect(clouds).toHaveLength(4);
+    for (const cloud of clouds) {
+      expect(cloud.drawn).toBeGreaterThan(80);
+      expect(cloud.animations).toEqual([
+        { state: 'running', iterations: Number.POSITIVE_INFINITY },
+      ]);
+    }
+    const birds = birdsOf(all);
+    expect(birds?.drawn).toBeGreaterThan(10);
+    expect(birds?.animations.map((a) => a.iterations)).toEqual([1]);
+    // The flock waits for the hills, which take 2.8 s to grow.
+    const wait = await page
+      .locator('[data-testid="footer-sky"] canvas[data-part="birds"]')
+      .evaluate(
+        (canvas) => canvas.getAnimations().at(0)?.effect?.getTiming().delay
+      );
+    expect(wait).toBeGreaterThanOrEqual(2800);
+  });
+
+  test('the footer sky keeps to the sky: behind the hills, clear of the text and the chips', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const sky = await openFooter(page);
+    const footer = page.getByRole('contentinfo');
+    const skyBox = await boxOf(sky);
+    const hills = await boxOf(page.getByRole('img', { name: TEA_HILLS }));
+    // Inside the picture, and only its upper part.
+    expect(skyBox.y).toBeGreaterThanOrEqual(hills.y);
+    expect(skyBox.height).toBeLessThan(hills.height * 0.5);
+    for (const target of [
+      footer.getByText('Thanks for reading.'),
+      footer.getByRole('link', { name: 'Google Scholar' }),
+      footer.getByRole('link', { name: 'Projects' }),
+      footer.getByText('Tea hills, Sylhet'),
+      footer.getByText('Shakirul Hasan Khan', { exact: false }).last(),
+    ]) {
+      expect(overlap(skyBox, await boxOf(target))).toBe(false);
+    }
+    // The hills canvas, with the sun or moon on it, is stacked over the sky.
+    const stacking = await page.evaluate(() => {
+      const z = (el: Element | null) =>
+        Number(el ? getComputedStyle(el).zIndex : Number.NaN);
+      return {
+        sky: z(document.querySelector('[data-testid="footer-sky"]')),
+        hills: z(document.querySelector('footer canvas[role="img"]')),
+      };
+    });
+    expect(stacking.hills).toBeGreaterThan(stacking.sky);
+    // The two captions stay on top of the picture, readable.
+    const onTop = await page.evaluate(() =>
+      [...document.querySelectorAll('footer canvas[role="img"] ~ p')].map(
+        (chip) => {
+          const box = chip.getBoundingClientRect();
+          return (
+            document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2
+            ) === chip
+          );
+        }
+      )
+    );
+    expect(onTop).toEqual([true, true]);
+    // It takes no room: the picture is the height it always was.
+    await sky.evaluate((el) => el.remove());
+    expect(await boxOf(page.getByRole('img', { name: TEA_HILLS }))).toEqual(
+      hills
+    );
+  });
+
+  test('with reduced motion the footer sky is still', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openFooter(page);
+    const first = await parts(page);
+    expect(cloudsOf(first)).toHaveLength(4);
+    expect(first.every((p) => p.animations.length === 0)).toBe(true);
+    // The birds are there, at rest.
+    expect(birdsOf(first)?.shown).toBe(true);
+    expect(birdsOf(first)?.drawn).toBeGreaterThan(10);
+    await page.waitForTimeout(600);
+    expect(await parts(page)).toEqual(first);
+  });
+
+  test('at night there are no birds and the clouds are very faint', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const sky = await openFooter(page);
+    const day = await parts(page);
+    await switchTo(page, 'night');
+    await expect(sky).toHaveAttribute('data-painted', 'night');
+    const night = await parts(page);
+    expect(birdsOf(night)?.drawn).toBe(0);
+    const dayCloud = cloudsOf(day).at(0);
+    const nightCloud = cloudsOf(night).at(0);
+    expect(nightCloud?.drawn).toBeGreaterThan(0);
+    // Less than a quarter as strong as by day.
+    expect(nightCloud?.alpha).toBeLessThan((dayCloud?.alpha ?? 0) / 4);
+    // And nothing of its own for stars: the picture paints those.
+    expect(night.find((p) => p.part === 'stars')?.drawn).toBe(0);
+  });
+
+  test('a phone gets two clouds in the footer', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openFooter(page);
+    expect(cloudsOf(await parts(page))).toHaveLength(2);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+  });
+
+  test('off screen the footer sky is paused', async ({ page }) => {
+    const sky = await openFooter(page);
+    await expect(sky).not.toHaveAttribute('data-paused', '');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(sky).toHaveAttribute('data-paused', '');
+    const away = cloudsOf(await parts(page));
+    expect(
+      away.every((p) => p.animations.every((a) => a.state === 'paused'))
+    ).toBe(true);
   });
 });

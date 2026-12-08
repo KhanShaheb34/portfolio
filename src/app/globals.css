@@ -568,9 +568,6 @@
           max(clamp(20px, 5vw, 72px), (100vw - 1180px) / 2 + 72px)
         )
       );
-      overflow: hidden;
-      pointer-events: none;
-      container-type: size;
       /* Clouds and birds fade in and out at the sides instead of being cut. */
       mask-image: linear-gradient(
         90deg,
@@ -582,33 +579,65 @@
     }
   }
 
-  .hero-cloud,
-  .hero-birds {
+  /* The sky over the footer hills, on every page and at every width. It
+     covers the part of the picture above the far ridge (the hills are 240
+     scene units tall and the scene scales with the window between 0.62 and
+     1), and lies behind the hills canvas, whose sky is see-through: the sun,
+     the moon and the hills are drawn over the clouds, never under them. */
+  .footer-sky {
+    position: absolute;
+    z-index: 0;
+    inset: 0 0 auto;
+    height: calc(100% - clamp(149px, 20vw, 240px) - 12px);
+    --birds-top: 0px;
+    --birds-wait: 3.2s;
+    --birds-time: 54s;
+    --birds-rest: 30cqw;
+    --birds-from-y: 8px;
+    --birds-to-y: -6px;
+  }
+
+  /* Shared by both skies. */
+  .dotted-sky {
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+  }
+
+  .sky-cloud,
+  .sky-birds {
     position: absolute;
     left: 0;
   }
 
   /* Where things rest when nothing moves (reduced motion). */
-  .hero-cloud {
+  .sky-cloud {
     transform: translateX(calc(var(--start) * 100cqw));
   }
 
-  .hero-birds {
-    top: 12%;
-    transform: translateX(42cqw);
+  .sky-birds {
+    top: var(--birds-top, 12%);
+    transform: translateX(var(--birds-rest, 42cqw));
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .hero-cloud {
+    .sky-cloud {
       animation: cloud-drift var(--drift) linear var(--head-start) infinite;
     }
 
-    /* Once, a moment after load; it ends out of sight and stays there. */
-    .hero-birds {
-      animation: birds-cross 26s linear 1.6s 1 both;
+    /* The flock waits out of sight until the sky is first seen, crosses
+       once, ends out of sight and stays there. */
+    .sky-birds {
+      visibility: hidden;
     }
 
-    .hero-sky[data-paused] > * {
+    .dotted-sky[data-seen] .sky-birds {
+      visibility: visible;
+      animation: birds-cross var(--birds-time, 26s) linear
+        var(--birds-wait, 1.6s) 1 both;
+    }
+
+    .dotted-sky[data-paused] > * {
       animation-play-state: paused;
     }
   }
@@ -624,10 +653,10 @@
 
   @keyframes birds-cross {
     from {
-      transform: translate(100cqw, 18cqh);
+      transform: translate(100cqw, var(--birds-from-y, 18cqh));
     }
     to {
-      transform: translate(-100%, -22cqh);
+      transform: translate(-100%, var(--birds-to-y, -22cqh));
     }
   }
 }
