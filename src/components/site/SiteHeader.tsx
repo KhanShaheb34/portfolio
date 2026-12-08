@@ -17,13 +17,17 @@ export const NAV_ITEMS: {
 
 export default function SiteHeader({ current }: { current?: NavKey }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 text-base">
-      <Link className="py-2.5 font-semibold no-underline" href="/" prefetch>
+    <header className="flex flex-wrap items-center gap-x-7 gap-y-1 text-base">
+      <Link
+        className="order-1 mr-auto py-2.5 font-semibold no-underline"
+        href="/"
+        prefetch
+      >
         Shakirul Hasan Khan
       </Link>
       <nav
         aria-label="Site"
-        className="flex flex-wrap items-center gap-x-7 phone:gap-x-5 gap-y-1"
+        className="order-2 phone:order-3 flex phone:w-full flex-wrap items-center gap-x-7 phone:gap-x-5 gap-y-1"
       >
         {NAV_ITEMS.map((item) =>
           item.key === 'resume' ? (
@@ -45,8 +49,10 @@ export default function SiteHeader({ current }: { current?: NavKey }) {
             </Link>
           )
         )}
-        <ThemeToggle />
       </nav>
+      <div className="order-3 phone:order-2">
+        <ThemeToggle />
+      </div>
     </header>
   );
 }

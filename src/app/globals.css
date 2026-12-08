@@ -56,104 +56,111 @@
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  background: var(--bg);
-}
-
-body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-instrument), system-ui, sans-serif;
-  line-height: 1.5;
-  overflow-x: hidden;
-}
-
-a {
-  color: var(--ink);
-  text-decoration-line: underline;
-  text-decoration-color: var(--acc);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
-}
-
-a:hover {
-  color: var(--hover);
-}
-
-*:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}
-
-/* Small uppercase mono label: section names, timestamps, badges */
-.lab {
-  margin: 0;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-/* Peach highlight behind a phrase, swept in once */
-.hl {
-  color: inherit;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background-image: linear-gradient(var(--hl), var(--hl));
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  animation: sweep 0.8s ease 0.2s both;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-@keyframes sweep {
-  from {
-    background-size: 0% 100%;
+/* Base and component rules sit in layers so Tailwind utilities can override them. */
+@layer base {
+  * {
+    box-sizing: border-box;
   }
-  to {
-    background-size: 100% 100%;
+
+  html {
+    background: var(--bg);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-instrument), system-ui, sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  a {
+    color: var(--ink);
+    text-decoration-line: underline;
+    text-decoration-color: var(--acc);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  a:hover {
+    color: var(--hover);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 2px;
   }
 }
 
-/* Ticked and empty boxes for note lines */
-.ck {
-  flex: 0 0 14px;
-  height: 14px;
-  margin-top: 5px;
-  border-radius: 4px;
-  background: var(--ink);
-}
+@layer components {
+  /* Small uppercase mono label: section names, timestamps, badges */
+  .lab {
+    margin: 0;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
 
-.ck::after {
-  content: "";
-  display: block;
-  width: 4px;
-  height: 7.5px;
-  margin: 1.5px 0 0 4.5px;
-  border: solid var(--bg);
-  border-width: 0 1.6px 1.6px 0;
-  transform: rotate(45deg);
-}
-
-.bx {
-  flex: 0 0 14px;
-  height: 14px;
-  margin-top: 5px;
-  border: 1.5px solid var(--muted);
-  border-radius: 4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
+  /* Peach highlight behind a phrase, swept in once */
   .hl {
-    animation: none;
+    color: inherit;
+    /* The negative margin keeps a following comma or full stop close to the phrase. */
+    padding: 1px 4px;
+    margin: 0 -2px;
+    border-radius: 4px;
+    background-image: linear-gradient(var(--hl), var(--hl));
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    animation: sweep 0.8s ease 0.2s both;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  @keyframes sweep {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+
+  /* Ticked and empty boxes for note lines */
+  .ck {
+    flex: 0 0 14px;
+    height: 14px;
+    margin-top: 5px;
+    border-radius: 4px;
+    background: var(--ink);
+  }
+
+  .ck::after {
+    content: "";
+    display: block;
+    width: 4px;
+    height: 7.5px;
+    margin: 1.5px 0 0 4.5px;
+    border: solid var(--bg);
+    border-width: 0 1.6px 1.6px 0;
+    transform: rotate(45deg);
+  }
+
+  .bx {
+    flex: 0 0 14px;
+    height: 14px;
+    margin-top: 5px;
+    border: 1.5px solid var(--muted);
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hl {
+      animation: none;
+    }
   }
 }
 
