@@ -590,7 +590,7 @@
     inset: 0 0 auto;
     height: calc(100% - clamp(149px, 20vw, 240px) - 12px);
     --birds-top: 0px;
-    --birds-wait: 3.2s;
+    --birds-wait: 0.8s;
     --birds-time: 54s;
     --birds-rest: 30cqw;
     --birds-from-y: 8px;
@@ -638,6 +638,12 @@
     }
 
     .dotted-sky[data-paused] > * {
+      animation-play-state: paused;
+    }
+
+    /* Over the footer hills the clouds hold still until they have grown in. */
+    .dotted-sky[data-clouds="waiting"] > .sky-cloud,
+    .dotted-sky[data-clouds="growing"] > .sky-cloud {
       animation-play-state: paused;
     }
   }

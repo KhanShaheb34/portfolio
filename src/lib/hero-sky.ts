@@ -63,6 +63,18 @@ export function cloudSpecks(
   return specks;
 }
 
+/**
+ * The same specks in the order they appear when a cloud grows in: from its
+ * flat base upwards, a little ragged, the way the hills grow.
+ */
+export function growOrder(specks: Speck[], seed: number): Speck[] {
+  const rnd = seeded(seed);
+  return specks
+    .map((speck) => ({ speck, at: -speck.y * 0.7 + rnd() * 12 }))
+    .sort((a, b) => a.at - b.at)
+    .map((entry) => entry.speck);
+}
+
 /** Where each bird of the flock flies, and how big it is: a loose V. */
 const FLOCK: [x: number, y: number, size: number][] = [
   [22, 30, 1],

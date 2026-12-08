@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { birdSpecks, cloudSpecks, FLOCK_SIZE, starSpecks } from './hero-sky';
+import {
+  birdSpecks,
+  cloudSpecks,
+  FLOCK_SIZE,
+  growOrder,
+  starSpecks,
+} from './hero-sky';
 
 test('a cloud is the same every time, and stays inside its canvas', () => {
   const cloud = cloudSpecks(11, 200, 64);
@@ -40,4 +46,19 @@ test('stars are sparse', () => {
   expect(stars).toEqual(starSpecks(5, 400, 260));
   expect(stars.length).toBe(40);
   expect(stars.every((s) => s.a > 0 && s.a <= 1)).toBe(true);
+});
+
+test('a cloud grows from its base up, keeping every dot', () => {
+  const cloud = cloudSpecks(11, 200, 64);
+  const ordered = growOrder(cloud, 11);
+  expect(ordered).toEqual(growOrder(cloud, 11));
+  expect(ordered).toHaveLength(cloud.length);
+  expect(new Set(ordered)).toEqual(new Set(cloud));
+  const mean = (specks: typeof cloud) =>
+    specks.reduce((sum, s) => sum + s.y, 0) / specks.length;
+  const third = Math.floor(ordered.length / 3);
+  // The first third to appear sits lower (larger y) than the last third.
+  expect(mean(ordered.slice(0, third))).toBeGreaterThan(
+    mean(ordered.slice(-third)) + 8
+  );
 });

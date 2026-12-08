@@ -28,12 +28,15 @@ const LOOK: SkyLook = {
   stars: false,
   nightBirds: false,
   nightClouds: 0.09,
+  afterHills: true,
 };
 
 /**
  * Clouds and birds over the footer hills, on every page: four clouds on a
- * wide screen, two on a phone, and a flock that crosses once after the
- * footer scrolls into view and the hills have grown. It lies behind the
+ * wide screen, two on a phone, and a flock that crosses once. They keep the
+ * hills' order: the sky is empty while the hills grow, then the clouds grow
+ * in dot by dot, then they start to drift and the birds set off. A click on
+ * the hills replays all of it. It lies behind the
  * hills canvas, whose sky is see-through, so the sun, the moon and the hills
  * are always drawn over it and it never touches the hills' own dots.
  */

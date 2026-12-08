@@ -473,6 +473,11 @@ function parseColor(value: string): RGB {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** Where the picture is: not yet started, growing up from the bottom, or finished. */
+export type HillsPhase = 'waiting' | 'growing' | 'grown';
+/** Fired on the canvas (it bubbles) each time the phase changes; `detail` is the phase. */
+export const HILLS_EVENT = 'hillsphase';
+
 export type TeaHills = {
   /** Repaint for a new page colour (theme change) or a new hour. */
   setScene(background: string, sky?: Sky): void;
@@ -488,7 +493,13 @@ export type TeaHills = {
  */
 export function mountTeaHills(
   canvas: HTMLCanvasElement,
-  opts: { background: string; sky?: Sky; instant?: boolean }
+  opts: {
+    background: string;
+    sky?: Sky;
+    instant?: boolean;
+    /** Told each time the picture starts growing or finishes. */
+    onPhase?: (phase: HillsPhase) => void;
+  }
 ): TeaHills {
   const quiet =
     Boolean(opts.instant) ||
@@ -503,6 +514,14 @@ export function mountTeaHills(
   let progress = 0;
   let frame: number | null = null;
   let played = false;
+
+  let phase: HillsPhase | null = null;
+  const enter = (next: HillsPhase) => {
+    if (next !== phase) {
+      phase = next;
+      opts.onPhase?.(next);
+    }
+  };
 
   const stop = () => {
     if (frame !== null) {
@@ -566,6 +585,7 @@ export function mountTeaHills(
   const play = () => {
     stop();
     played = true;
+    enter('growing');
     paint(0);
     let began = 0;
     const step = (now: number) => {
@@ -574,13 +594,18 @@ export function mountTeaHills(
       // Ease out: quick at the bottom, slow at the top.
       grow(u < 1 ? 1 - (1 - u) * (1 - u) : ALL);
       frame = u < 1 ? requestAnimationFrame(step) : null;
+      if (u >= 1) {
+        enter('grown');
+      }
     };
     frame = requestAnimationFrame(step);
   };
 
   /** Rebuild for a new size or colour, keeping how far the picture had grown. */
   const rebuild = () => {
-    const p = frame === null ? progress : ALL;
+    // A rebuild in the middle of growing finishes the picture at once.
+    const cutShort = frame !== null;
+    const p = cutShort ? ALL : progress;
     stop();
     if (!build()) {
       return;
@@ -591,11 +616,17 @@ export function mountTeaHills(
     } else {
       paint(p);
     }
+    if (quiet || cutShort) {
+      enter('grown');
+    }
   };
 
   let seen: IntersectionObserver | null = null;
   let fallback = 0;
   rebuild();
+  if (!quiet) {
+    enter('waiting');
+  }
   if (!quiet) {
     if (typeof IntersectionObserver === 'undefined') {
       fallback = window.setTimeout(() => {

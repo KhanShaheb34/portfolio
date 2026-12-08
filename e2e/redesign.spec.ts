@@ -39,6 +39,8 @@ const HTTP_UNAVAILABLE = 503;
 const TWELVE_THINGS = /^Twelve things so far\./;
 const EIGHT_ROLES = /^Eight roles since 2020\./;
 const MINUTE = /^\d+$/;
+/** Long enough for the hills (2.8 s) and then the clouds (1.1 s) to grow. */
+const GROWN = { timeout: 12_000 };
 const MINUTE_OR_TIME = /^(morning|day|evening|night)$/;
 const UNDER_SUN = /with the sun/;
 const UNDER_MOON = /crescent moon and stars/;
@@ -1400,13 +1402,18 @@ test.describe('footer sky', () => {
     return sky;
   };
 
-  test('clouds drift over the hills on an inner page and the birds cross once, after the hills grow', async ({
+  /** How many dots are drawn on the footer clouds that are shown, all together. */
+  const cloudDots = async (page: Page) =>
+    cloudsOf(await parts(page)).reduce((sum, cloud) => sum + cloud.drawn, 0);
+
+  test('clouds drift over the hills on an inner page and the birds cross once', async ({
     page,
   }) => {
     const sky = await openFooter(page);
     await expect(sky).toBeVisible();
     await expect(sky).toHaveAttribute('aria-hidden', 'true');
     await expect(sky).toHaveAttribute('data-painted', 'day');
+    await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
     await expect(sky).toHaveAttribute('data-seen', '');
     const all = await parts(page);
     const clouds = cloudsOf(all);
@@ -1420,13 +1427,59 @@ test.describe('footer sky', () => {
     const birds = birdsOf(all);
     expect(birds?.drawn).toBeGreaterThan(10);
     expect(birds?.animations.map((a) => a.iterations)).toEqual([1]);
-    // The flock waits for the hills, which take 2.8 s to grow.
-    const wait = await page
-      .locator('[data-testid="footer-sky"] canvas[data-part="birds"]')
-      .evaluate(
-        (canvas) => canvas.getAnimations().at(0)?.effect?.getTiming().delay
-      );
-    expect(wait).toBeGreaterThanOrEqual(2800);
+  });
+
+  test('the sky waits for the hills: no clouds while they grow, then clouds, then birds; a click replays it', async ({
+    page,
+  }) => {
+    await page.goto('/projects');
+    const sky = page.getByTestId('footer-sky');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    // Before the footer is reached nothing has started.
+    await expect(hills).toHaveAttribute('data-hills', 'waiting');
+    await expect(sky).toHaveAttribute('data-clouds', 'waiting');
+    expect(await cloudDots(page)).toBe(0);
+
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'growing');
+    // The hills are generating: the sky over them is still empty and still.
+    expect(await cloudDots(page)).toBe(0);
+    await expect(sky).toHaveAttribute('data-clouds', 'waiting');
+    await expect(sky).not.toHaveAttribute('data-seen', '');
+    const held = cloudsOf(await parts(page));
+    expect(held).toHaveLength(4);
+    expect(
+      held.every((c) => c.animations.every((a) => a.state === 'paused'))
+    ).toBe(true);
+
+    // The hills finish, then the clouds grow in dot by dot.
+    await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
+    await expect(sky).toHaveAttribute('data-clouds', 'growing');
+    await expect.poll(() => cloudDots(page)).toBeGreaterThan(0);
+    const partWay = await cloudDots(page);
+    await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
+    const full = await cloudDots(page);
+    expect(full).toBeGreaterThan(400);
+    expect(partWay).toBeLessThanOrEqual(full);
+    // Only now do they drift, and the birds set off.
+    await expect(sky).toHaveAttribute('data-seen', '');
+    const out = await parts(page);
+    expect(
+      cloudsOf(out).every((c) =>
+        c.animations.every((a) => a.state === 'running')
+      )
+    ).toBe(true);
+    expect(birdsOf(out)?.animations.map((a) => a.iterations)).toEqual([1]);
+
+    // A click on the hills replays the lot in the same order.
+    await hills.click();
+    await expect(hills).toHaveAttribute('data-hills', 'growing');
+    await expect(sky).toHaveAttribute('data-clouds', 'waiting');
+    expect(await cloudDots(page)).toBe(0);
+    await expect(sky).not.toHaveAttribute('data-seen', '');
+    await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
+    expect(await cloudDots(page)).toBe(full);
+    await expect(sky).toHaveAttribute('data-seen', '');
   });
 
   test('the footer sky keeps to the sky: behind the hills, clear of the text and the chips', async ({
@@ -1484,8 +1537,18 @@ test.describe('footer sky', () => {
   test('with reduced motion the footer sky is still', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openFooter(page);
+    // Hills and clouds are simply there from the start.
+    await expect(page.getByRole('img', { name: TEA_HILLS })).toHaveAttribute(
+      'data-hills',
+      'grown'
+    );
+    await expect(page.getByTestId('footer-sky')).toHaveAttribute(
+      'data-clouds',
+      'out'
+    );
     const first = await parts(page);
     expect(cloudsOf(first)).toHaveLength(4);
+    expect(cloudsOf(first).every((cloud) => cloud.drawn > 80)).toBe(true);
     expect(first.every((p) => p.animations.length === 0)).toBe(true);
     // The birds are there, at rest.
     expect(birdsOf(first)?.shown).toBe(true);
@@ -1527,6 +1590,7 @@ test.describe('footer sky', () => {
 
   test('off screen the footer sky is paused', async ({ page }) => {
     const sky = await openFooter(page);
+    await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
     await expect(sky).not.toHaveAttribute('data-paused', '');
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(sky).toHaveAttribute('data-paused', '');

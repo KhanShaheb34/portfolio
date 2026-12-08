@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { minutesOf, skyAt } from '@/lib/sky';
 import { everyMinuteInView } from '@/lib/sky-clock';
-import { mountTeaHills } from '@/lib/tea-hills';
+import { HILLS_EVENT, mountTeaHills } from '@/lib/tea-hills';
 import { shownTime, THEME_EVENT } from '@/lib/theme';
 import { skyMinuteFor } from '@/lib/time-of-day';
 
@@ -42,6 +42,13 @@ export default function TeaHills() {
     const hills = mountTeaHills(canvas, {
       background: pageColor(),
       sky: sky(),
+      // The clouds over the hills wait for this (see FooterSky).
+      onPhase: (phase) => {
+        canvas.dataset.hills = phase;
+        canvas.dispatchEvent(
+          new CustomEvent(HILLS_EVENT, { bubbles: true, detail: phase })
+        );
+      },
     });
     // The far hills fade into the page colour, and each time of day has its
     // own sky, so a change of time repaints.
