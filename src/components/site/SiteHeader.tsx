@@ -1,0 +1,52 @@
+import Link from 'next/link';
+import ThemeToggle from './ThemeToggle';
+
+export type NavKey = 'projects' | 'work' | 'writing' | 'about';
+
+export const NAV_ITEMS: {
+  key: NavKey | 'resume';
+  label: string;
+  href: string;
+}[] = [
+  { key: 'projects', label: 'Projects', href: '/projects' },
+  { key: 'work', label: 'Work', href: '/work' },
+  { key: 'writing', label: 'Writing', href: '/posts' },
+  { key: 'about', label: 'About', href: '/about' },
+  { key: 'resume', label: 'Resume', href: '/resume' },
+];
+
+export default function SiteHeader({ current }: { current?: NavKey }) {
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 text-base">
+      <Link className="py-2.5 font-semibold no-underline" href="/" prefetch>
+        Shakirul Hasan Khan
+      </Link>
+      <nav
+        aria-label="Site"
+        className="flex flex-wrap items-center gap-x-7 phone:gap-x-5 gap-y-1"
+      >
+        {NAV_ITEMS.map((item) =>
+          item.key === 'resume' ? (
+            // The resume is a redirect to a PDF, so it is a plain link.
+            <a className="py-2.5 no-underline" href={item.href} key={item.key}>
+              {item.label}
+            </a>
+          ) : (
+            <Link
+              aria-current={item.key === current ? 'page' : undefined}
+              className={
+                item.key === current ? 'py-2.5' : 'py-2.5 no-underline'
+              }
+              href={item.href}
+              key={item.key}
+              prefetch
+            >
+              {item.label}
+            </Link>
+          )
+        )}
+        <ThemeToggle />
+      </nav>
+    </header>
+  );
+}
