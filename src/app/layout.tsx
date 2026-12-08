@@ -1,14 +1,20 @@
 import type { Metadata } from 'next';
-import { Fira_Mono } from 'next/font/google';
+import { Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
 import PosthogProvider from './posthog-provider';
 
-const firaMono = Fira_Mono({
-  variable: '--font-fira-mono',
-  subsets: ['latin', 'latin-ext'],
+const instrumentSans = Instrument_Sans({
+  variable: '--font-instrument',
+  subsets: ['latin'],
   display: 'swap',
-  weight: ['400', '500', '700'],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-jetbrains',
+  subsets: ['latin'],
+  display: 'swap',
+  weight: '400',
 });
 
 export const metadata: Metadata = {
@@ -90,7 +96,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${firaMono.variable} antialiased`}>
+      <body
+        className={`${instrumentSans.variable} ${jetbrainsMono.variable} antialiased`}
+      >
         <PosthogProvider>{children}</PosthogProvider>
         <Analytics />
       </body>

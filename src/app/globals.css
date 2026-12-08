@@ -1,23 +1,59 @@
 @import "tailwindcss";
 @import "highlight.js/styles/atom-one-dark.min.css";
 
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind v4 variant bound to the .dark class */
+@custom-variant dark (&:where(.dark, .dark *));
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind v4 variant for the single 760px breakpoint */
+@custom-variant phone (@media (max-width: 760px));
+
 :root {
-  --white: #fff;
-  --background: #141210;
-  --foreground: #efefef;
-  --muted: #b4b4b4;
-  --border: #201e18;
-  --accent: #ffe0c2;
+  color-scheme: light;
+  --bg: #fbfbfa;
+  --ink: #1b1b1f;
+  --muted: #62646b;
+  --panel: #f1f0ec;
+  --acc: #ee8155;
+  --hl: #ffd9c4;
+  --hover: #b4441c;
+  --field: #ffffff;
+  --tab: #ffffff;
+  --line: rgba(27, 27, 31, 0.35);
+  --tick: rgba(27, 27, 31, 0.28);
+  --hair: rgba(27, 27, 31, 0.14);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #161514;
+  --ink: #eceae6;
+  --muted: #a8a6a0;
+  --panel: #211f1d;
+  --acc: #f0946c;
+  --hl: #5c3626;
+  --hover: #f6b195;
+  --field: #1d1c1a;
+  --tab: #3a3733;
+  --line: rgba(236, 234, 230, 0.32);
+  --tick: rgba(236, 234, 230, 0.3);
+  --hair: rgba(236, 234, 230, 0.14);
 }
 
 /* biome-ignore lint/suspicious/noUnknownAtRules: Required to map Tailwind theme tokens */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --font-mono: var(--font-fira-mono);
+  --color-panel: var(--panel);
+  --color-acc: var(--acc);
+  --color-hl: var(--hl);
+  --color-hover: var(--hover);
+  --color-field: var(--field);
+  --color-tab: var(--tab);
+  --color-line: var(--line);
+  --color-tick: var(--tick);
+  --color-hair: var(--hair);
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 * {
@@ -25,106 +61,100 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  background: var(--bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-fira-mono), monospace;
-  line-height: 1.7;
-  letter-spacing: 0.02em;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-instrument), system-ui, sans-serif;
+  line-height: 1.5;
   overflow-x: hidden;
 }
 
-/* Typography */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--white);
-}
-
-/* Links */
 a {
-  color: var(--white);
-  transition: color 0.2s ease;
-  text-decoration: underline;
-  text-decoration-style: wavy;
-  text-decoration-thickness: 0.5px;
-  text-underline-offset: 2px;
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-color: var(--acc);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 
 a:hover {
-  color: var(--accent);
+  color: var(--hover);
 }
 
-/* Focus states for accessibility */
 *:focus-visible {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
 
-/* Hide scrollbars while keeping functionality */
-.scrollbar-hide {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* Internet Explorer 10+ */
+/* Small uppercase mono label: section names, timestamps, badges */
+.lab {
+  margin: 0;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-.scrollbar-hide::-webkit-scrollbar {
-  display: none; /* Safari and Chrome */
+/* Peach highlight behind a phrase, swept in once */
+.hl {
+  color: inherit;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-image: linear-gradient(var(--hl), var(--hl));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: sweep 0.8s ease 0.2s both;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-.wavy-line {
-  --s: 8px; /* size of the wave */
-  --b: 1px; /* thickness of the line */
-  --m: 1; /* curvature of the wave [0 2] */
-
-  background: var(--foreground);
-  opacity: 0.3;
-  --R: calc(var(--s) * sqrt(var(--m) * var(--m) + 1) + var(--b) / 2);
-  height: calc(2 * var(--R));
-  width: 100%;
-  --_g: #0000 calc(99% - var(--b)), #000 calc(101% - var(--b)) 99%, #0000 101%;
-  mask:
-    radial-gradient(
-      var(--R) at left 50% bottom calc(-1 * var(--m) * var(--s)),
-      var(--_g)
-    )
-    calc(50% - 2 * var(--s)) calc(50% - var(--s) / 2 - var(--b) / 2) /
-    calc(4 * var(--s)) calc(var(--s) + var(--b)) repeat-x,
-    radial-gradient(
-      var(--R) at left 50% top calc(-1 * var(--m) * var(--s)),
-      var(--_g)
-    )
-    50% calc(50% + var(--s) / 2 + var(--b) / 2) / calc(4 * var(--s))
-    calc(var(--s) + var(--b)) repeat-x;
+@keyframes sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
 }
 
-.zig-zag-line {
-  --a: 90deg; /* control the angle */
-  --s: 20px; /* size of the zig-zag */
-  --b: 1px; /* control the thickness */
+/* Ticked and empty boxes for note lines */
+.ck {
+  flex: 0 0 14px;
+  height: 14px;
+  margin-top: 5px;
+  border-radius: 4px;
+  background: var(--ink);
+}
 
-  background: var(--foreground);
-  opacity: 0.3;
-  height: calc(var(--b) + var(--s) / (2 * tan(var(--a) / 2)));
-  width: 100%;
-  --_g: var(--s) repeat-x
-    conic-gradient(
-      from calc(var(--a) / -2) at bottom,
-      #0000,
-      #000 1deg calc(var(--a) - 1deg),
-      #0000 var(--a)
-    );
-  mask:
-    50% calc(-1 * var(--b)) / var(--_g) exclude,
-    50% / var(--_g);
+.ck::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 7.5px;
+  margin: 1.5px 0 0 4.5px;
+  border: solid var(--bg);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+
+.bx {
+  flex: 0 0 14px;
+  height: 14px;
+  margin-top: 5px;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl {
+    animation: none;
+  }
 }
 
 /* Blog Content Styling */
