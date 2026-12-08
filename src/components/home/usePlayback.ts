@@ -151,6 +151,10 @@ export type Playback = {
   blockRefs: ((el: HTMLDivElement | null) => void)[];
   audioRef: RefObject<HTMLAudioElement | null>;
   onAudioError: () => void;
+  /** The audio element paused: by us, at its end, or from outside the page. */
+  onAudioPause: () => void;
+  /** The audio element started: by us, or from outside the page. */
+  onAudioPlay: () => void;
 };
 
 /** Starts a silent block when it scrolls into view. */
@@ -223,8 +227,15 @@ export function usePlayback(data: Conversation): Playback {
 
   // Before the first paint: take over from the pre-paint gate, and decide
   // whether this visit plays. Layout effect, so nothing flashes finished.
+  // Decided once: Next keeps this page alive while the visitor is on another
+  // one, and coming back must not restart what they were in the middle of.
+  const decided = useRef(false);
   useLayoutEffect(() => {
     setLive(true);
+    if (decided.current) {
+      return;
+    }
+    decided.current = true;
     if (shouldPlay()) {
       setNow(clock());
       setPlay({ mode: 'silent', starts: data.blocks.map(() => null) });
@@ -295,6 +306,62 @@ export function usePlayback(data: Conversation): Playback {
     }
   }, [audio.begin, audio.length, audio.pause, audio.resume]);
 
+  // The voice stopped without the Pause button: it reached its end, or a media
+  // key, a phone call or another tab paused it. Show what is true.
+  const onAudioPause = useCallback(() => {
+    const was = current.current;
+    if (audio.usingTimer() || was.mode !== 'listen' || !was.playing) {
+      return;
+    }
+    const el = audio.audioRef.current;
+    const over = Boolean(
+      el && (el.ended || el.currentTime >= audio.length() - END_EPS)
+    );
+    if (over) {
+      markSeen();
+    }
+    const at = over ? audio.finish() : audio.pause();
+    setPlay((prev) =>
+      prev.mode === 'listen' && prev.playing
+        ? { mode: 'listen', playing: false, time: at }
+        : prev
+    );
+  }, [
+    audio.usingTimer,
+    audio.audioRef,
+    audio.length,
+    audio.finish,
+    audio.pause,
+  ]);
+
+  // The voice started without the Listen button (a media key): follow it.
+  const onAudioPlay = useCallback(() => {
+    const was = current.current;
+    if (audio.usingTimer() || (was.mode === 'listen' && was.playing)) {
+      return;
+    }
+    setPlay({ mode: 'listen', playing: true, time: audio.follow() });
+  }, [audio.usingTimer, audio.follow]);
+
+  // Leaving the page stops the voice. Next may keep the page alive while it
+  // is hidden, so on the way back it shows as paused, ready to resume.
+  useEffect(() => {
+    const at = audio.pausedAt();
+    setPlay((prev) =>
+      prev.mode === 'listen' && prev.playing
+        ? { mode: 'listen', playing: false, time: at }
+        : prev
+    );
+    return () => {
+      const was = current.current;
+      if (was.mode === 'listen' && was.playing) {
+        audio.pause();
+      } else {
+        audio.audioRef.current?.pause();
+      }
+    };
+  }, [audio.pausedAt, audio.pause, audio.audioRef]);
+
   const busy = isBusy(play, now, lengths);
   const speaking = play.mode === 'listen' && play.playing;
 
@@ -352,5 +419,7 @@ export function usePlayback(data: Conversation): Playback {
     blockRefs,
     audioRef: audio.audioRef,
     onAudioError: audio.markFailed,
+    onAudioPause,
+    onAudioPlay,
   };
 }

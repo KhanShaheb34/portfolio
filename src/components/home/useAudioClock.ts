@@ -1,10 +1,15 @@
 'use client';
 
-import { type RefObject, useCallback, useEffect, useRef } from 'react';
+import { type RefObject, useCallback, useRef } from 'react';
 
-/** Audio that is "playing" but still at zero after this long has failed. */
+/** A voice that is neither loading nor moving for this long has failed. */
 const STALL = 2.5;
+/** A voice that is still loading gets longer: a slow connection is not a failure. */
+const LOAD_PATIENCE = 8;
 const MS = 1000;
+/** HTMLMediaElement.NETWORK_LOADING and HAVE_FUTURE_DATA. */
+const NETWORK_LOADING = 2;
+const HAVE_FUTURE_DATA = 3;
 
 export const clock = () => performance.now() / MS;
 
@@ -15,39 +20,74 @@ type State = {
   startedAt: number;
   /** The audio could not load or play: a plain timer stands in for it. */
   failed: boolean;
+  /** The last position the audio reported, and when it last changed. */
+  lastPosition: number;
+  movedAt: number;
 };
 
 export type AudioClock = {
   audioRef: RefObject<HTMLAudioElement | null>;
   /** For the audio element's error event. */
   markFailed: () => void;
+  /** True once the timer has taken over from the audio. */
+  usingTimer: () => boolean;
   /** The audio's length, or `fallback` seconds when there is no usable audio. */
   length: () => number;
   /** Where the voice is now, in seconds. */
   time: (playing: boolean) => number;
+  /** Where it was last paused. */
+  pausedAt: () => number;
   /** Play from the beginning. */
   begin: () => void;
   /** Pause and return the position. */
   pause: () => number;
   /** Play on from where it was paused. Returns that position. */
   resume: () => number;
+  /** The audio started again without us (a media key): follow it from here. */
+  follow: () => number;
   /** Pause and forget the position. */
   stop: () => void;
   /** Pin the position to the end. */
   finish: () => number;
 };
 
+/** Has the playing audio stopped delivering? Also notes when it last moved. */
+function hasStalled(audio: HTMLAudioElement, s: State, now: number): boolean {
+  const position = audio.currentTime || 0;
+  if (position !== s.lastPosition) {
+    s.lastPosition = position;
+    s.movedAt = now;
+    return false;
+  }
+  const loading =
+    audio.networkState === NETWORK_LOADING &&
+    audio.readyState < HAVE_FUTURE_DATA;
+  return now - s.movedAt > (loading ? LOAD_PATIENCE : STALL);
+}
+
+const isAbort = (error: unknown) =>
+  error instanceof DOMException && error.name === 'AbortError';
+
 /**
  * The clock behind Listen mode: the audio element's position while it plays,
- * and a wall-clock timer of the same length if it cannot load or play.
+ * and a wall-clock timer of the same length if it cannot load, cannot play,
+ * or stops delivering.
  */
 export function useAudioClock(fallback: number): AudioClock {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const state = useRef<State>({ base: 0, startedAt: 0, failed: false });
+  const state = useRef<State>({
+    base: 0,
+    startedAt: 0,
+    failed: false,
+    lastPosition: 0,
+    movedAt: 0,
+  });
 
   const markFailed = useCallback(() => {
     state.current.failed = true;
   }, []);
+
+  const usingTimer = useCallback(() => state.current.failed, []);
 
   const length = useCallback(() => {
     const audio = audioRef.current;
@@ -65,12 +105,15 @@ export function useAudioClock(fallback: number): AudioClock {
       const audio = audioRef.current;
       if (audio && !s.failed) {
         const position = audio.currentTime || 0;
-        const stalled =
-          playing && position === 0 && clock() - s.startedAt > STALL;
-        if (!stalled) {
+        if (!(playing && hasStalled(audio, s, clock()))) {
           return position;
         }
+        // Give up on the voice. The timer carries on from here, and the audio
+        // is cancelled so it cannot start up later, out of step with the page.
         s.failed = true;
+        s.base = position;
+        s.startedAt = clock();
+        audio.pause();
       }
       return playing
         ? Math.min(length(), s.base + clock() - s.startedAt)
@@ -89,7 +132,12 @@ export function useAudioClock(fallback: number): AudioClock {
         if (fromStart) {
           audio.currentTime = 0;
         }
-        audio.play().catch(markFailed);
+        // Pausing before the audio has started rejects play(); that is not a failure.
+        audio.play().catch((error: unknown) => {
+          if (!isAbort(error)) {
+            markFailed();
+          }
+        });
       } catch {
         markFailed();
       }
@@ -99,7 +147,14 @@ export function useAudioClock(fallback: number): AudioClock {
 
   const begin = useCallback(() => {
     // A new attempt: an earlier failure may have been a dropped connection.
-    state.current = { base: 0, startedAt: clock(), failed: false };
+    const now = clock();
+    state.current = {
+      base: 0,
+      startedAt: now,
+      failed: false,
+      lastPosition: 0,
+      movedAt: now,
+    };
     play(true);
   }, [play]);
 
@@ -109,11 +164,25 @@ export function useAudioClock(fallback: number): AudioClock {
     return state.current.base;
   }, [time]);
 
+  const pausedAt = useCallback(() => state.current.base, []);
+
+  const follow = useCallback(() => {
+    const s = state.current;
+    const now = clock();
+    s.startedAt = now;
+    s.movedAt = now;
+    if (!s.failed) {
+      s.base = audioRef.current?.currentTime ?? s.base;
+      s.lastPosition = s.base;
+    }
+    return s.base;
+  }, []);
+
   const resume = useCallback(() => {
-    state.current.startedAt = clock();
+    const at = follow();
     play(false);
-    return state.current.base;
-  }, [play]);
+    return at;
+  }, [follow, play]);
 
   const stop = useCallback(() => {
     audioRef.current?.pause();
@@ -125,20 +194,17 @@ export function useAudioClock(fallback: number): AudioClock {
     return state.current.base;
   }, [length]);
 
-  // Leaving the page stops the voice.
-  useEffect(() => {
-    const audio = audioRef.current;
-    return () => audio?.pause();
-  }, []);
-
   return {
     audioRef,
     markFailed,
+    usingTimer,
     length,
     time,
+    pausedAt,
     begin,
     pause,
     resume,
+    follow,
     stop,
     finish,
   };

@@ -17,12 +17,21 @@ const ASK_LABEL = 'Your turn. Ask something.';
 const OUT_OF_SCOPE =
   "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.";
 const SLOW_REPLY_MS = 500;
+const AWAY_REPLY_MS = 1500;
+const STALL_TIMEOUT_MS = 15_000;
+const SLOW_START_TIMEOUT_MS = 20_000;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
 const HTTP_UNAVAILABLE = 503;
 const TWELVE_THINGS = /^Twelve things so far\./;
 const EIGHT_ROLES = /^Eight roles since 2020\./;
+
+/** A request that is never answered. */
+const hang = () =>
+  new Promise<void>(() => {
+    // Never settles.
+  });
 
 const headingsVisible = (page: Page, names: string[]) =>
   Promise.all(
@@ -360,6 +369,73 @@ test.describe('listen mode', () => {
       page.getByRole('button', { name: 'Listen', exact: true })
     ).toBeVisible();
   });
+
+  test('a voice that stalls midway hands over to the timer', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    const audio = page.locator('audio');
+    await expect
+      .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime))
+      .toBeGreaterThan(0);
+    // The stream stops delivering: the position no longer moves.
+    await audio.evaluate((a: HTMLAudioElement) => {
+      const frozen = a.currentTime;
+      Object.defineProperty(a, 'currentTime', { get: () => frozen });
+    });
+    await expect(page.locator('[data-seg][data-state="f"]').nth(3)).toBeVisible(
+      { timeout: STALL_TIMEOUT_MS }
+    );
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    // The timer has taken over, so the voice must not start up again out of step.
+    expect(await audio.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
+  });
+
+  test('a voice that never arrives is cancelled once the timer takes over', async ({
+    page,
+  }) => {
+    // The request hangs: neither an error nor any sound.
+    await page.route('**/audio/**', hang);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(page.locator('[data-seg][data-state="f"]').nth(2)).toBeVisible(
+      { timeout: SLOW_START_TIMEOUT_MS }
+    );
+    const paused = await page
+      .locator('audio')
+      .evaluate((a: HTMLAudioElement) => a.paused);
+    expect(paused).toBe(true);
+  });
+
+  test('pausing the voice from outside the page shows Resume', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    // A media key, a phone call, another tab taking the audio.
+    await page.locator('audio').evaluate((a: HTMLAudioElement) => a.pause());
+    await expect(page.getByTestId('status')).toHaveText('Paused');
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+  });
+
+  test('leaving mid-Listen and coming back shows it paused', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await page.getByRole('banner').getByRole('link', { name: 'About' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Tell me about yourself.' })
+    ).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('status')).toHaveText('Paused');
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Speaking');
+  });
 });
 
 test.describe('footer', () => {
@@ -493,6 +569,34 @@ test.describe('ask box', () => {
     await ask.click({ force: true });
     await expect(page.getByText('Yes.')).toBeVisible();
     expect(sent).toBe(1);
+  });
+
+  test('an answer that arrives while the visitor is on another page is kept', async ({
+    page,
+  }) => {
+    await page.route('**/api/ask', async (r) => {
+      await new Promise((done) => setTimeout(done, AWAY_REPLY_MS));
+      await r.fulfill({
+        status: HTTP_OK,
+        json: { answer: 'Python and system design.', notes: [], inScope: true },
+      });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'What do you teach?' }).click();
+    await expect(page.getByText('Thinking', { exact: true })).toBeVisible();
+    await page.getByRole('banner').getByRole('link', { name: 'About' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Tell me about yourself.' })
+    ).toBeVisible();
+    await page.goBack();
+    // Exact: a line about teaching elsewhere on the page shares these words.
+    await expect(
+      page.getByText('Python and system design.', { exact: true })
+    ).toBeVisible();
+    await expect(page.getByText('Thinking', { exact: true })).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'Ask', exact: true })
+    ).toBeEnabled();
   });
 
   test('on a phone an asked note counts in the notes tab', async ({

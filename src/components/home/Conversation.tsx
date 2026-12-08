@@ -45,6 +45,8 @@ export default function Conversation({
     blockRefs,
     audioRef,
     onAudioError,
+    onAudioPause,
+    onAudioPlay,
   } = usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
   const [asked, setAsked] = useState<Asked[]>([]);
@@ -88,6 +90,8 @@ export default function Conversation({
       {/* biome-ignore lint/a11y/useMediaCaption: the transcript on this page is the caption, and it follows the voice */}
       <audio
         onError={onAudioError}
+        onPause={onAudioPause}
+        onPlay={onAudioPlay}
         preload="none"
         ref={audioRef}
         src="/audio/conversation-mix.mp3"

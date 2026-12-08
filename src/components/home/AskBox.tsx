@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import {
   type AskReply,
   MAX_QUESTION,
@@ -47,16 +47,6 @@ export default function AskBox({ onAsked }: AskBoxProps) {
   const [failed, setFailed] = useState(false);
   // A ref as well as state: two clicks can land before the first re-render.
   const busy = useRef(false);
-  const inFlight = useRef<AbortController | null>(null);
-  const alive = useRef(true);
-
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      inFlight.current?.abort();
-    };
-  }, []);
 
   const ask = async (raw: string) => {
     const question = raw.trim().slice(0, MAX_QUESTION);
@@ -69,15 +59,14 @@ export default function AskBox({ onAsked }: AskBoxProps) {
     setFailed(false);
     setPending(question);
 
+    // Not cancelled when the visitor leaves the page: Next may keep it alive,
+    // and the answer should be there when they come back. The timeout is what
+    // guarantees the box never stays on "Thinking".
     const controller = new AbortController();
-    inFlight.current = controller;
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     const reply = await send(question, controller.signal);
     clearTimeout(timer);
     busy.current = false;
-    if (!alive.current) {
-      return;
-    }
 
     setPending(null);
     if (reply) {
