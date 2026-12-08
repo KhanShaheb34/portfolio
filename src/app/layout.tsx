@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
+import { PRE_PAINT_SCRIPT } from '@/lib/theme';
 import PosthogProvider from './posthog-provider';
 
 const instrumentSans = Instrument_Sans({
@@ -95,7 +96,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: Fixed string that sets the theme before the first paint
+          dangerouslySetInnerHTML={{ __html: PRE_PAINT_SCRIPT }}
+        />
+      </head>
       <body
         className={`${instrumentSans.variable} ${jetbrainsMono.variable} antialiased`}
       >

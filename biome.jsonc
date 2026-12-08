@@ -13,5 +13,18 @@
         "useFilenamingConvention": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      // Tests state exact expected values; naming each one hides the case.
+      "includes": ["**/*.test.ts", "e2e/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noMagicNumbers": "off"
+          }
+        }
+      }
+    }
+  ]
 }
