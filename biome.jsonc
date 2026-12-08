@@ -25,6 +25,24 @@
           }
         }
       }
+    },
+    {
+      // The footer picture, lifted from the design canvas. Its numbers are the
+      // painting, its random generator is bitwise, and its scene is one long function.
+      "includes": ["src/lib/tea-hills.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noMagicNumbers": "off"
+          },
+          "suspicious": {
+            "noBitwiseOperators": "off"
+          },
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
+          }
+        }
+      }
     }
   ]
 }

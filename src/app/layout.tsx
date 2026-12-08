@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
+import SiteFooter from '@/components/site/SiteFooter';
 import { PRE_PAINT_SCRIPT } from '@/lib/theme';
 import PosthogProvider from './posthog-provider';
 
@@ -106,7 +107,10 @@ export default function RootLayout({
       <body
         className={`${instrumentSans.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <PosthogProvider>{children}</PosthogProvider>
+        <PosthogProvider>
+          {children}
+          <SiteFooter />
+        </PosthogProvider>
         <Analytics />
       </body>
     </html>

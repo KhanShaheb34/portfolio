@@ -22,7 +22,9 @@ test.describe('instant navigations', () => {
 
   test('home to about commits the about shell', async ({ page }) => {
     await page.goto('/');
-    const trigger = page.getByRole('link', { name: 'About', exact: true });
+    const trigger = page
+      .getByRole('banner')
+      .getByRole('link', { name: 'About', exact: true });
     await expect(trigger).toBeVisible();
 
     await instant(page, async () => {

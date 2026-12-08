@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 
+const TEA_HILLS = /Tea hills near Sylhet/;
+const FOOTER_PATHS = [
+  '/',
+  '/projects',
+  '/work/ramble',
+  '/posts/why-not-px',
+  '/nope',
+];
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
@@ -340,5 +348,46 @@ test.describe('listen mode', () => {
     await expect(
       page.getByRole('button', { name: 'Listen', exact: true })
     ).toBeVisible();
+  });
+});
+
+test.describe('footer', () => {
+  for (const path of FOOTER_PATHS) {
+    test(`footer closes ${path}`, async ({ page }) => {
+      await page.goto(path);
+      const footer = page.getByRole('contentinfo');
+      await expect(footer.getByText('Thanks for listening.')).toBeVisible();
+      await expect(
+        footer.getByRole('link', { name: 'Google Scholar' })
+      ).toBeVisible();
+      await expect(footer.getByRole('img', { name: TEA_HILLS })).toBeVisible();
+    });
+  }
+
+  test('the hills are painted, and repainted for the dark theme', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await hills.scrollIntoViewIfNeeded();
+    const corner = () =>
+      hills.evaluate((canvas: HTMLCanvasElement) => {
+        const ctx = canvas.getContext('2d');
+        const data = ctx?.getImageData(0, 0, canvas.width, canvas.height).data;
+        let painted = 0;
+        let sum = 0;
+        for (const [i, value] of (data ?? []).entries()) {
+          if (i % 4 === 3 && value > 0) {
+            painted += 1;
+            sum += (data?.[i - 1] ?? 0) + (data?.[i - 2] ?? 0);
+          }
+        }
+        return { painted, sum };
+      });
+    const light = await corner();
+    expect(light.painted).toBeGreaterThan(10_000);
+    await page.getByRole('button', { name: TO_DARK }).click();
+    await expect.poll(async () => (await corner()).sum).not.toBe(light.sum);
   });
 });
