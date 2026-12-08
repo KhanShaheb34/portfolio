@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project page template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBFBFA}
+.th{--tab:#FFFFFF;--bg:#FBFBFA;--ink:#1B1B1F;--muted:#62646B;--panel:#F1F0EC;--acc:#EE8155;--hl:#FFD9C4;--hover:#B4441C;--field:#FFFFFF;--line:rgba(27,27,31,0.35);--tick:rgba(27,27,31,0.28);--hair:rgba(27,27,31,0.14)}
+.th.dark{--tab:#3A3733;--bg:#161514;--ink:#ECEAE6;--muted:#A8A6A0;--panel:#211F1D;--acc:#F0946C;--hl:#5C3626;--hover:#F6B195;--field:#1D1C1A;--line:rgba(236,234,230,0.32);--tick:rgba(236,234,230,0.3);--hair:rgba(236,234,230,0.14)}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:hover{color:var(--hover)}
+.lab{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;line-height:18px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hl{color:inherit;padding:1px 4px;border-radius:4px;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-size:100% 100%;animation:sweep .8s ease .2s both}
+@keyframes sweep{from{background-size:0% 100%}to{background-size:100% 100%}}
+.ck{flex:0 0 14px;height:14px;margin-top:5px;border-radius:4px;background:var(--ink)}
+.ck::after{content:"";display:block;width:4px;height:7.5px;margin:1.5px 0 0 4.5px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.bx{flex:0 0 14px;height:14px;margin-top:5px;border:1.5px solid var(--muted);border-radius:4px;box-sizing:border-box}
+@media (prefers-reduced-motion: reduce){.hl{animation:none}}
+</style>
+</helmet>
+<div class="th {{th}}" style="container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; padding: 32px 0 112px; box-sizing: border-box">
+<div style="max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5cqw, 72px); display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-size: 16px">
+<a href="Main.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Shakirul Hasan Khan</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="E2-Projects.dc.html" aria-current="page" style="padding: 10px 0">Projects</a>
+<a href="E2-Work.dc.html" style="text-decoration: none; padding: 10px 0">Work</a>
+<a href="Writing.dc.html" style="text-decoration: none; padding: 10px 0">Writing</a>
+<a href="E2-About.dc.html" style="text-decoration: none; padding: 10px 0">About</a>
+<a href="https://shakirul.com/resume" style="text-decoration: none; padding: 10px 0">Resume</a>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{themeLabel}}" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M9 2.75a6.25 6.25 0 010 12.5z" fill="currentColor"></path></svg></button>
+</nav>
+</header>
+
+<p class="lab" style="margin-top: 96px"><a href="E2-Projects.dc.html" style="color: var(--muted)">Projects</a> / {{p.title}}</p>
+<div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px">
+<h1 style="margin: 0; max-width: 760px; font-size: clamp(30px, 3.6cqw, 48px); line-height: 1.12; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance">{{p.title}}</h1>
+<span class="lab">{{p.badge}}</span>
+</div>
+<p style="margin: 20px 0 0; max-width: 620px; font-size: 19px; line-height: 1.55; color: var(--muted); text-wrap: pretty">{{p.description}}</p>
+
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 40px">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px)"></div>
+<div style="position: absolute; left: 0; bottom: 0; width: 2px; height: 22px; background: var(--acc)"></div>
+</div>
+
+<div style="margin-top: 56px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 56px 88px">
+
+<section style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 44px">
+<sc-if value="{{ show.montu_mia }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/7f8c27706534ca9ad5121d593c76348d" alt="Screenshot of Montu Mia's System Design" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.trak }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/8100262c88cfa142fa89de4f3e09585f" alt="Screenshot of trak.sh" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.type_win }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/f88d5508ae6de5a9ce81bf3b7304525c" alt="Screenshot of type.win" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.ramble }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/f0b4b137a82479889d25175c189af894" alt="Screenshot of Ramble" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.claudebar }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/a8dde87dbc1350325c873effc4949299" alt="Screenshot of ClaudeBar" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.gg }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/55dcf2927aa77810303751fb867e3826" alt="Screenshot of gg" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.vocables }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/0d50431a6222ef36ad7b9b65b24109e1" alt="Screenshot of Vocables" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.profreach }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/2cc5f421c4c8259b714a13af21171e9a" alt="Screenshot of Profreach" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<sc-if value="{{ show.coterm }}" hint-placeholder-val="{{ false }}"><div style="aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: var(--panel)"><img src="/_blob/85cf262a8c04ce1d4abff8f6cb9f6cdc" alt="Screenshot of Coterm" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top"></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">What is it?</h2>
+<p style="margin: 0; font-size: 19px; line-height: 1.6; text-wrap: pretty">{{p.longDescription}}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">What does it do?</h2>
+<ul style="margin: 0; padding: 0 0 0 22px; display: flex; flex-direction: column; gap: 8px; font-size: 19px; line-height: 1.6">
+<sc-for list="{{ features }}" as="it" hint-placeholder-count="4"><li>{{it.t}}</li></sc-for>
+</ul>
+</div>
+<sc-if value="{{ hasHard }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">What was hard?</h2>
+<ul style="margin: 0; padding: 0 0 0 22px; display: flex; flex-direction: column; gap: 8px; font-size: 19px; line-height: 1.6">
+<sc-for list="{{ challenges }}" as="it" hint-placeholder-count="3"><li>{{it.t}}</li></sc-for>
+</ul>
+</div>
+</sc-if>
+</section>
+
+<section style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; gap: 22px; font-size: 15.5px; line-height: 1.55">
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600">Notes</h2>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">Status</h3><p style="margin: 0">{{statusText}}</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">Stack</h3><p style="margin: 0">{{stack}}</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<sc-for list="{{ impact }}" as="it" hint-placeholder-count="2"><div style="display: flex; gap: 10px"><span class="{{ it.c }}" aria-hidden="true"></span><span>{{it.t}}</span></div></sc-for>
+</div>
+<sc-if value="{{ hasLinks }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">Links</h3>
+<sc-for list="{{ links }}" as="it" hint-placeholder-count="2"><a href="{{ it.href }}">{{it.label}}</a></sc-for>
+</div>
+</sc-if>
+</section>
+
+</div>
+
+<footer style="margin-top: 88px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 16px; line-height: 1.5">
+<span>Next: <a href="{{ nextHref }}">{{nextTitle}}</a></span>
+<a href="E2-Projects.dc.html">All projects</a>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"project":{"editor":"enum","options":["montu-mia", "trak", "type-win", "ramble", "claudebar", "gg", "avro-silicon", "vocables", "profreach", "coterm", "resume", "bochon"],"default":"ramble"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1960}}'>
+class Component extends DCLogic {
+data() {
+return {
+"montu-mia": {
+"title": "Montu Mia's System Design",
+"badge": "BOOK",
+"featured": true,
+"description": "System design as a story, in Bengali first, English second. 3,000+ subscribers, 30,000+ visitors, 125,000+ page views, 147 GitHub stars.",
+"longDescription": "Montu Mia is trying to keep a video site alive. Each chapter is a problem he hits, load balancers, caches, CDNs, the trade-off that didn't fit on the first slide. I publish it as a site and a LinkedIn newsletter. Bengali is the default. English lives under /en. Email goes out through AWS SES. The site list has 1,100+ subscribers. LinkedIn has 2,600+. OG images are generated per chapter. The reading UI is Fumadocs and MDX.",
+"technologies": [
+"Next.js",
+"MDX",
+"Fumadocs",
+"AWS SES",
+"React Email",
+"Tailwind CSS",
+"TypeScript"
+],
+"features": [
+"Chapters in Bengali, with English chapter by chapter",
+"Email newsletter through AWS SES and React Email",
+"OG image per chapter",
+"Dark and light reading UI",
+"Untranslated pages fall back to Bengali"
+],
+"github": "https://github.com/KhanShaheb34/montu-mia",
+"demo": null,
+"live": "https://montumia.com",
+"challenges": [
+"SES plus React Email without turning into a deliverability hobby",
+"OG images that still look like the chapter",
+"LLM translation that kept Montu's jokes, then a lot of hand edits",
+"Making Fumadocs read like a book, not a docs site"
+],
+"impact": [
+"3,000+ subscribers across the site and LinkedIn",
+"1,100+ on the site list, 2,600+ on LinkedIn",
+"30,000+ unique visitors, 125,000+ page views",
+"147 GitHub stars"
+],
+"status": "active"
+},
+"trak": {
+"title": "trak.sh",
+"badge": "ANALYTICS",
+"featured": true,
+"description": "Link analytics for a newsletter issue. Which story got clicks, grouped, plus file drops with expiring links.",
+"longDescription": "I write a newsletter. After I send an issue I want to know which story got clicks, as a group, not a pile of naked URLs. No shortener did that, so I built one. trak.sh tags links to an issue, has a free tier, a REST API, and Drops for private files with an expiry. I run Montu Mia through it every week.",
+"technologies": [
+"Next.js",
+"TypeScript",
+"REST API"
+],
+"features": [
+"Analytics grouped by issue or campaign",
+"Short links with no signup on the free plan",
+"Drops: private files, expiring download links",
+"REST API, UTM presets, tags, QR codes, public stats",
+"Custom domains and CSV export on Pro"
+],
+"github": null,
+"demo": null,
+"live": "https://www.trak.sh",
+"challenges": [
+"Grouping clicks by issue, not by URL",
+"A free plan that still does the job",
+"File sharing on top of a shortener without a second product"
+],
+"impact": [
+"I use it every week on Montu Mia",
+"Free plan, Pro at $6 a month"
+],
+"status": "active"
+},
+"type-win": {
+"title": "type.win",
+"badge": "GAME",
+"featured": true,
+"description": "A typing arcade. Word Fall, Type Race, a daily quote. Best on a keyboard.",
+"longDescription": "Most typing tests look like forms. type.win is an arcade instead. Word Fall drops words from the sky. Type Race is a live WPM race. There is one daily quote, same run for everyone that UTC day. Keyboard first. Desktop is the point.",
+"technologies": [
+"TanStack Start",
+"TypeScript"
+],
+"features": [
+"Word Fall: type incoming words or lose",
+"Type Race: live WPM against other people",
+"Daily quote, one shared run per UTC day",
+"Leaderboards and profiles"
+],
+"github": null,
+"demo": null,
+"live": "https://type.win",
+"challenges": [
+"Making a typing game feel like a cabinet, not a quiz",
+"Races that stay fair when the network is not"
+],
+"impact": [
+"Live at type.win"
+],
+"status": "active"
+},
+"ramble": {
+"title": "Ramble",
+"badge": "AI",
+"featured": true,
+"description": "Peaches is the meeting agent inside Ramble. I own that feature. Python, TypeScript, React, Swift. Internal beta. No outside users yet.",
+"longDescription": "Peaches sits in the meeting. Wake it, join from the calendar, keep a session, write notes and checklists. It lives inside Ramble. I own that feature. Python services, the web client, native Swift on macOS and iPhone. Other engineers review and test.",
+"technologies": [
+"Python",
+"TypeScript",
+"React",
+"Swift",
+"SwiftUI"
+],
+"features": [
+"Wake and sleep, plus transcript buffering for live meetings",
+"Tools that write notes and checklists",
+"Calendar auto-join with durable persistence and verified webhooks",
+"Cross-device presence and failure-state feedback from macOS",
+"On-device transcription and editable notes on iPhone"
+],
+"github": null,
+"demo": null,
+"live": "https://www.ramble.ai/",
+"challenges": [
+"Keeping a Mac app, an iPhone client, and a web app on the same session without fighting each other",
+"Making calendar auto-join reliable when bots, webhooks, and short-lived credentials all have to agree",
+"A voice loop that feels instant without dumping raw audio into a chat window"
+],
+"impact": [
+"Internal beta on Mac, iPhone, and web",
+"No outside users yet",
+"One session model across native apps, web, and backend"
+],
+"status": "active",
+"pending": [
+"Internal beta on Mac, iPhone, and web",
+"No outside users yet"
+]
+},
+"claudebar": {
+"title": "ClaudeBar",
+"badge": "MACOS APP",
+"featured": true,
+"description": "Mac menu bar. Claude Code usage, stats, which model you burned.",
+"longDescription": "ClaudeBar sits in the Mac menu bar and shows how I've been using Claude Code. Usage, stats, model split. I also published the skill I used to build it, a Claude Code skill for single-file SwiftUI menubar apps.",
+"technologies": [
+"Swift",
+"SwiftUI",
+"macOS"
+],
+"features": [
+"Claude Code usage in the menu bar",
+"Model breakdown",
+"A Claude Code skill for other menubar apps"
+],
+"github": "https://github.com/KhanShaheb34/claudebar",
+"demo": null,
+"live": "https://trak.sh/menubar",
+"challenges": [
+"Useful stats in a strip of pixels, not another dashboard",
+"Turning the pattern into a skill someone else can run"
+],
+"impact": [
+"I glance at it while I work",
+"The menubar skill is public"
+],
+"status": "active"
+},
+"gg": {
+"title": "gg",
+"badge": "DESKTOP APP",
+"featured": true,
+"description": "A small, fast desktop Git client. Commit graph, worktrees, pull requests. No editor needed.",
+"longDescription": "I kept opening VS Code just to look at the commit graph, merge a branch and push. gg does that on its own. It wraps the git you already have, opens in under a second on a 20,000-commit repo, and uses no CPU while it sits there. Every worktree of a repo stays in view with what changed in each, which helps when several branches, or several agents, are at work at once.",
+"technologies": [
+"Rust",
+"Tauri",
+"Svelte",
+"TypeScript",
+"git"
+],
+"features": [
+"Commit graph with branch, remote and tag labels",
+"All worktrees of a repo in one panel, with their changes",
+"Pull requests next to the graph",
+"Commit, merge and push without an editor",
+"macOS, Windows and Linux builds; Homebrew cask"
+],
+"github": "https://github.com/KhanShaheb34/gg",
+"demo": null,
+"live": "https://gg.shakirul.com",
+"challenges": [
+"Opening a 20,000-commit graph in under a second",
+"Zero CPU when idle, so it can stay open all day",
+"Shipping unsigned on macOS without scaring people off"
+],
+"impact": [
+"I leave it open beside my terminal",
+"v0.3.0 out on macOS, Windows and Linux"
+],
+"status": "active"
+},
+"avro-silicon": {
+"title": "Avro Silicon",
+"badge": "MACOS APP",
+"featured": true,
+"description": "Avro phonetic keyboard, rebuilt for Apple Silicon after macOS said the old one would die.",
+"longDescription": "I type Bengali in Avro every day. The Mac build had not been touched in years, no Apple Silicon, and macOS started warning it would break. I don't write Objective-C or InputMethodKit for a living. I sat down with Claude Code, rebuilt it for arm64, ripped out CocoaPods and a couple of dead libraries, and fixed a suggestion bug that made typing lag. I did not open a PR on the original repo. Dumping a pile of AI code on a maintainer I can't help later is rude. The fork builds from source.",
+"technologies": [
+"Swift",
+"Objective-C",
+"macOS",
+"Input Method Kit"
+],
+"features": [
+"Native Apple Silicon, arm64",
+"Phonetic Bengali typing",
+"System keyboard",
+"Unicode normalization, more tests, CI"
+],
+"github": "https://github.com/KhanShaheb34/iAvro",
+"demo": null,
+"live": null,
+"challenges": [
+"Touching a legacy input method without breaking tomorrow's typing",
+"Replacing CocoaPods, RegexKitLite, and FMDB with system frameworks",
+"Being honest about AI-written code"
+],
+"impact": [
+"Bengali phonetic typing still works on M-series Macs",
+"Build from source. Signing and notarization still need someone with a paid Apple account."
+],
+"status": "active",
+"pending": [
+"Build from source. Signing and notarization still need someone with a paid Apple account."
+]
+},
+"vocables": {
+"title": "Vocables",
+"badge": "AI TOOL",
+"featured": true,
+"description": "Vocab practice for IELTS, GRE, TOEFL, SAT. Suggestions, quizzes, a list you review.",
+"longDescription": "I wanted exam vocab that was not a flashcard dump. Vocables suggests words for a level and a test, quizzes you, and keeps a list to review. Next.js, Clerk, Polar, Vercel AI SDK. Mostly vibe-coded.",
+"technologies": [
+"Next.js",
+"TypeScript",
+"Clerk",
+"Polar",
+"Vercel AI SDK"
+],
+"features": [
+"Word suggestions for a level and an exam",
+"IELTS, GRE, TOEFL, SAT",
+"Quizzes",
+"Save and review"
+],
+"github": null,
+"demo": null,
+"live": "https://www.vocables.xyz/",
+"challenges": [
+"A product, not a word list with a login",
+"Tying suggestions to a specific exam"
+],
+"impact": [
+"Live at vocables.xyz"
+],
+"status": "active"
+},
+"profreach": {
+"title": "Profreach",
+"badge": "WEB APP",
+"featured": true,
+"description": "Track which professors you emailed, so the spreadsheet doesn't rot.",
+"longDescription": "Finding professors, writing to them, then forgetting who got the email three weeks ago. The spreadsheet version of this always dies. Profreach is a small tracker for that process.",
+"technologies": [
+"Next.js",
+"TypeScript",
+"React"
+],
+"features": [
+"Find professors",
+"Track outreach",
+"Keep the threads in one place"
+],
+"github": "https://github.com/KhanShaheb34/profreach",
+"demo": null,
+"live": "https://profreach.shakirul.dev/",
+"challenges": [
+"Simple enough that someone will open it twice",
+"Many threads, without becoming a CRM"
+],
+"impact": [
+"Live at profreach.shakirul.dev"
+],
+"status": "active"
+},
+"coterm": {
+"title": "Coterm",
+"badge": "CLI TOOL",
+"featured": false,
+"description": "English in, CLI command out. Rust, a Vercel edge function, OpenAI. Asks before it runs something dumb.",
+"longDescription": "I know what I want. I forget the flags. Coterm takes English, gives a command, lets you edit it, then runs it on a keypress. Rust client, OpenAI behind a Vercel edge function, and a check for commands that can wreck a disk.",
+"technologies": [
+"Rust",
+"OpenAI API",
+"Vercel Edge Functions",
+"CLI"
+],
+"features": [
+"English to a CLI command",
+"Edit the command before you run it",
+"Warns on dangerous commands",
+"One key to run, after you confirm"
+],
+"github": "https://github.com/KhanShaheb34/coterm",
+"demo": null,
+"live": "https://github.com/KhanShaheb34/Coterm/releases/tag/v0.2.2",
+"challenges": [
+"A command that is useful and not reckless",
+"Edit in place",
+"Run on one key after a confirm",
+"Keep the model call on the edge"
+],
+"impact": [
+"Public releases on GitHub",
+"Useful when someone freezes at the prompt"
+],
+"status": "completed"
+},
+"resume": {
+"title": "Re:sume",
+"badge": "AI TOOL",
+"featured": false,
+"description": "Resume builder. GPT for the writing, PDF out the other end.",
+"longDescription": "Re:sume was the resume product at Re:cruit. Create a resume, keep versions in Postgres, ask GPT to punch up the writing, export a PDF. Next.js, Prisma, React PDF.",
+"technologies": [
+"Next.js",
+"React",
+"PostgreSQL",
+"Prisma",
+"OpenAI API",
+"React PDF"
+],
+"features": [
+"GPT for the bullet points",
+"Create and view resumes",
+"PDF export",
+"Versions in the database"
+],
+"github": null,
+"demo": "https://www.loom.com/share/da6ef34193a84352962d7cd0f70b0dce",
+"live": null,
+"challenges": [
+"Prompts that didn't sound like a robot wrote the resume",
+"PDF layout that survived other people's life stories",
+"An editor people finished"
+],
+"impact": [
+"People left with a PDF"
+],
+"status": "completed"
+},
+"bochon": {
+"title": "Bochon",
+"badge": "WEB APP",
+"featured": false,
+"description": "Click a Bengali speech-to-text model, hear it, compare the scores. Built for Bengali.AI.",
+"longDescription": "Bochon is a dashboard for Bengali.AI. Pick a Bengali ASR model, run a clip, see the numbers next to the others. TypeScript, React, Chakra, Python, Docker, Nginx.",
+"technologies": [
+"TypeScript",
+"React",
+"Chakra UI",
+"Python",
+"Docker",
+"Nginx"
+],
+"features": [
+"Side by side model scores",
+"Try a clip in the browser",
+"Accuracy numbers",
+"Live inference"
+],
+"github": "https://github.com/BengaliAI/bochon",
+"demo": null,
+"live": null,
+"challenges": [
+"Audio in the browser without a mess",
+"Charts that don't lie about a close race",
+"A layout that still works when the table is ugly"
+],
+"impact": [
+"Bengali.AI could compare ASR models without a spreadsheet"
+],
+"status": "completed"
+}
+};
+}
+theme() {
+if (this.userTheme) return this.userTheme;
+var p = this.props.theme;
+if (p === 'dark' || p === 'light') return p;
+return 'light';
+}
+flipTheme() {
+this.userTheme = this.theme() === 'dark' ? 'light' : 'dark';
+this.forceUpdate();
+}
+renderVals() {
+var self = this;
+var vals = {};
+var th0 = this.theme();
+vals.th = th0;
+vals.themeLabel = th0 === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme';
+vals.toggleTheme = function () { self.flipTheme(); };
+var data = this.data();
+var slugs = Object.keys(data);
+var slug = this.props.project;
+if (!data[slug]) slug = 'ramble';
+var p = data[slug];
+vals.p = p;
+vals.show = {};
+for (var i = 0; i < slugs.length; i++) vals.show[slugs[i].replace(/-/g, '_')] = slugs[i] === slug;
+var wrap = function (xs) { return (xs || []).map(function (t) { return { t: t }; }); };
+vals.features = wrap(p.features);
+vals.challenges = wrap(p.challenges);
+vals.hasHard = vals.challenges.length > 0;
+var pending = p.pending || [];
+vals.impact = (p.impact || []).map(function (t) { return { t: t, c: pending.indexOf(t) >= 0 ? 'bx' : 'ck' }; });
+vals.stack = (p.technologies || []).join(', ');
+vals.statusText = p.status === 'active' ? 'Active' : p.status === 'completed' ? 'Completed' : 'Archived';
+var links = [];
+if (p.live) links.push({ label: 'Live', href: p.live });
+if (p.demo) links.push({ label: 'Demo', href: p.demo });
+if (p.github) links.push({ label: 'GitHub', href: p.github });
+vals.links = links;
+vals.hasLinks = links.length > 0;
+var next = slugs[(slugs.indexOf(slug) + 1) % slugs.length];
+vals.nextTitle = data[next].title;
+vals.nextHref = 'https://shakirul.com/projects/' + next;
+return vals;
+}
+}
+</script>
+</body>
+</html>
