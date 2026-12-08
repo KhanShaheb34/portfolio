@@ -1,10 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import InnerPage from '@/components/InnerPage';
-import SectionLabel from '@/components/SectionLabel';
-import WavyLine from '@/components/WavyLine';
-import experiencesData from '@/data/experiences.json' with { type: 'json' };
+import BulletList from '@/components/transcript/BulletList';
+import CheckLine from '@/components/transcript/CheckLine';
+import ExternalLink from '@/components/transcript/ExternalLink';
+import NoteGroup from '@/components/transcript/NoteGroup';
+import NotesPanel from '@/components/transcript/NotesPanel';
+import PageFoot from '@/components/transcript/PageFoot';
+import PageShell from '@/components/transcript/PageShell';
+import QA from '@/components/transcript/QA';
+import Transcript from '@/components/transcript/Transcript';
+import {
+  achievementLines,
+  getExperienceBySlug,
+  getExperienceSlugs,
+  getNextExperience,
+} from '@/lib/experiences';
 
 type WorkPageProps = {
   params: Promise<{ slug: string }>;
@@ -14,7 +25,7 @@ export async function generateMetadata({
   params,
 }: WorkPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const experience = experiencesData[slug as keyof typeof experiencesData];
+  const experience = getExperienceBySlug(slug);
 
   if (!experience) {
     return {
@@ -30,92 +41,85 @@ export async function generateMetadata({
 }
 
 export function generateStaticParams() {
-  return Object.keys(experiencesData).map((slug) => ({
+  return getExperienceSlugs().map((slug) => ({
     slug,
   }));
 }
 
 export default async function WorkExperiencePage({ params }: WorkPageProps) {
   const { slug } = await params;
-  const experience = experiencesData[slug as keyof typeof experiencesData];
+  const experience = getExperienceBySlug(slug);
 
   if (!experience) {
     notFound();
   }
 
+  const next = getNextExperience(slug);
+
   return (
-    <InnerPage backHref="/work" backLabel="← Work">
-      <section className="space-y-4">
-        <SectionLabel as="h1" title="Work" />
-        <div className="space-y-1">
-          <p className="text-md">{experience.position}</p>
-          {experience.link ? (
-            <Link
-              className="text-muted text-sm"
-              href={experience.link}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {experience.company}
+    <PageShell
+      current="work"
+      foot={
+        <PageFoot
+          aside={
+            <Link href="/work" prefetch>
+              All work
             </Link>
-          ) : (
-            <p className="text-muted text-sm">{experience.company}</p>
-          )}
-          <p className="text-muted text-sm">
-            {experience.duration} · {experience.location}
-            {experience.status === 'active' ? ' · Current' : ''}
-          </p>
-        </div>
-        <p className="text-muted text-sm leading-relaxed">
-          {experience.longDescription}
-        </p>
-      </section>
+          }
+          next={{
+            label: `${next.position}, ${next.company}`,
+            href: `/work/${next.slug}`,
+          }}
+        />
+      }
+      label={
+        <>
+          <Link className="text-muted" href="/work" prefetch>
+            Work
+          </Link>{' '}
+          / {experience.company}
+        </>
+      }
+      lede={experience.description}
+      title={`${experience.position}, ${experience.company}`}
+    >
+      <Transcript>
+        <QA question="What was the job?" size="md">
+          <p className="m-0">{experience.longDescription}</p>
+        </QA>
+        <QA question="What did you do?" size="md">
+          <BulletList items={experience.responsibilities} />
+        </QA>
+      </Transcript>
 
-      <WavyLine />
-
-      <section className="space-y-4">
-        <SectionLabel as="h2" title="What I did" />
-        <ul className="space-y-2">
-          {experience.responsibilities.map((responsibility, index) => (
-            <li className="text-muted text-sm leading-relaxed" key={index}>
-              • {responsibility}
-            </li>
+      <NotesPanel>
+        <NoteGroup label="When">
+          <p className="m-0">{experience.duration}</p>
+        </NoteGroup>
+        <NoteGroup label="Where">
+          <p className="m-0">{experience.location}</p>
+        </NoteGroup>
+        <NoteGroup label="Type">
+          <p className="m-0">{experience.type}</p>
+        </NoteGroup>
+        <NoteGroup label="Stack">
+          <p className="m-0">{experience.technologies.join(', ')}</p>
+        </NoteGroup>
+        <NoteGroup label="What happened">
+          {achievementLines(experience).map((line) => (
+            <CheckLine done={line.done} key={line.text}>
+              {line.text}
+            </CheckLine>
           ))}
-        </ul>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-4">
-        <SectionLabel as="h2" title="Stack" />
-        <div className="flex flex-wrap gap-2">
-          {experience.technologies.map((tech) => (
-            <span
-              className="rounded bg-muted px-2 py-0.5 text-background text-xs"
-              key={tech}
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-4">
-        <SectionLabel as="h2" title="What came of it" />
-        <ul className="space-y-2">
-          {experience.achievements.map((achievement, index) => (
-            <li className="text-muted text-sm leading-relaxed" key={index}>
-              • {achievement}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <Link className="text-sm" href="/" prefetch>
-        Home
-      </Link>
-    </InnerPage>
+        </NoteGroup>
+        {experience.link ? (
+          <NoteGroup label="Links">
+            <ExternalLink href={experience.link}>
+              {experience.company}
+            </ExternalLink>
+          </NoteGroup>
+        ) : null}
+      </NotesPanel>
+    </PageShell>
   );
 }

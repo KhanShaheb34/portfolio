@@ -38,20 +38,20 @@ test.describe('instant navigations', () => {
     await instant(page, async () => {
       await trigger.click();
       await expect(
-        page.getByRole('heading', { name: 'What it is', exact: true })
+        page.getByRole('heading', { name: 'What is it?', exact: true })
       ).toBeVisible();
     });
   });
 
   test('work list to ramble commits the work shell', async ({ page }) => {
     await page.goto('/work');
-    const trigger = page.locator('a[href="/work/ramble"]');
+    const trigger = page.locator('a[href="/work/ramble"]').first();
     await expect(trigger).toBeVisible();
 
     await instant(page, async () => {
       await trigger.click();
       await expect(
-        page.getByRole('heading', { name: 'What I did', exact: true })
+        page.getByRole('heading', { name: 'What did you do?', exact: true })
       ).toBeVisible();
     });
   });
@@ -82,7 +82,7 @@ test.describe('instant navigations', () => {
     await instant(page, async () => {
       await trigger.click();
       await expect(
-        page.getByRole('heading', { name: 'What it is', exact: true })
+        page.getByRole('heading', { name: 'What is it?', exact: true })
       ).toBeVisible();
     });
   });

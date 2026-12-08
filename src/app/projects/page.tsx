@@ -1,30 +1,84 @@
-import InnerPage from '@/components/InnerPage';
-import ProjectCard from '@/components/ProjectCard';
-import SectionLabel from '@/components/SectionLabel';
-import { getAllProjects } from '@/lib/projects';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import CheckLine from '@/components/transcript/CheckLine';
+import ListRow from '@/components/transcript/ListRow';
+import PageFoot from '@/components/transcript/PageFoot';
+import PageShell from '@/components/transcript/PageShell';
+import RichText from '@/components/transcript/RichText';
+import { getOrderedProjects, impactLines } from '@/lib/projects';
+import { numberWord } from '@/lib/text';
+
+export const metadata: Metadata = {
+  title: 'Projects | Shakirul Hasan Khan',
+  description:
+    'Things Shakirul Hasan Khan has made: a meeting agent, a book, and the tools he needed that week.',
+};
 
 export default function ProjectsPage() {
-  const projects = getAllProjects();
+  const projects = getOrderedProjects();
+  const count = numberWord(projects.length, { capital: true });
 
   return (
-    <InnerPage>
-      <section className="space-y-6">
-        <SectionLabel as="h1" title="Projects" />
-        <p className="text-md text-muted">
-          Books, products, games, and a few experiments that earned a page.
-        </p>
-        <div className="space-y-8">
-          {projects.map((project) => (
-            <ProjectCard
-              badge={project.badge}
-              description={project.description}
-              key={project.slug}
-              slug={project.slug}
-              title={project.title}
+    <PageShell
+      current="projects"
+      foot={
+        <PageFoot
+          aside={<a href="mailto:hi@shakirul.com">hi@shakirul.com</a>}
+          next={{ label: 'Where have you worked?', href: '/work' }}
+        />
+      }
+      label="Projects"
+      layout="rows"
+      lede={`${count} things so far. One is my job, one is a book, and the rest are tools I needed that week. My words on the left, the notes on the right.`}
+      title="What have you made?"
+    >
+      {projects.map((project) => (
+        <ListRow
+          key={project.slug}
+          notes={
+            <>
+              <div>
+                <h3 className="lab">Stack</h3>
+                <div>{project.technologies.join(', ')}</div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <h3 className="lab">What happened</h3>
+                {impactLines(project).map((line) => (
+                  <CheckLine done={line.done} key={line.text}>
+                    {line.text}
+                  </CheckLine>
+                ))}
+              </div>
+              <Link
+                aria-label={`Read the full write-up on ${project.title}`}
+                href={`/projects/${project.slug}`}
+                prefetch
+              >
+                Read the full write-up
+              </Link>
+            </>
+          }
+        >
+          <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+            <h2 className="m-0 font-semibold text-[26px] leading-[1.25] tracking-[-0.01em]">
+              <Link
+                className="no-underline"
+                href={`/projects/${project.slug}`}
+                prefetch
+              >
+                {project.title}
+              </Link>
+            </h2>
+            <span className="lab">{project.badge}</span>
+          </div>
+          <p className="m-0 text-pretty text-lg leading-[1.6]">
+            <RichText
+              highlight={project.highlight}
+              text={project.description}
             />
-          ))}
-        </div>
-      </section>
-    </InnerPage>
+          </p>
+        </ListRow>
+      ))}
+    </PageShell>
   );
 }

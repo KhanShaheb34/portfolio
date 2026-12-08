@@ -1,16 +1,45 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import InnerPage from '@/components/InnerPage';
-import ProjectImages from '@/components/ProjectImages';
-import SectionLabel from '@/components/SectionLabel';
-import WavyLine from '@/components/WavyLine';
-import { getProjectBySlug, getProjectSlugs } from '@/lib/projects';
+import BulletList from '@/components/transcript/BulletList';
+import CheckLine from '@/components/transcript/CheckLine';
+import ExternalLink from '@/components/transcript/ExternalLink';
+import NoteGroup from '@/components/transcript/NoteGroup';
+import NotesPanel from '@/components/transcript/NotesPanel';
+import PageFoot from '@/components/transcript/PageFoot';
+import PageShell from '@/components/transcript/PageShell';
+import QA from '@/components/transcript/QA';
+import Transcript from '@/components/transcript/Transcript';
+import {
+  getNextProject,
+  getProjectBySlug,
+  getProjectSlugs,
+  impactLines,
+  type Project,
+} from '@/lib/projects';
 
 type ProjectPageProps = {
   params: Promise<{
     slug: string;
   }>;
 };
+
+const STATUS_TEXT: Record<Project['status'], string> = {
+  active: 'Active',
+  completed: 'Completed',
+  archived: 'Archived',
+};
+
+function projectLinks(project: Project): { label: string; href: string }[] {
+  const candidates = [
+    { label: 'Live', href: project.live },
+    { label: 'Demo', href: project.demo },
+    { label: 'GitHub', href: project.github },
+  ];
+  return candidates.flatMap(({ label, href }) =>
+    href ? [{ label, href }] : []
+  );
+}
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { slug } = await params;
@@ -20,113 +49,88 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     notFound();
   }
 
+  const next = getNextProject(slug);
+  const links = projectLinks(project);
+  const screenshot = project.images.at(0);
+
   return (
-    <InnerPage backHref="/projects" backLabel="← Projects">
-      <section className="space-y-4">
-        <SectionLabel as="h1" title="Projects" />
-        <div className="flex items-center space-x-2">
-          <p className="text-md">{project.title}</p>
-          <span className="rounded bg-muted px-2 py-0.5 text-background text-xs">
-            {project.badge}
-          </span>
-        </div>
-        <p className="text-muted text-sm leading-relaxed">
-          {project.description}
-        </p>
-        <div className="flex flex-wrap gap-4 text-sm">
-          {project.github && (
-            <a href={project.github} rel="noopener noreferrer" target="_blank">
-              GitHub ↗
-            </a>
-          )}
-          {project.demo && (
-            <a href={project.demo} rel="noopener noreferrer" target="_blank">
-              Demo ↗
-            </a>
-          )}
-          {project.live && (
-            <a href={project.live} rel="noopener noreferrer" target="_blank">
-              Live ↗
-            </a>
-          )}
-        </div>
-        <ProjectImages images={project.images} title={project.title} />
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-4">
-        <SectionLabel as="h2" title="What it is" />
-        <p className="text-muted text-sm leading-relaxed">
-          {project.longDescription}
-        </p>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-4">
-        <SectionLabel as="h2" title="Stack" />
-        <div className="flex flex-wrap gap-2">
-          {project.technologies.map((tech) => (
-            <span
-              className="rounded bg-muted px-2 py-0.5 text-background text-xs"
-              key={tech}
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      <WavyLine />
-
-      <section className="space-y-4">
-        <SectionLabel as="h2" title="What it does" />
-        <ul className="space-y-2">
-          {project.features.map((feature, index) => (
-            <li className="text-muted text-sm leading-relaxed" key={index}>
-              • {feature}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {project.challenges.length > 0 && (
+    <PageShell
+      badge={project.badge}
+      current="projects"
+      foot={
+        <PageFoot
+          aside={
+            <Link href="/projects" prefetch>
+              All projects
+            </Link>
+          }
+          next={{ label: next.title, href: `/projects/${next.slug}` }}
+        />
+      }
+      label={
         <>
-          <WavyLine />
-          <section className="space-y-4">
-            <SectionLabel as="h2" title="What was hard" />
-            <ul className="space-y-2">
-              {project.challenges.map((challenge, index) => (
-                <li className="text-muted text-sm leading-relaxed" key={index}>
-                  • {challenge}
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Link className="text-muted" href="/projects" prefetch>
+            Projects
+          </Link>{' '}
+          / {project.title}
         </>
-      )}
+      }
+      lede={project.description}
+      title={project.title}
+    >
+      <Transcript>
+        {screenshot ? (
+          <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-hair bg-panel">
+            <Image
+              alt={`Screenshot of ${project.title}`}
+              className="object-cover object-top"
+              fill
+              priority
+              sizes="(max-width: 760px) 100vw, 660px"
+              src={screenshot}
+            />
+          </div>
+        ) : null}
+        <QA question="What is it?" size="md">
+          <p className="m-0">{project.longDescription}</p>
+        </QA>
+        <QA question="What does it do?" size="md">
+          <BulletList items={project.features} />
+        </QA>
+        {project.challenges.length > 0 ? (
+          <QA question="What was hard?" size="md">
+            <BulletList items={project.challenges} />
+          </QA>
+        ) : null}
+      </Transcript>
 
-      {project.impact.length > 0 && (
-        <>
-          <WavyLine />
-          <section className="space-y-4">
-            <SectionLabel as="h2" title="What happened" />
-            <ul className="space-y-2">
-              {project.impact.map((impact, index) => (
-                <li className="text-muted text-sm leading-relaxed" key={index}>
-                  • {impact}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
-
-      <Link className="text-sm" href="/" prefetch={true}>
-        Home
-      </Link>
-    </InnerPage>
+      <NotesPanel>
+        <NoteGroup label="Status">
+          <p className="m-0">{STATUS_TEXT[project.status]}</p>
+        </NoteGroup>
+        <NoteGroup label="Stack">
+          <p className="m-0">{project.technologies.join(', ')}</p>
+        </NoteGroup>
+        {project.impact.length > 0 ? (
+          <NoteGroup label="What happened">
+            {impactLines(project).map((line) => (
+              <CheckLine done={line.done} key={line.text}>
+                {line.text}
+              </CheckLine>
+            ))}
+          </NoteGroup>
+        ) : null}
+        {links.length > 0 ? (
+          <NoteGroup label="Links">
+            {links.map((link) => (
+              <ExternalLink href={link.href} key={link.label}>
+                {link.label}
+              </ExternalLink>
+            ))}
+          </NoteGroup>
+        ) : null}
+      </NotesPanel>
+    </PageShell>
   );
 }
 
