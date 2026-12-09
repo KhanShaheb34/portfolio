@@ -30,7 +30,10 @@ const STAND_IN: Record<TimeOfDay, number> = {
 };
 
 /** Values an earlier version of the site stored. */
-const OLD: Record<string, TimeOfDay> = { light: 'day', dark: 'night' };
+const OLD = new Map<string, TimeOfDay>([
+  ['light', 'day'],
+  ['dark', 'night'],
+]);
 
 /** The time of day at this many minutes past local midnight. */
 export function timeAt(minutes: number): TimeOfDay {
@@ -54,7 +57,7 @@ export function fromStored(value: string | null | undefined): TimeOfDay | null {
     return null;
   }
   const time = TIMES.find((t) => t === value);
-  return time ?? OLD[value] ?? null;
+  return time ?? OLD.get(value) ?? null;
 }
 
 /** The minute to draw the sky at: the real one if it falls in `time`, else a stand-in. */

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { minutesOf } from '@/lib/sky';
 import { shownTime, showTime, THEME_EVENT, THEME_KEY } from '@/lib/theme';
 import {
@@ -35,6 +35,9 @@ function chosen(): TimeOfDay | null {
 export default function ThemeToggle() {
   // The server cannot know the time; the real one arrives after mount.
   const [time, setTime] = useState<TimeOfDay>('day');
+  // Set by a press of the button. It keeps the choice for as long as the page
+  // is open even when storage is blocked and nothing can be read back.
+  const picked = useRef(false);
 
   useEffect(() => {
     const sync = () => setTime(shownTime());
@@ -42,7 +45,7 @@ export default function ThemeToggle() {
     window.addEventListener(THEME_EVENT, sync);
     // With no choice made, keep following the clock while the page stays open.
     const clock = window.setInterval(() => {
-      if (!(chosen() || document.hidden)) {
+      if (!(picked.current || chosen() || document.hidden)) {
         showTime(timeAt(minutesOf(new Date())));
       }
     }, MINUTE_MS);
@@ -56,6 +59,7 @@ export default function ThemeToggle() {
 
   const toggle = () => {
     const to = nextTime(shownTime());
+    picked.current = true;
     try {
       window.localStorage.setItem(THEME_KEY, to);
     } catch {

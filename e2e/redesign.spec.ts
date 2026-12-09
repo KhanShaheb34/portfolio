@@ -103,6 +103,27 @@ const labelsVisible = (page: Page, labels: string[]) =>
 test.describe('theme', () => {
   test.use({ timezoneId: ZONE });
 
+  test('with storage blocked, a chosen time is kept when the clock ticks', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const blocked = () => {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      };
+      Storage.prototype.getItem = blocked;
+      Storage.prototype.setItem = blocked;
+    });
+    await page.clock.install({ time: clockAt('12:00') });
+    await page.goto('/about');
+    await expect.poll(() => shownTime(page)).toBe('day');
+    await page.getByRole('button', { name: TOGGLE }).click();
+    await expect.poll(() => shownTime(page)).toBe('evening');
+    // The page checks the clock once a minute; the choice has to outlast it.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    expect(await shownTime(page)).toBe('evening');
+  });
+
   test("a first visit follows the visitor's clock, night included", async ({
     browser,
   }) => {
@@ -737,6 +758,8 @@ test.describe('ruler', () => {
 });
 
 test.describe('footer', () => {
+  test.use({ timezoneId: ZONE });
+
   for (const path of FOOTER_PATHS) {
     test(`footer closes ${path}`, async ({ page }) => {
       await page.goto(path);
@@ -1480,6 +1503,54 @@ test.describe('footer sky', () => {
     await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
     expect(await cloudDots(page)).toBe(full);
     await expect(sky).toHaveAttribute('data-seen', '');
+  });
+
+  test('the hills keep growing when the minute turns part-way', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date('2026-12-08T12:02:30+06:00') });
+    await page.goto('/projects');
+    const sky = page.getByTestId('footer-sky');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await expect(hills).toHaveAttribute('data-minute', '722');
+    // Stop the clock two seconds before 12:03 and bring the hills into view.
+    await page.clock.pauseAt(new Date('2026-12-08T12:02:58+06:00'));
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'growing');
+    // 2.5 of the 2.8 seconds of growing, with the turn of the minute inside them.
+    await page.clock.runFor(2500);
+    await expect(hills).toHaveAttribute('data-minute', '723');
+    await expect(hills).toHaveAttribute('data-hills', 'growing');
+    await expect(sky).toHaveAttribute('data-clouds', 'waiting');
+    expect(await cloudDots(page)).toBe(0);
+    await page.clock.runFor(1000);
+    await expect(hills).toHaveAttribute('data-hills', 'grown');
+  });
+
+  test('the birds wait until the sky itself is in view, not only the hills', async ({
+    page,
+  }) => {
+    // A window so short that the foot of the picture fills it: the hills are
+    // in view and grow, while the sky above them is still off screen.
+    await page.setViewportSize({ width: 1366, height: 250 });
+    await page.goto('/projects');
+    const sky = page.getByTestId('footer-sky');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    await expect(sky).not.toBeInViewport();
+    await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
+    await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
+    await expect(sky).not.toHaveAttribute('data-seen', '');
+    // Scroll the sky in: now the birds set off.
+    await sky.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect(sky).toBeInViewport({ ratio: 0.9 });
+    await expect(sky).toHaveAttribute('data-seen', '');
+    // A replay holds them back again until the clouds are out.
+    await hills.click({ position: { x: 40, y: 20 } });
+    await expect(sky).not.toHaveAttribute('data-seen', '');
+    await expect(sky).toHaveAttribute('data-seen', '', GROWN);
   });
 
   test('the footer sky keeps to the sky: behind the hills, clear of the text and the chips', async ({

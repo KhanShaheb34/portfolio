@@ -41,6 +41,17 @@ test('a stored choice is read back; the old light and dark values still count', 
   expect(fromStored('noon')).toBeNull();
 });
 
+test('a stored word that only names something every object inherits is no choice', () => {
+  for (const word of [
+    'constructor',
+    'toString',
+    '__proto__',
+    'hasOwnProperty',
+  ]) {
+    expect(fromStored(word)).toBeNull();
+  }
+});
+
 test('the sky keeps the real minute while the clock agrees with the chosen time', () => {
   expect(skyMinuteFor('morning', at(8, 12))).toBe(at(8, 12));
   expect(skyMinuteFor('day', at(13, 40))).toBe(at(13, 40));

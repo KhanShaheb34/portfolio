@@ -158,15 +158,16 @@ function paintSky(root: HTMLElement, look: SkyLook, share: number) {
 
 /**
  * For a sky over the hills: keep it empty while they grow, then grow the
- * clouds in and release the birds. `set` records how much of the clouds is
- * drawn, so a repaint for a new size or time of day keeps it. Returns the
- * function that stops listening.
+ * clouds in. `on.share` records how much of the clouds is drawn, so a repaint
+ * for a new size or time of day keeps it; `on.out` says whether they are all
+ * out, which the birds wait for. Returns the function that stops listening.
  */
 function followHills(
   root: HTMLElement,
   look: SkyLook,
-  set: (share: number) => void
+  on: { share: (share: number) => void; out: (out: boolean) => void }
 ): () => void {
+  const set = on.share;
   const block = root.parentElement;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame = 0;
@@ -175,7 +176,7 @@ function followHills(
     set(1);
     paintClouds(root, look, 1);
     root.dataset.clouds = 'out';
-    root.dataset.seen = '';
+    on.out(true);
   };
 
   const onPhase = (phase: HillsPhase | undefined) => {
@@ -184,7 +185,7 @@ function followHills(
       set(0);
       paintClouds(root, look, 0);
       root.dataset.clouds = 'waiting';
-      root.removeAttribute('data-seen');
+      on.out(false);
       return;
     }
     if (still) {
@@ -286,19 +287,34 @@ export default function DottedSky({
     // How much of each cloud is drawn: all of it, unless it waits for the hills.
     let share = look.afterHills ? 0 : 1;
     const paint = () => paintSky(root, look, share);
+    // The birds set off once the sky has been properly in view and, over the
+    // hills, the clouds are out. With reduced motion nothing moves, so they
+    // rest in place without waiting to be seen.
+    let inView = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cloudsOut = !look.afterHills;
+    const birds = () => {
+      if (inView && cloudsOut) {
+        root.dataset.seen = '';
+      } else {
+        root.removeAttribute('data-seen');
+      }
+    };
 
     paint();
     const unfollow = look.afterHills
-      ? followHills(root, look, (next) => {
-          share = next;
+      ? followHills(root, look, {
+          share: (next) => {
+            share = next;
+          },
+          out: (out) => {
+            cloudsOut = out;
+            birds();
+          },
         })
       : null;
-    // The birds set off the first time the sky is properly in view. Over the
-    // hills they wait for the clouds instead (followHills).
     const unwatch = watchView(root, () => {
-      if (!look.afterHills) {
-        root.dataset.seen = '';
-      }
+      inView = true;
+      birds();
     });
     window.addEventListener(THEME_EVENT, paint);
     // Fires when the window crosses a width where the sky appears, too.

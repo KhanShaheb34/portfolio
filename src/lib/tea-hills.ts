@@ -601,23 +601,21 @@ export function mountTeaHills(
     frame = requestAnimationFrame(step);
   };
 
-  /** Rebuild for a new size or colour, keeping how far the picture had grown. */
+  /**
+   * Rebuild for a new size, colour or sky, keeping how far the picture had
+   * grown. Growing that is under way is not cut short: the next frame carries
+   * on from the same point with the new dots.
+   */
   const rebuild = () => {
-    // A rebuild in the middle of growing finishes the picture at once.
-    const cutShort = frame !== null;
-    const p = cutShort ? ALL : progress;
-    stop();
     if (!build()) {
       return;
     }
     if (quiet) {
       played = true;
       paint(ALL);
-    } else {
-      paint(p);
-    }
-    if (quiet || cutShort) {
       enter('grown');
+    } else {
+      paint(progress);
     }
   };
 
