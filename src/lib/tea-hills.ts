@@ -59,6 +59,8 @@ const TURN = 6.2832;
 const SCENE_HEIGHT = 390;
 const GRID = 2.5;
 const GROW_MS = 2800;
+/** Work the picture out once the footer is within a screen of the window. */
+const NEAR_MARGIN = '100% 0px';
 const IN_VIEW = 0.3;
 const NO_OBSERVER_DELAY_MS = 1800;
 const MAX_DPR = 2;
@@ -501,9 +503,16 @@ export function mountTeaHills(
     onPhase?: (phase: HillsPhase) => void;
   }
 ): TeaHills {
-  const quiet =
-    Boolean(opts.instant) ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Asked each time, not once: the visitor can turn reduced motion on while
+  // the page is open.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet = () => Boolean(opts.instant) || calm.matches;
+  /**
+   * wanted: the footer is, or has been, close enough to be worth working out.
+   * built: the dots exist and the canvas is sized.
+   * played: the growing has run, or been skipped.
+   */
+  const made = { wanted: false, built: false, played: false };
   let bg = parseColor(opts.background);
   let sky = opts.sky;
   let width = 0;
@@ -513,7 +522,6 @@ export function mountTeaHills(
   let drawn = 0;
   let progress = 0;
   let frame: number | null = null;
-  let played = false;
 
   let phase: HillsPhase | null = null;
   const enter = (next: HillsPhase) => {
@@ -584,7 +592,7 @@ export function mountTeaHills(
 
   const play = () => {
     stop();
-    played = true;
+    made.played = true;
     enter('growing');
     paint(0);
     let began = 0;
@@ -606,44 +614,83 @@ export function mountTeaHills(
    * grown. Growing that is under way is not cut short: the next frame carries
    * on from the same point with the new dots.
    */
+  /** The whole picture at once, with nothing left to play. */
+  const finishNow = () => {
+    stop();
+    made.played = true;
+    paint(ALL);
+    enter('grown');
+  };
+
   const rebuild = () => {
     if (!build()) {
       return;
     }
-    if (quiet) {
-      played = true;
-      paint(ALL);
-      enter('grown');
+    made.built = true;
+    if (quiet()) {
+      finishNow();
     } else {
       paint(progress);
     }
   };
 
+  /**
+   * Work the picture out, the first time it is wanted. Until the footer is
+   * near, nothing is computed: most visits to a page never scroll this far.
+   */
+  const ensure = () => {
+    made.wanted = true;
+    if (!made.built) {
+      rebuild();
+    }
+  };
+
+  const playOnce = () => {
+    ensure();
+    if (!(made.played || quiet()) && dots.length) {
+      play();
+    }
+  };
+
+  let near: IntersectionObserver | null = null;
   let seen: IntersectionObserver | null = null;
   let fallback = 0;
-  rebuild();
-  if (!quiet) {
+  if (!quiet()) {
     enter('waiting');
   }
-  if (!quiet) {
-    if (typeof IntersectionObserver === 'undefined') {
-      fallback = window.setTimeout(() => {
-        if (!played && dots.length) {
-          play();
+  if (typeof IntersectionObserver === 'undefined') {
+    // No way to know where the footer is: work it out now, play it shortly.
+    ensure();
+    fallback = window.setTimeout(playOnce, NO_OBSERVER_DELAY_MS);
+  } else {
+    near = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          near?.disconnect();
+          ensure();
         }
-      }, NO_OBSERVER_DELAY_MS);
-    } else {
-      seen = new IntersectionObserver(
-        (entries) => {
-          if (!played && dots.length && entries.some((e) => e.isIntersecting)) {
-            play();
-          }
-        },
-        { threshold: IN_VIEW }
-      );
-      seen.observe(canvas);
-    }
+      },
+      { rootMargin: NEAR_MARGIN }
+    );
+    near.observe(canvas);
+    seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          playOnce();
+        }
+      },
+      { threshold: IN_VIEW }
+    );
+    seen.observe(canvas);
   }
+
+  // Reduced motion turned on while the page is open: stop growing, show it all.
+  const onCalm = () => {
+    if (calm.matches && made.built) {
+      finishNow();
+    }
+  };
+  calm.addEventListener('change', onCalm);
 
   const resized =
     typeof ResizeObserver === 'undefined'
@@ -651,14 +698,15 @@ export function mountTeaHills(
       : new ResizeObserver(() => {
           const same =
             canvas.clientWidth === width && canvas.clientHeight === height;
-          if (!same) {
+          if (made.wanted && !same) {
             rebuild();
           }
         });
   resized?.observe(canvas);
 
   const replay = () => {
-    if (quiet || !(dots.length || build())) {
+    ensure();
+    if (quiet() || !dots.length) {
       return;
     }
     play();
@@ -673,12 +721,16 @@ export function mountTeaHills(
       }
       bg = next;
       sky = nextSky;
-      rebuild();
+      if (made.wanted) {
+        rebuild();
+      }
     },
     replay,
     destroy() {
       stop();
+      near?.disconnect();
       seen?.disconnect();
+      calm.removeEventListener('change', onCalm);
       resized?.disconnect();
       window.clearTimeout(fallback);
       canvas.removeEventListener('click', replay);

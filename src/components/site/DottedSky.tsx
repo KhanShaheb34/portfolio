@@ -169,7 +169,8 @@ function followHills(
 ): () => void {
   const set = on.share;
   const block = root.parentElement;
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Asked each time: reduced motion can be turned on while the page is open.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
 
   const finish = () => {
@@ -188,7 +189,7 @@ function followHills(
       on.out(false);
       return;
     }
-    if (still) {
+    if (calm.matches) {
       finish();
       return;
     }
@@ -211,12 +212,21 @@ function followHills(
   const listen = (event: Event) =>
     onPhase((event as CustomEvent<HillsPhase>).detail);
   block?.addEventListener(HILLS_EVENT, listen);
+  // Reduced motion turned on mid-growth: the clouds are simply all out.
+  const onCalm = () => {
+    if (calm.matches && root.dataset.clouds === 'growing') {
+      cancelAnimationFrame(frame);
+      finish();
+    }
+  };
+  calm.addEventListener('change', onCalm);
   // The hills may have mounted first; pick up where they are.
   const hills = block?.querySelector<HTMLElement>('[data-hills]');
   onPhase(hills?.dataset.hills as HillsPhase | undefined);
 
   return () => {
     cancelAnimationFrame(frame);
+    calm.removeEventListener('change', onCalm);
     block?.removeEventListener(HILLS_EVENT, listen);
   };
 }

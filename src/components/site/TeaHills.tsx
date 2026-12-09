@@ -54,22 +54,24 @@ export default function TeaHills() {
     // own sky, so a change of time repaints.
     const repaint = () => hills.setScene(pageColor(), sky());
     window.addEventListener(THEME_EVENT, repaint);
-    // With reduced motion the picture keeps the hour it was drawn at.
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const stopClock = still
-      ? null
-      : everyMinuteInView(canvas, () => {
-          const now = minutesOf(new Date());
-          minute = now;
-          // A chosen time the clock disagrees with keeps its stand-in minute.
-          const drawn = skyMinuteFor(shownTime(), now);
-          if (String(drawn) !== canvas.dataset.minute) {
-            repaint();
-          }
-        });
+    // With reduced motion the picture keeps the hour it was drawn at. Asked
+    // on every tick: the setting can change while the page is open.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const stopClock = everyMinuteInView(canvas, () => {
+      if (calm.matches) {
+        return;
+      }
+      const now = minutesOf(new Date());
+      minute = now;
+      // A chosen time the clock disagrees with keeps its stand-in minute.
+      const drawn = skyMinuteFor(shownTime(), now);
+      if (String(drawn) !== canvas.dataset.minute) {
+        repaint();
+      }
+    });
     return () => {
       window.removeEventListener(THEME_EVENT, repaint);
-      stopClock?.();
+      stopClock();
       hills.destroy();
     };
   }, []);

@@ -32,6 +32,8 @@ const SLOW_START_TIMEOUT_MS = 20_000;
 const PAST_FALLBACK_MS = 2500;
 const SHORT_WINDOW = { width: 1366, height: 600 };
 const ONE_SCREEN = 600;
+const UNTOUCHED_CANVAS = 300;
+const QUICK_MS = 600;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
@@ -329,6 +331,76 @@ test.describe('theme', () => {
   });
 });
 
+test.describe('contrast', () => {
+  /** WCAG contrast between two computed rgb() colours, worked out in the page. */
+  const contrastOf = (page: Page, a: string, b: string) =>
+    page.evaluate(
+      ([one, two]) => {
+        const light = (rgb: string) => {
+          const [r, g, bl] = (rgb.match(/[\d.]+/g) ?? []).map((v) => {
+            const c = Number(v) / 255;
+            return c <= 0.039_28 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (bl ?? 0);
+        };
+        const [hi, lo] = [light(one ?? ''), light(two ?? '')].sort(
+          (x, y) => y - x
+        );
+        return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+      },
+      [a, b]
+    );
+
+  for (const time of TIMES) {
+    test(`the keyboard focus ring stands out in the ${time} look`, async ({
+      page,
+    }) => {
+      await openWithChoice(page, time, '/about');
+      await page.keyboard.press('Tab');
+      const { ring, bg, panel } = await page.evaluate(() => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--panel)';
+        document.body.append(probe);
+        const colours = {
+          ring: getComputedStyle(document.activeElement ?? document.body)
+            .outlineColor,
+          bg: getComputedStyle(document.body).backgroundColor,
+          panel: getComputedStyle(probe).color,
+        };
+        probe.remove();
+        return colours;
+      });
+      // WCAG asks 3 to 1 for a focus indicator against what is next to it.
+      expect(await contrastOf(page, ring, bg)).toBeGreaterThanOrEqual(3);
+      expect(await contrastOf(page, ring, panel)).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  test('every colour in a code block is readable', async ({ page }) => {
+    await page.goto('/posts/why-not-px');
+    await expect(
+      page.locator('pre code [class^="hljs-"]').first()
+    ).toBeVisible();
+    const pairs = await page.evaluate(() => {
+      const seen = new Map<string, { text: string; back: string }>();
+      for (const token of document.querySelectorAll('pre code, pre code *')) {
+        const block = token.closest('pre');
+        const back = getComputedStyle(block ?? token).backgroundColor;
+        const text = getComputedStyle(token).color;
+        seen.set(`${text}|${back}`, { text, back });
+      }
+      return [...seen.values()];
+    });
+    expect(pairs.length).toBeGreaterThan(3);
+    for (const { text, back } of pairs) {
+      expect(
+        await contrastOf(page, text, back),
+        `${text} on ${back}`
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
 test.describe('projects', () => {
   test('project page maps the JSON', async ({ page }) => {
     await page.goto('/projects/ramble');
@@ -419,6 +491,13 @@ test.describe('about', () => {
     );
   });
 
+  test('hobbies that have somewhere to go are linked', async ({ page }) => {
+    await page.goto('/about');
+    await expect(
+      page.getByRole('link', { name: 'Photography' })
+    ).toHaveAttribute('href', 'https://www.instagram.com/_khanshaheb/');
+  });
+
   test('about answers come from the data file', async ({ page }) => {
     await page.goto('/about');
     await headingsVisible(page, [
@@ -493,6 +572,17 @@ test.describe('not found', () => {
   });
 });
 
+test.describe('not found, odd names', () => {
+  for (const slug of ['toString', 'constructor', '__proto__']) {
+    test(`a project called ${slug} is simply not found`, async ({ page }) => {
+      await page.goto(`/projects/${slug}`);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Is this page here?' })
+      ).toBeVisible();
+    });
+  }
+});
+
 test.describe('home', () => {
   test('home is complete without scripts', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
@@ -547,6 +637,22 @@ test.describe('home playback', () => {
     await expect(page.getByTestId('status')).toHaveText('Noted');
     await page.getByRole('button', { name: 'Replay' }).click();
     await expect(page.getByTestId('status')).toHaveText('Listening');
+  });
+
+  test('lines fade in; the blur itself is never animated', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+    // Animating a blur re-blurs the text on every frame: slow on a phone.
+    const animated = await page
+      .locator('[data-seg]')
+      .first()
+      .evaluate((line) => getComputedStyle(line).transitionProperty);
+    expect(animated).toBe('opacity');
+    // A line being spoken is still shown soft.
+    await expect(page.locator('[data-seg][data-state="s"]').first()).toHaveCSS(
+      'filter',
+      'blur(3.5px)'
+    );
   });
 
   test('the opening finishes by itself', async ({ page }) => {
@@ -626,6 +732,28 @@ test.describe('home playback', () => {
   });
 });
 
+test.describe('phone tabs follow the buttons', () => {
+  test('Skip to notes opens the notes; Replay goes back to the transcript', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Notes', exact: true })
+    ).toBeVisible();
+    await expect(page.getByText('Who are you?')).toBeHidden();
+    await page.getByRole('button', { name: 'Replay' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Transcript', pressed: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Notes', exact: true })
+    ).toBeHidden();
+  });
+});
+
 test.describe('listen mode', () => {
   test('audio is silent until Listen', async ({ page }) => {
     await page.goto('/');
@@ -658,6 +786,23 @@ test.describe('listen mode', () => {
     await expect(page.locator('[data-seg][data-state="f"]').nth(2)).toBeVisible(
       { timeout: 8000 }
     );
+  });
+
+  test('paused after the last note but before the end, the button says Resume', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    // The notes are complete at 82 seconds; the recording runs a little longer.
+    await page.locator('audio').evaluate((a: HTMLAudioElement) => {
+      Object.defineProperty(a, 'currentTime', { get: () => 83 });
+    });
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Listen again' })
+    ).toHaveCount(0);
   });
 
   test('skip to notes stops the voice', async ({ page }) => {
@@ -775,6 +920,60 @@ test.describe('footer', () => {
     });
   }
 
+  test('the picture is not worked out until the footer is near', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    const pixels = () => hills.evaluate((c: HTMLCanvasElement) => c.width);
+    // An untouched canvas keeps the browser's default width.
+    expect(await pixels()).toBe(UNTOUCHED_CANVAS);
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
+    expect(await pixels()).toBeGreaterThan(UNTOUCHED_CANVAS);
+  });
+
+  test('asking for reduced motion while the page is open stops the replay', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // Read in the same breath as the click: a replay would say "growing".
+    const after = await hills.evaluate((canvas: HTMLCanvasElement) => {
+      canvas.click();
+      return canvas.dataset.hills;
+    });
+    expect(after).toBe('grown');
+    await expect(page.getByTestId('footer-sky')).toHaveAttribute(
+      'data-clouds',
+      'out'
+    );
+  });
+
+  test('asking for reduced motion mid-growth finishes the picture at once', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
+    // Replay, then ask for stillness in the same breath.
+    await hills.click();
+    await expect(hills).toHaveAttribute('data-hills', 'growing');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(hills).toHaveAttribute('data-hills', 'grown', {
+      timeout: QUICK_MS,
+    });
+    await expect(page.getByTestId('footer-sky')).toHaveAttribute(
+      'data-clouds',
+      'out',
+      { timeout: QUICK_MS }
+    );
+  });
+
   test('the hills are painted, and repainted for the dark theme', async ({
     page,
   }) => {
@@ -797,6 +996,7 @@ test.describe('footer', () => {
         }
         return { painted, sum };
       });
+    await expect(hills).toHaveAttribute('data-hills', 'grown');
     const light = await corner();
     expect(light.painted).toBeGreaterThan(10_000);
     await switchTo(page, 'night');
@@ -1009,6 +1209,8 @@ test.describe('sky', () => {
     await page.goto(path);
     await hillsOf(page).scrollIntoViewIfNeeded();
     await expect(hillsOf(page)).toHaveAttribute('data-minute', MINUTE);
+    // The picture is only worked out once the footer is near.
+    await expect(hillsOf(page)).toHaveAttribute('data-hills', 'grown');
   };
 
   test('light theme has a peach sun; dark theme has a pale moon and stars instead', async ({
@@ -1116,6 +1318,7 @@ test.describe('sky', () => {
     const hills = hillsOf(page);
     await hills.scrollIntoViewIfNeeded();
     await expect(hills).toHaveAttribute('data-minute', '720');
+    await expect(hills).toHaveAttribute('data-hills', 'grown');
     const before = await skyTally(page);
     await page.clock.fastForward('45:00');
     await page.clock.fastForward('02:00');
@@ -1633,6 +1836,7 @@ test.describe('footer sky', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const sky = await openFooter(page);
+    await expect(sky).toHaveAttribute('data-clouds', 'out');
     const day = await parts(page);
     await switchTo(page, 'night');
     await expect(sky).toHaveAttribute('data-painted', 'night');

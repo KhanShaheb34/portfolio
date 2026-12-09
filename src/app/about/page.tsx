@@ -124,6 +124,9 @@ export default function AboutPage() {
           <p className="m-0">
             <RichText
               highlight={HIGHLIGHT.hobbies}
+              links={hobbies.flatMap((hobby) =>
+                hobby.href ? [{ phrase: hobby.title, href: hobby.href }] : []
+              )}
               text={hobbies
                 .map((hobby) =>
                   sentence(`${hobby.title}: ${hobby.description}`)
