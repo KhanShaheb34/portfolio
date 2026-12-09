@@ -38,6 +38,21 @@
   --hair: rgba(236, 234, 230, 0.14);
 }
 
+/* Morning and evening are the light theme with a slightly warmer page: a
+   touch of rose early, a touch of amber late. Day is the plain light theme
+   above and night is .dark. The time is set on <html> before the first paint. */
+[data-time="morning"] {
+  --bg: #fcf9f6;
+  --panel: #f4eeea;
+  --field: #fffdfb;
+}
+
+[data-time="evening"] {
+  --bg: #fbf6ee;
+  --panel: #f3ebdf;
+  --field: #fffcf6;
+}
+
 /* biome-ignore lint/suspicious/noUnknownAtRules: Required to map Tailwind theme tokens */
 @theme inline {
   --color-bg: var(--bg);
@@ -521,6 +536,133 @@
 
     .eq[data-on] span {
       animation: none;
+    }
+  }
+}
+
+/* The little sky beside the home title. Wide screens only: below this width
+   there is no empty space to the right of the title. */
+@layer components {
+  .hero-sky {
+    display: none;
+  }
+
+  @media (min-width: 1080px) {
+    .hero-sky {
+      display: block;
+      position: absolute;
+      /* Starts a small gap after the words of the title and intro (measured
+         by HeroSky; until then, past the title's widest possible line) and
+         runs towards the window edge, never wider than 600px. Above the
+         title it uses some of the gap under the header; it stops where the
+         intro stops, above the buttons. */
+      --sky-left: 780px;
+      top: -56px;
+      bottom: 0;
+      left: var(--sky-left);
+      width: min(
+        600px,
+        calc(
+          100% -
+          var(--sky-left) +
+          max(clamp(20px, 5vw, 72px), (100vw - 1180px) / 2 + 72px)
+        )
+      );
+      /* Clouds and birds fade in and out at the sides instead of being cut. */
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 7%,
+        #000 84%,
+        transparent
+      );
+    }
+  }
+
+  /* The sky over the footer hills, on every page and at every width. It
+     covers the part of the picture above the far ridge (the hills are 240
+     scene units tall and the scene scales with the window between 0.62 and
+     1), and lies behind the hills canvas, whose sky is see-through: the sun,
+     the moon and the hills are drawn over the clouds, never under them. */
+  .footer-sky {
+    position: absolute;
+    z-index: 0;
+    inset: 0 0 auto;
+    height: calc(100% - clamp(149px, 20vw, 240px) - 12px);
+    --birds-top: 0px;
+    --birds-wait: 0.8s;
+    --birds-time: 54s;
+    --birds-rest: 30cqw;
+    --birds-from-y: 8px;
+    --birds-to-y: -6px;
+  }
+
+  /* Shared by both skies. */
+  .dotted-sky {
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+  }
+
+  .sky-cloud,
+  .sky-birds {
+    position: absolute;
+    left: 0;
+  }
+
+  /* Where things rest when nothing moves (reduced motion). */
+  .sky-cloud {
+    transform: translateX(calc(var(--start) * 100cqw));
+  }
+
+  .sky-birds {
+    top: var(--birds-top, 12%);
+    transform: translateX(var(--birds-rest, 42cqw));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sky-cloud {
+      animation: cloud-drift var(--drift) linear var(--head-start) infinite;
+    }
+
+    /* The flock waits out of sight until the sky is first seen, crosses
+       once, ends out of sight and stays there. */
+    .sky-birds {
+      visibility: hidden;
+    }
+
+    .dotted-sky[data-seen] .sky-birds {
+      visibility: visible;
+      animation: birds-cross var(--birds-time, 26s) linear
+        var(--birds-wait, 1.6s) 1 both;
+    }
+
+    .dotted-sky[data-paused] > * {
+      animation-play-state: paused;
+    }
+
+    /* Over the footer hills the clouds hold still until they have grown in. */
+    .dotted-sky[data-clouds="waiting"] > .sky-cloud,
+    .dotted-sky[data-clouds="growing"] > .sky-cloud {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes cloud-drift {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100cqw);
+    }
+  }
+
+  @keyframes birds-cross {
+    from {
+      transform: translate(100cqw, var(--birds-from-y, 18cqh));
+    }
+    to {
+      transform: translate(-100%, var(--birds-to-y, -22cqh));
     }
   }
 }

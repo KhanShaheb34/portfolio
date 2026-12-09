@@ -6,12 +6,25 @@
  * painting itself (ridge heights, colours, densities), so they stay inline, and
  * the lint rules for magic numbers, bitwise operators and function complexity
  * are switched off for this one file in biome.jsonc.
+ *
+ * The sky was added later (see sky.ts): by the visitor's clock the sun or the
+ * moon moves along an arc and the light on the hills changes. It never moves a
+ * hill or a tree. Without a sky the picture is the board's, dot for dot.
  */
 
-type RGB = [number, number, number];
+import { AFTERNOON, type Palette, type RGB, type Sky } from './sky';
 
-/** One dot: where it is, how big, what colour, and when it appears (0 to 1). */
-type Dot = { x: number; y: number; r: number; color: string; at: number };
+type Kind = 'land' | 'sky' | 'sun' | 'tree' | 'star';
+
+/** One dot: where it is, how big, what colour, when it appears (0 to 1), and what it shows. */
+type Dot = {
+  x: number;
+  y: number;
+  r: number;
+  color: string;
+  at: number;
+  kind: Kind;
+};
 
 type Layer = {
   /** Ridge height and wave amplitude, in scene units. */
@@ -39,7 +52,7 @@ type Tree = {
 };
 
 /** What the scene holds at one point: its colour, dot density, and kind. */
-type Sample = { color: RGB; density: number; kind: 'land' | 'sun' | 'tree' };
+type Sample = { color: RGB; density: number; kind: Kind };
 
 const SEED = 20_261_208;
 const TURN = 6.2832;
@@ -99,15 +112,23 @@ const LAYERS: Layer[] = [
 ];
 const FRONT = LAYERS.length - 1;
 
-const LIT: RGB = [182, 204, 122];
 const TRUNK: RGB = [58, 50, 42];
 const CROWN: RGB = [28, 62, 44];
 const CROWN_LIT: RGB = [96, 140, 82];
-const SUN: RGB = [238, 129, 85];
-const GLOW: RGB = [248, 190, 152];
-const SKY: RGB = [166, 188, 204];
-const SUN_Y = 100;
+/** Where the board put the sun: used when no sky is given. */
+const BOARD_SUN_X = 0.76;
+const BOARD_SUN_Y = 100;
 const SUN_R = 30;
+/** The highest the sun climbs, and the room kept above it on a short canvas. */
+const ARC_TOP = 46;
+const ARC_HEADROOM = 5;
+/** At lift 0 the sun or moon sits this far above the far ridge line: a little over half shows. */
+const ARC_REST = 8;
+/** The dark side of the crescent moon: a second disc, offset, barely dotted. */
+const MOON_SHADE = { dx: 0.44, dy: -0.2, r: 0.9, density: 0.07 };
+const STAR_SEED = 7_120_826;
+/** One star is tried for about every this many square pixels of canvas. */
+const STAR_AREA = 1300;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(high, value));
@@ -119,6 +140,12 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
 ];
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** A colour under this hour's light. In the afternoon palette it comes back unchanged. */
+const toned = (c: RGB, light: Palette): RGB => {
+  const [r, g, b] = mix(c, light.tint, light.amount);
+  return [r * light.light, g * light.light, b * light.light];
+};
 
 function layerAt(index: number): Layer {
   const layer = LAYERS.at(index);
@@ -142,7 +169,7 @@ function ridge(index: number, x: number): number {
 }
 
 /** A small seeded generator (mulberry32), so the picture is the same every time. */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let s = seed;
   return () => {
     s = (s + 0x6d_2b_79_f5) | 0;
@@ -185,8 +212,12 @@ function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
   return trees.sort((a, b) => b.l - a.l);
 }
 
-/** The trees and the page colour their haze fades into. */
-type Forest = { trees: Tree[]; bg: RGB };
+/** The trees, the page colour their haze fades into, and the hour's light. */
+type Air = { bg: RGB; light: Palette };
+type Forest = Air & { trees: Tree[] };
+
+/** The sun or moon in scene units. */
+type Disc = { moon: boolean; x: number; y: number };
 
 /** The tree covering this point, if any: crown or trunk colour. */
 function treeAt(
@@ -195,7 +226,7 @@ function treeAt(
   x: number,
   y: number
 ): Sample | null {
-  const { trees, bg } = forest;
+  const { trees, bg, light } = forest;
   for (const tree of trees) {
     if (tree.l < layer) {
       break;
@@ -211,7 +242,7 @@ function treeAt(
       if ((bx * bx + by * by) / (radius * radius) < 1) {
         const lit = clamp(0.5 + (bx - by) / (radius * 1.6), 0, 1);
         return {
-          color: mix(mix(CROWN, CROWN_LIT, lit), bg, haze),
+          color: mix(toned(mix(CROWN, CROWN_LIT, lit), light), bg, haze),
           density: 0.97,
           kind: 'tree',
         };
@@ -219,43 +250,61 @@ function treeAt(
     }
     const half = 1.3 * tree.sc + 0.5;
     if (dx > -half && dx < half && y > tree.top) {
-      return { color: mix(TRUNK, bg, haze), density: 0.97, kind: 'tree' };
+      return {
+        color: mix(toned(TRUNK, light), bg, haze),
+        density: 0.97,
+        kind: 'tree',
+      };
     }
   }
   return null;
 }
 
-/** Sky: the sun, its glow, and a little haze above the far ridge. */
-function skyAt(x: number, y: number, sunX: number, bg: RGB): Sample {
-  const sx = x - sunX;
-  const sy = y - SUN_Y;
+/** Sky: the sun or moon, its glow, and a little haze above the far ridge. */
+function skyAt(x: number, y: number, disc: Disc, air: Air): Sample {
+  const { bg, light } = air;
+  const sx = x - disc.x;
+  const sy = y - disc.y;
   const distance = Math.sqrt(sx * sx + sy * sy);
   if (distance < SUN_R) {
-    return { color: SUN, density: 0.97, kind: 'sun' };
+    if (disc.moon) {
+      const mx = sx - MOON_SHADE.dx * SUN_R;
+      const my = sy - MOON_SHADE.dy * SUN_R;
+      if (Math.sqrt(mx * mx + my * my) < MOON_SHADE.r * SUN_R) {
+        return {
+          color: mix(light.body, bg, 0.5),
+          density: MOON_SHADE.density,
+          kind: 'sun',
+        };
+      }
+    }
+    return { color: light.body, density: 0.97, kind: 'sun' };
   }
   const above = ridge(0, x) - y;
   const near = Math.max(0, 1 - Math.abs(sx) / 260);
   const haze = 0.6 * Math.exp(-above / 15);
-  const glow = distance < SUN_R + 30 ? 0.42 * (1 - (distance - SUN_R) / 30) : 0;
+  const glow =
+    distance < SUN_R + 30 ? light.halo * (1 - (distance - SUN_R) / 30) : 0;
   if (glow > haze) {
-    return { color: GLOW, density: glow, kind: 'sun' };
+    return { color: light.glow, density: glow, kind: 'sun' };
   }
   return {
-    color: mix(mix(SKY, GLOW, near), bg, 0.3),
+    color: mix(mix(light.sky, light.glow, near), bg, 0.3),
     density: haze,
-    kind: 'land',
+    kind: 'sky',
   };
 }
 
 /** A hillside: tea rows, light from the slope, mist in the valleys. */
-function hillAt(layer: number, x: number, y: number, bg: RGB): Sample {
+function hillAt(layer: number, x: number, y: number, air: Air): Sample {
+  const { bg, light } = air;
   const l = layerAt(layer);
   const top = ridge(layer, x);
   const bottom = layer < FRONT ? ridge(layer + 1, x) : SCENE_HEIGHT;
   const depth = clamp((y - top) / Math.max(14, bottom - top), 0, 1);
   const slope = (ridge(layer, x + 3) - ridge(layer, x - 3)) / 6;
-  const light = clamp(0.5 + slope * 1.5, 0, 1);
-  let c: RGB = l.c;
+  const slopeLight = clamp(0.5 + slope * 1.5, 0, 1);
+  let c: RGB = toned(l.c, light);
   if (l.row) {
     let phase = (y - top) / l.row;
     if (layer === FRONT) {
@@ -263,12 +312,12 @@ function hillAt(layer: number, x: number, y: number, bg: RGB): Sample {
     }
     const stripe = smooth(0.5 + 0.5 * Math.sin(phase * TURN - 1.4));
     const shade: RGB = [c[0] * 0.5, c[1] * 0.58, c[2] * 0.66];
-    c = mix(mix(c, shade, 0.9), mix(c, LIT, 0.5), stripe);
+    c = mix(mix(c, shade, 0.9), mix(c, light.lit, 0.5), stripe);
   }
-  const brightness = 0.8 + 0.36 * light - 0.1 * depth;
+  const brightness = 0.8 + 0.36 * slopeLight - 0.1 * depth;
   c = [c[0] * brightness, c[1] * brightness, c[2] * brightness];
   if (y - top < 2.4) {
-    c = mix(c, LIT, layer >= 2 ? 0.35 * light : 0.12);
+    c = mix(c, light.lit, layer >= 2 ? 0.35 * slopeLight : 0.12);
   }
   let mist = 0;
   if (layer < FRONT) {
@@ -284,13 +333,71 @@ function hillAt(layer: number, x: number, y: number, bg: RGB): Sample {
 
 const channel = (value: number) => clamp(Math.trunc(value), 0, 255);
 
-/** Every dot of the picture for a canvas of this size, in the order they appear. */
-export function hillDots(width: number, height: number, bg: RGB): Dot[] {
+/** Where the sun or moon goes for this sky, in scene units. */
+function discFor(sky: Sky | undefined, sceneWidth: number, top: number): Disc {
+  if (!sky) {
+    return { moon: false, x: sceneWidth * BOARD_SUN_X, y: BOARD_SUN_Y };
+  }
+  const x = sceneWidth * sky.x;
+  const rest = ridge(0, x) - ARC_REST;
+  // A short canvas cuts the sky off, so the arc tops out lower there.
+  const peak = Math.min(rest, Math.max(ARC_TOP, top + SUN_R + ARC_HEADROOM));
+  return { moon: sky.body === 'moon', x, y: rest - sky.lift * (rest - peak) };
+}
+
+/**
+ * A sparse field of stars above the far ridge. They come from their own
+ * generator, so adding them never shifts a dot of the hills.
+ */
+function starDots(
+  frame: { width: number; height: number; scale: number },
+  bg: RGB,
+  open: (x: number, y: number) => number
+): Dot[] {
+  const { width, height, scale } = frame;
+  const rnd = seeded(STAR_SEED);
+  const stars: Dot[] = [];
+  const tries = Math.round((width * height) / STAR_AREA);
+  for (let i = 0; i < tries; i += 1) {
+    const px = rnd() * width;
+    const py = rnd() * height;
+    const shine = rnd();
+    const size = rnd();
+    const when = rnd();
+    // 0 where a hill, a tree or the moon is; up to 1 in clear sky.
+    const clear = open(px / scale, SCENE_HEIGHT - (height - py) / scale);
+    if (clear <= 0 || shine > 0.62) {
+      continue;
+    }
+    const [red, green, blue] = mix(bg, [236, 234, 230], (0.3 + shine) * clear);
+    stars.push({
+      x: px,
+      y: py,
+      r: size > 0.9 ? 1.5 : 0.6 + size * 0.6,
+      color: `rgb(${channel(red)},${channel(green)},${channel(blue)})`,
+      at: 0.8 + when * 0.2,
+      kind: 'star',
+    });
+  }
+  return stars;
+}
+
+/**
+ * Every dot of the picture for a canvas of this size, in the order they appear.
+ * `sky` sets the hour; leave it out for the picture as the board has it.
+ */
+export function hillDots(
+  width: number,
+  height: number,
+  bg: RGB,
+  sky?: Sky
+): Dot[] {
   const rnd = seeded(SEED);
   const scale = clamp(width / 1200, 0.62, 1);
   const sceneWidth = width / scale;
-  const forest: Forest = { trees: plantTrees(rnd, sceneWidth), bg };
-  const sunX = sceneWidth * 0.76;
+  const light = sky?.palette ?? AFTERNOON;
+  const forest: Forest = { trees: plantTrees(rnd, sceneWidth), bg, light };
+  const disc = discFor(sky, sceneWidth, SCENE_HEIGHT - height / scale);
 
   const scene = (x: number, y: number): Sample => {
     let layer = -1;
@@ -304,7 +411,7 @@ export function hillDots(width: number, height: number, bg: RGB): Dot[] {
     if (tree) {
       return tree;
     }
-    return layer < 0 ? skyAt(x, y, sunX, bg) : hillAt(layer, x, y, bg);
+    return layer < 0 ? skyAt(x, y, disc, forest) : hillAt(layer, x, y, forest);
   };
 
   const dots: Dot[] = [];
@@ -331,8 +438,28 @@ export function hillDots(width: number, height: number, bg: RGB): Dot[] {
         sample.kind === 'sun'
           ? 0.78 + r3 * 0.22
           : Math.min(1, ((height - py) / height) * 0.74 + r3 * 0.26);
-      dots.push({ x: px, y: py, r: 0.95 + r2 * 0.7, color, at });
+      dots.push({
+        x: px,
+        y: py,
+        r: 0.95 + r2 * 0.7,
+        color,
+        at,
+        kind: sample.kind,
+      });
     }
+  }
+
+  if (sky?.stars) {
+    // Clear sky fades out over the last stretch above the ridge and round the moon.
+    const open = (x: number, y: number) => {
+      if (treeAt(forest, -1, x, y)) {
+        return 0;
+      }
+      const fromMoon = Math.hypot(x - disc.x, y - disc.y) - SUN_R - 30;
+      const aboveRidge = ridge(0, x) - y - 14;
+      return clamp(Math.min(fromMoon, aboveRidge) / 40, 0, 1);
+    };
+    dots.push(...starDots({ width, height, scale }, bg, open));
   }
   return dots.sort((a, b) => a.at - b.at);
 }
@@ -346,9 +473,14 @@ function parseColor(value: string): RGB {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** Where the picture is: not yet started, growing up from the bottom, or finished. */
+export type HillsPhase = 'waiting' | 'growing' | 'grown';
+/** Fired on the canvas (it bubbles) each time the phase changes; `detail` is the phase. */
+export const HILLS_EVENT = 'hillsphase';
+
 export type TeaHills = {
-  /** Repaint for a new page colour (theme change). */
-  setBackground(background: string): void;
+  /** Repaint for a new page colour (theme change) or a new hour. */
+  setScene(background: string, sky?: Sky): void;
   /** Grow the picture again from nothing. */
   replay(): void;
   destroy(): void;
@@ -361,12 +493,19 @@ export type TeaHills = {
  */
 export function mountTeaHills(
   canvas: HTMLCanvasElement,
-  opts: { background: string; instant?: boolean }
+  opts: {
+    background: string;
+    sky?: Sky;
+    instant?: boolean;
+    /** Told each time the picture starts growing or finishes. */
+    onPhase?: (phase: HillsPhase) => void;
+  }
 ): TeaHills {
   const quiet =
     Boolean(opts.instant) ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let bg = parseColor(opts.background);
+  let sky = opts.sky;
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -375,6 +514,14 @@ export function mountTeaHills(
   let progress = 0;
   let frame: number | null = null;
   let played = false;
+
+  let phase: HillsPhase | null = null;
+  const enter = (next: HillsPhase) => {
+    if (next !== phase) {
+      phase = next;
+      opts.onPhase?.(next);
+    }
+  };
 
   const stop = () => {
     if (frame !== null) {
@@ -395,7 +542,7 @@ export function mountTeaHills(
     canvas.height = Math.round(h * dpr);
     width = w;
     height = h;
-    dots = hillDots(w, h, bg);
+    dots = hillDots(w, h, bg, sky);
     drawn = 0;
     return true;
   };
@@ -438,6 +585,7 @@ export function mountTeaHills(
   const play = () => {
     stop();
     played = true;
+    enter('growing');
     paint(0);
     let began = 0;
     const step = (now: number) => {
@@ -446,28 +594,37 @@ export function mountTeaHills(
       // Ease out: quick at the bottom, slow at the top.
       grow(u < 1 ? 1 - (1 - u) * (1 - u) : ALL);
       frame = u < 1 ? requestAnimationFrame(step) : null;
+      if (u >= 1) {
+        enter('grown');
+      }
     };
     frame = requestAnimationFrame(step);
   };
 
-  /** Rebuild for a new size or colour, keeping how far the picture had grown. */
+  /**
+   * Rebuild for a new size, colour or sky, keeping how far the picture had
+   * grown. Growing that is under way is not cut short: the next frame carries
+   * on from the same point with the new dots.
+   */
   const rebuild = () => {
-    const p = frame === null ? progress : ALL;
-    stop();
     if (!build()) {
       return;
     }
     if (quiet) {
       played = true;
       paint(ALL);
+      enter('grown');
     } else {
-      paint(p);
+      paint(progress);
     }
   };
 
   let seen: IntersectionObserver | null = null;
   let fallback = 0;
   rebuild();
+  if (!quiet) {
+    enter('waiting');
+  }
   if (!quiet) {
     if (typeof IntersectionObserver === 'undefined') {
       fallback = window.setTimeout(() => {
@@ -509,12 +666,13 @@ export function mountTeaHills(
   canvas.addEventListener('click', replay);
 
   return {
-    setBackground(background) {
+    setScene(background, nextSky) {
       const next = parseColor(background);
-      if (next.join(',') === bg.join(',')) {
+      if (next.join(',') === bg.join(',') && nextSky === sky) {
         return;
       }
       bg = next;
+      sky = nextSky;
       rebuild();
     },
     replay,

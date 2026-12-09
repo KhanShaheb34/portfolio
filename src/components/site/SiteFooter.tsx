@@ -2,6 +2,7 @@ import { cacheLife } from 'next/cache';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
+import FooterSky from './FooterSky';
 import SignOff, { SignOffWords } from './SignOff';
 import { NAV_ITEMS } from './SiteHeader';
 import TeaHills from './TeaHills';
@@ -17,8 +18,9 @@ const ELSEWHERE = [
 
 const LINK = 'inline-block py-[5px] text-muted no-underline hover:text-hover';
 const LIST = 'm-0 flex list-none flex-col gap-0.5 p-0 text-base leading-6';
+/** Captions on the picture. They sit over the hills canvas, which sits over the footer sky. */
 const CHIP =
-  'absolute bottom-5 m-0 rounded-md bg-bg px-2.5 py-1.5 text-[13px] text-ink leading-[18px]';
+  'absolute bottom-5 z-[2] m-0 rounded-md bg-bg px-2.5 py-1.5 text-[13px] text-ink leading-[18px]';
 
 /** Cached, so reading the clock does not stop the layout from prerendering. */
 // biome-ignore lint/suspicious/useAwait: a "use cache" function has to be async
@@ -100,6 +102,7 @@ export default async function SiteFooter() {
       </div>
 
       <div className="relative">
+        <FooterSky />
         <TeaHills />
         <p className={`${CHIP} left-[clamp(20px,5vw,72px)]`}>
           © {year} Shakirul Hasan Khan

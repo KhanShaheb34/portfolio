@@ -1,0 +1,370 @@
+'use client';
+
+import { type CSSProperties, useEffect, useRef } from 'react';
+import {
+  birdSpecks,
+  cloudSpecks,
+  FLOCK_SIZE,
+  growOrder,
+  paintSpecks,
+  type Speck,
+  starSpecks,
+} from '@/lib/hero-sky';
+import { HILLS_EVENT, type HillsPhase } from '@/lib/tea-hills';
+import { shownTime, THEME_EVENT } from '@/lib/theme';
+import type { TimeOfDay } from '@/lib/time-of-day';
+
+type Size = { width: number; height: number };
+type Ink = { rgb: string; strength: number };
+
+/** One cloud: its size, how far down it floats, where it starts, how long one crossing takes. */
+export type Cloud = {
+  seed: number;
+  width: number;
+  height: number;
+  top: string;
+  /** Where it rests, and starts from, as a share of the sky's width. */
+  start: number;
+  seconds: number;
+  /** Left out on a phone, where the sky is narrow. */
+  wideOnly?: boolean;
+};
+
+/** What differs between the sky beside the home title and the one over the footer hills. */
+export type SkyLook = {
+  clouds: Cloud[];
+  /** Stars at night. The footer has none here: its picture paints its own. */
+  stars: boolean;
+  /** Birds at night. */
+  nightBirds: boolean;
+  /** How strongly the clouds show at night (by day it is 0.5). */
+  nightClouds: number;
+  /** Start the sky this many pixels after the words that share its block (the home title). */
+  gapAfterText?: number;
+  /**
+   * Over the footer hills: stay empty while the hills grow, then grow the
+   * clouds in dot by dot, and only then let them drift and send the birds.
+   */
+  afterHills?: boolean;
+};
+
+const STAR_SEED = 5;
+/** How long the clouds take to grow in once the hills are done. */
+const CLOUDS_GROW_MS = 1100;
+/** The sky counts as seen once this much of it is on screen. */
+const SEEN = 0.3;
+
+/**
+ * Dot colours for each time of day. Clouds take the colour of the footer sky
+ * at that hour (rose, blue-grey, amber, pale); birds and stars take the ink.
+ */
+const INK: Record<TimeOfDay, { cloud: string; ink: string }> = {
+  morning: { cloud: '178,150,160', ink: '27,27,31' },
+  day: { cloud: '128,152,172', ink: '27,27,31' },
+  evening: { cloud: '196,146,118', ink: '27,27,31' },
+  night: { cloud: '214,218,228', ink: '236,234,230' },
+};
+const DAY_CLOUDS = 0.5;
+const BIRDS = 0.5;
+const STARS = 0.75;
+
+/**
+ * Where the words end, measured from the left of the block they share with
+ * the sky. The boxes are wider than the words (the title is balanced over two
+ * lines), so the words themselves are measured.
+ */
+function textEnd(block: HTMLElement): number {
+  const left = block.getBoundingClientRect().left;
+  let end = 0;
+  for (const el of block.querySelectorAll('h1, p')) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    for (const rect of range.getClientRects()) {
+      end = Math.max(end, rect.right - left);
+    }
+  }
+  return end;
+}
+
+/** One named canvas of the sky. */
+const part = (root: HTMLElement, name: string) =>
+  root.querySelector<HTMLCanvasElement>(`canvas[data-part="${name}"]`);
+
+function draw(
+  canvas: HTMLCanvasElement | null,
+  size: Size,
+  specks: Speck[],
+  ink: Ink
+) {
+  if (canvas) {
+    paintSpecks(canvas, size, specks, ink);
+  }
+}
+
+/** A cloud's dots in the order they grow in. Worked out once per cloud. */
+const grown = new Map<string, Speck[]>();
+function cloudDots(cloud: Cloud): Speck[] {
+  const key = `${cloud.seed}:${cloud.width}:${cloud.height}`;
+  let dots = grown.get(key);
+  if (!dots) {
+    const specks = cloudSpecks(cloud.seed, cloud.width, cloud.height);
+    dots = growOrder(specks, cloud.seed);
+    grown.set(key, dots);
+  }
+  return dots;
+}
+
+/** Draw the clouds for the time of day shown, as far as they have grown (0 to 1). */
+function paintClouds(root: HTMLElement, look: SkyLook, share: number) {
+  const time = shownTime();
+  const ink = {
+    rgb: INK[time].cloud,
+    strength: time === 'night' ? look.nightClouds : DAY_CLOUDS,
+  };
+  for (const cloud of look.clouds) {
+    const dots = cloudDots(cloud);
+    const some = dots.slice(0, Math.ceil(dots.length * share));
+    draw(part(root, `cloud-${cloud.seed}`), cloud, some, ink);
+  }
+}
+
+/**
+ * Draw every canvas for the time of day shown. Where the sky is not
+ * displayed (the home one on a phone) nothing is drawn.
+ */
+function paintSky(root: HTMLElement, look: SkyLook, share: number) {
+  const block = root.parentElement;
+  if (block && look.gapAfterText) {
+    const left = Math.ceil(textEnd(block)) + look.gapAfterText;
+    root.style.setProperty('--sky-left', `${left}px`);
+  }
+  const { clientWidth: width, clientHeight: height } = root;
+  if (!(width && height)) {
+    return;
+  }
+  const time = shownTime();
+  const night = time === 'night';
+  const { ink } = INK[time];
+  paintClouds(root, look, share);
+  const birds = night && !look.nightBirds ? [] : birdSpecks();
+  draw(part(root, 'birds'), FLOCK_SIZE, birds, { rgb: ink, strength: BIRDS });
+  const stars = night && look.stars ? starSpecks(STAR_SEED, width, height) : [];
+  draw(part(root, 'stars'), { width, height }, stars, {
+    rgb: ink,
+    strength: STARS,
+  });
+  root.dataset.painted = time;
+}
+
+/**
+ * For a sky over the hills: keep it empty while they grow, then grow the
+ * clouds in. `on.share` records how much of the clouds is drawn, so a repaint
+ * for a new size or time of day keeps it; `on.out` says whether they are all
+ * out, which the birds wait for. Returns the function that stops listening.
+ */
+function followHills(
+  root: HTMLElement,
+  look: SkyLook,
+  on: { share: (share: number) => void; out: (out: boolean) => void }
+): () => void {
+  const set = on.share;
+  const block = root.parentElement;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame = 0;
+
+  const finish = () => {
+    set(1);
+    paintClouds(root, look, 1);
+    root.dataset.clouds = 'out';
+    on.out(true);
+  };
+
+  const onPhase = (phase: HillsPhase | undefined) => {
+    cancelAnimationFrame(frame);
+    if (phase !== 'grown') {
+      set(0);
+      paintClouds(root, look, 0);
+      root.dataset.clouds = 'waiting';
+      on.out(false);
+      return;
+    }
+    if (still) {
+      finish();
+      return;
+    }
+    root.dataset.clouds = 'growing';
+    let began = 0;
+    const step = (now: number) => {
+      began ||= now;
+      const share = Math.min(1, (now - began) / CLOUDS_GROW_MS);
+      if (share < 1) {
+        set(share);
+        paintClouds(root, look, share);
+        frame = requestAnimationFrame(step);
+      } else {
+        finish();
+      }
+    };
+    frame = requestAnimationFrame(step);
+  };
+
+  const listen = (event: Event) =>
+    onPhase((event as CustomEvent<HillsPhase>).detail);
+  block?.addEventListener(HILLS_EVENT, listen);
+  // The hills may have mounted first; pick up where they are.
+  const hills = block?.querySelector<HTMLElement>('[data-hills]');
+  onPhase(hills?.dataset.hills as HillsPhase | undefined);
+
+  return () => {
+    cancelAnimationFrame(frame);
+    block?.removeEventListener(HILLS_EVENT, listen);
+  };
+}
+
+/**
+ * Mark the sky paused while it is off screen or the tab is hidden, and call
+ * `onSeen` once it is properly in view. Returns the function that stops watching.
+ */
+function watchView(root: HTMLElement, onSeen: () => void): () => void {
+  let onScreen = true;
+  const pause = () => {
+    if (document.hidden || !onScreen) {
+      root.dataset.paused = '';
+    } else {
+      root.removeAttribute('data-paused');
+    }
+  };
+  pause();
+  document.addEventListener('visibilitychange', pause);
+  if (typeof IntersectionObserver === 'undefined') {
+    onSeen();
+    return () => document.removeEventListener('visibilitychange', pause);
+  }
+  const seen = new IntersectionObserver(
+    (entries) => {
+      const entry = entries.at(-1);
+      onScreen = entry?.isIntersecting ?? true;
+      if (entry && entry.intersectionRatio >= SEEN) {
+        onSeen();
+      }
+      pause();
+    },
+    { threshold: [0, SEEN] }
+  );
+  seen.observe(root);
+  return () => {
+    document.removeEventListener('visibilitychange', pause);
+    seen.disconnect();
+  };
+}
+
+/**
+ * A dotted sky in the style of the footer hills: a few faint clouds drifting
+ * very slowly, a small flock of birds that crosses once after the sky is
+ * first seen, and optionally stars at night. Its colours follow the time of
+ * day shown. Decoration only: hidden from assistive technology, absolutely
+ * placed by the class it is given so it takes no room. The movement is a CSS
+ * animation of a few small canvases, so nothing is redrawn while it moves;
+ * it is paused off screen and in a hidden tab, and under reduced motion
+ * everything rests in place.
+ */
+export default function DottedSky({
+  look,
+  className,
+  testId,
+}: {
+  look: SkyLook;
+  className: string;
+  testId: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) {
+      return;
+    }
+    // How much of each cloud is drawn: all of it, unless it waits for the hills.
+    let share = look.afterHills ? 0 : 1;
+    const paint = () => paintSky(root, look, share);
+    // The birds set off once the sky has been properly in view and, over the
+    // hills, the clouds are out. With reduced motion nothing moves, so they
+    // rest in place without waiting to be seen.
+    let inView = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cloudsOut = !look.afterHills;
+    const birds = () => {
+      if (inView && cloudsOut) {
+        root.dataset.seen = '';
+      } else {
+        root.removeAttribute('data-seen');
+      }
+    };
+
+    paint();
+    const unfollow = look.afterHills
+      ? followHills(root, look, {
+          share: (next) => {
+            share = next;
+          },
+          out: (out) => {
+            cloudsOut = out;
+            birds();
+          },
+        })
+      : null;
+    const unwatch = watchView(root, () => {
+      inView = true;
+      birds();
+    });
+    window.addEventListener(THEME_EVENT, paint);
+    // Fires when the window crosses a width where the sky appears, too.
+    const resized =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(paint);
+    resized?.observe(root);
+    // Words beside the sky reflow when the window or the font changes.
+    if (root.parentElement && look.gapAfterText) {
+      resized?.observe(root.parentElement);
+    }
+
+    return () => {
+      window.removeEventListener(THEME_EVENT, paint);
+      resized?.disconnect();
+      unwatch();
+      unfollow?.();
+    };
+  }, [look]);
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`dotted-sky ${className}`}
+      data-testid={testId}
+      ref={ref}
+    >
+      <canvas className="absolute inset-0 size-full" data-part="stars" />
+      {look.clouds.map((cloud) => (
+        <canvas
+          className={cloud.wideOnly ? 'sky-cloud phone:hidden' : 'sky-cloud'}
+          data-part={`cloud-${cloud.seed}`}
+          key={cloud.seed}
+          style={
+            {
+              top: cloud.top,
+              width: cloud.width,
+              height: cloud.height,
+              '--start': cloud.start,
+              '--drift': `${cloud.seconds}s`,
+              // Negative, so the cloud is already part-way across at the start.
+              '--head-start': `${-cloud.start * cloud.seconds}s`,
+            } as CSSProperties
+          }
+        />
+      ))}
+      <canvas
+        className="sky-birds"
+        data-part="birds"
+        style={{ width: FLOCK_SIZE.width, height: FLOCK_SIZE.height }}
+      />
+    </div>
+  );
+}
