@@ -45,6 +45,11 @@ export type AudioClock = {
   resume: () => number;
   /** The audio started again without us (a media key): follow it from here. */
   follow: () => number;
+  /**
+   * Move to a position, playing or paused. It never starts the voice: a
+   * paused voice stays paused there. Returns the position.
+   */
+  seek: (to: number) => number;
   /** Pause and forget the position. */
   stop: () => void;
   /** Pin the position to the end. */
@@ -78,6 +83,25 @@ export function handOver(s: State, position: number, now: number): void {
   s.failed = true;
   s.base = position;
   s.startedAt = now;
+}
+
+/**
+ * Move to `to` seconds of a recording `length` long. The timer and the stall
+ * check both count from here, so neither reads the jump as time passed or as
+ * a voice that stopped. Returns the position, kept inside the recording.
+ */
+export function moveTo(
+  s: State,
+  to: number,
+  length: number,
+  now: number
+): number {
+  const at = Math.max(0, Math.min(length, to));
+  s.base = at;
+  s.startedAt = now;
+  s.lastPosition = at;
+  s.movedAt = now;
+  return at;
 }
 
 const isAbort = (error: unknown) =>
@@ -200,6 +224,18 @@ export function useAudioClock(fallback: number): AudioClock {
     return at;
   }, [follow, play]);
 
+  const seek = useCallback(
+    (to: number) => {
+      const at = moveTo(state.current, to, length(), clock());
+      const audio = audioRef.current;
+      if (audio && !state.current.failed) {
+        audio.currentTime = at;
+      }
+      return at;
+    },
+    [length]
+  );
+
   const stop = useCallback(() => {
     audioRef.current?.pause();
     state.current.base = 0;
@@ -221,6 +257,7 @@ export function useAudioClock(fallback: number): AudioClock {
     pause,
     resume,
     follow,
+    seek,
     stop,
     finish,
   };

@@ -15,7 +15,16 @@ const FOOTER_WORDS = {
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
-const TOGGLE = /look\. Switch to/;
+const TOGGLE = /^Look of the site/;
+const LOOK_NAME = {
+  morning: 'Morning',
+  day: 'Day',
+  evening: 'Evening',
+  night: 'Night',
+} as const;
+const FOLLOW = 'Follow the clock';
+const BLOCK_AND_SENTENCE = /^\d+-\d+$/;
+const JUST_STARTED = /^0:0\d \/ 1:26$/;
 const SHORT_HEX = /^#(.)(.)(.)$/;
 const TIMES = ['morning', 'day', 'evening', 'night'] as const;
 type TimeOfDay = (typeof TIMES)[number];
@@ -69,15 +78,20 @@ const voiceStarted = (page: Page) =>
 const shownTime = (page: Page) =>
   page.evaluate(() => document.documentElement.dataset.time ?? '');
 
-/** Press the time-of-day button until the page shows this time. */
-const switchTo = async (page: Page, time: TimeOfDay): Promise<void> => {
-  if ((await shownTime(page)) === time) {
-    return;
+/** Open the look picker and choose one of its five options. */
+const pickLook = async (page: Page, name: string): Promise<void> => {
+  const button = page.getByRole('button', { name: TOGGLE });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') {
+    await button.click();
   }
-  const before = await shownTime(page);
-  await page.getByRole('button', { name: TOGGLE }).click();
-  await expect.poll(() => shownTime(page)).not.toBe(before);
-  await switchTo(page, time);
+  await page.getByRole('radio', { name, exact: true }).check();
+  await page.keyboard.press('Escape');
+};
+
+/** Choose this time of day in the look picker. */
+const switchTo = async (page: Page, time: TimeOfDay): Promise<void> => {
+  await pickLook(page, LOOK_NAME[time]);
+  await expect.poll(() => shownTime(page)).toBe(time);
 };
 
 /** Open a page as a visitor who chose this time of day on an earlier visit. */
@@ -118,8 +132,7 @@ test.describe('theme', () => {
     await page.clock.install({ time: clockAt('12:00') });
     await page.goto('/about');
     await expect.poll(() => shownTime(page)).toBe('day');
-    await page.getByRole('button', { name: TOGGLE }).click();
-    await expect.poll(() => shownTime(page)).toBe('evening');
+    await switchTo(page, 'evening');
     // The page checks the clock once a minute; the choice has to outlast it.
     await page.clock.fastForward('01:05');
     await page.clock.fastForward('01:05');
@@ -182,21 +195,21 @@ test.describe('theme', () => {
     await context.close();
   });
 
-  test('pressing round to the look the clock gives goes back to following the clock', async ({
+  test('"Follow the clock" forgets the choice and follows again', async ({
     page,
   }) => {
     await page.clock.install({ time: clockAt('15:58') });
     await page.goto('/about');
     const button = page.getByRole('button', { name: TOGGLE });
     await expect(button).toHaveAttribute('data-following', 'true');
-    await button.click();
-    await expect.poll(() => shownTime(page)).toBe('evening');
+    await switchTo(page, 'evening');
     await expect(button).toHaveAttribute('data-following', 'false');
     expect(
       await page.evaluate(() => window.localStorage.getItem('theme'))
     ).toBe('evening');
-    // Round the cycle, back to day: what the clock says at 15:58.
-    await switchTo(page, 'day');
+    await pickLook(page, FOLLOW);
+    // Back to day: what the clock says at 15:58.
+    await expect.poll(() => shownTime(page)).toBe('day');
     await expect(button).toHaveAttribute('data-following', 'true');
     expect(
       await page.evaluate(() => window.localStorage.getItem('theme'))
@@ -205,6 +218,19 @@ test.describe('theme', () => {
     await page.clock.fastForward('01:05');
     await page.clock.fastForward('01:05');
     await expect.poll(() => shownTime(page)).toBe('evening');
+  });
+
+  test('the look the clock gives can be chosen and kept', async ({ page }) => {
+    await page.clock.install({ time: clockAt('15:58') });
+    await page.goto('/about');
+    await switchTo(page, 'day');
+    expect(
+      await page.evaluate(() => window.localStorage.getItem('theme'))
+    ).toBe('day');
+    // Four o'clock comes and goes: day was chosen, so day stays.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    expect(await shownTime(page)).toBe('day');
   });
 
   test('coming back to the tab catches up with the clock at once', async ({
@@ -248,7 +274,7 @@ test.describe('theme', () => {
     expect(shown).toEqual(['night']);
   });
 
-  test('the button cycles morning, day, evening, night and says what comes next', async ({
+  test('the picker offers the four looks and following the clock', async ({
     page,
   }) => {
     await page.clock.setFixedTime(clockAt('07:00'));
@@ -256,27 +282,53 @@ test.describe('theme', () => {
     const html = page.locator('html');
     const button = page.getByRole('button', { name: TOGGLE });
     await expect(html).toHaveAttribute('data-time', 'morning');
-    await expect(button).toHaveAccessibleName('Morning look. Switch to day');
+    await expect(button).toHaveAccessibleName(
+      'Look of the site: morning, following the clock'
+    );
     await expect(button).toHaveAttribute('data-time-toggle', 'morning');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('radio')).toHaveCount(0);
 
     await button.click();
-    await expect(html).toHaveAttribute('data-time', 'day');
-    await expect(button).toHaveAccessibleName('Day look. Switch to evening');
-    await expect(html).not.toHaveClass(DARK);
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const options = page.getByRole('radio');
+    await expect(options).toHaveCount(5);
+    await expect(page.getByRole('radio', { name: FOLLOW })).toBeChecked();
 
-    await button.click();
+    await page.getByRole('radio', { name: 'Evening' }).check();
     await expect(html).toHaveAttribute('data-time', 'evening');
-    await expect(button).toHaveAccessibleName('Evening look. Switch to night');
-
-    await button.click();
+    await expect(html).not.toHaveClass(DARK);
+    // The picker stays open, so the looks can be tried one after another.
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('radio', { name: 'Night' }).check();
     await expect(html).toHaveAttribute('data-time', 'night');
     await expect(html).toHaveClass(DARK);
-    await expect(button).toHaveAccessibleName('Night look. Switch to morning');
+    await expect(button).toHaveAccessibleName('Look of the site: night');
     await expect(button).toHaveAttribute('data-time-toggle', 'night');
 
-    await button.click();
-    await expect(html).toHaveAttribute('data-time', 'morning');
-    await expect(html).not.toHaveClass(DARK);
+    // Escape closes it and gives the focus back to the button.
+    await page.keyboard.press('Escape');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toBeFocused();
+    await expect(page.getByRole('radio')).toHaveCount(0);
+  });
+
+  test('the picker works from the keyboard and closes on a click elsewhere', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(clockAt('12:00'));
+    await page.goto('/about');
+    const button = page.getByRole('button', { name: TOGGLE });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    // Focus lands on the option in force; arrows move through the looks.
+    await expect(page.getByRole('radio', { name: FOLLOW })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('radio', { name: 'Morning' })).toBeChecked();
+    await expect.poll(() => shownTime(page)).toBe('morning');
+    await page.getByRole('heading', { level: 1 }).click();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(await shownTime(page)).toBe('morning');
   });
 
   test('theme choice survives a reload, whatever the clock says', async ({
@@ -849,6 +901,223 @@ test.describe('design polish', () => {
   }
 });
 
+test.describe('a note points at its sentence', () => {
+  const linked = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[data-sent][data-linked]')].map(
+        (el) => el.getAttribute('data-sent') ?? ''
+      )
+    );
+
+  test('pointing at a note underlines the sentence it came from', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    const note = page.locator('#notes [data-note][data-from]').nth(2);
+    const from = (await note.getAttribute('data-from')) ?? '';
+    expect(from).toMatch(BLOCK_AND_SENTENCE);
+    expect(await linked(page)).toEqual([]);
+    await note.hover();
+    await expect.poll(() => linked(page)).toEqual([from]);
+    const sentence = page.locator(`[data-sent="${from}"]`);
+    await expect(sentence).toHaveCSS('text-decoration-line', 'underline');
+    // Peach, the one accent.
+    await expect(sentence).toHaveCSS(
+      'text-decoration-color',
+      'rgb(238, 129, 85)'
+    );
+    await page.getByRole('heading', { level: 1 }).hover();
+    await expect.poll(() => linked(page)).toEqual([]);
+  });
+
+  test('so does reaching a note with the keyboard', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    const link = page.locator('#notes [data-note][data-from] a').first();
+    const from = await link.evaluate(
+      (el) => el.closest('[data-from]')?.getAttribute('data-from') ?? ''
+    );
+    await link.focus();
+    await expect.poll(() => linked(page)).toEqual([from]);
+    await page.getByRole('button', { name: 'Replay' }).focus();
+    await expect.poll(() => linked(page)).toEqual([]);
+  });
+
+  test('every note names a sentence that is on the page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const missing = await page.evaluate(() =>
+      [...document.querySelectorAll('#notes [data-from]')]
+        .map((note) => note.getAttribute('data-from') ?? '')
+        .filter((from) => !document.querySelector(`[data-sent="${from}"]`))
+    );
+    expect(missing).toEqual([]);
+  });
+});
+
+test.describe('scrubbing the recording', () => {
+  const position = (page: Page) =>
+    page.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime);
+
+  test('there is nothing to scrub until Listen is pressed', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await expect(page.getByRole('slider')).toHaveCount(0);
+    await expect(page.getByTestId('elapsed')).toHaveCount(0);
+    await expect(page.locator('[data-mark]')).toHaveCount(0);
+  });
+
+  test('while listening the ruler has a marker for each question and shows the time', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const slider = page.getByRole('slider', {
+      name: 'Position in the recording',
+    });
+    await expect(slider).toBeVisible();
+    await expect(page.locator('[data-mark]')).toHaveCount(6);
+    await expect(page.getByTestId('elapsed')).toHaveText(JUST_STARTED);
+  });
+
+  test('moving along the ruler moves the voice, the lines and the notes, and never starts the voice', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const slider = page.getByRole('slider');
+    await slider.fill('45');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:45 / 1:26');
+    expect(await position(page)).toBeCloseTo(45, 0);
+    expect(await voicePaused(page)).toBe(true);
+    await expect(page.getByTestId('status')).toHaveText('Paused');
+    await expect(slider).toHaveAttribute(
+      'aria-valuetext',
+      '0:45 of 1:26. And outside of work?'
+    );
+    // The third question (00:37) has been asked; the fourth (00:51) has not.
+    const asked = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-col="transcript"] p[data-seg]')].map(
+        (q) => q.getAttribute('data-state')
+      )
+    );
+    expect(asked).toEqual(['f', 'f', 'f', 'w', 'w', 'w']);
+    // Still silent a moment later, and Resume carries on from there.
+    await page.waitForTimeout(QUICK_MS);
+    expect(await voicePaused(page)).toBe(true);
+    expect(await position(page)).toBeCloseTo(45, 0);
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect.poll(() => position(page)).toBeGreaterThan(45.2);
+  });
+
+  test('the ruler is worked with the arrow keys', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const slider = page.getByRole('slider');
+    await slider.fill('20');
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:25 / 1:26');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:15 / 1:26');
+    await page.keyboard.press('Home');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:26');
+    expect(await voicePaused(page)).toBe(true);
+  });
+
+  test('Skip puts the ruler back as it was', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    await expect(page.getByRole('slider')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await expect(page.getByRole('slider')).toHaveCount(0);
+    expect(await voicePaused(page)).toBe(true);
+  });
+});
+
+test.describe('shooting star', () => {
+  test.use({ timezoneId: ZONE });
+  const star = (page: Page) => page.getByTestId('shooting-star');
+  const flown = async (page: Page) =>
+    Number((await star(page).getAttribute('data-flown')) ?? '0');
+
+  const openFooter = async (page: Page, look: TimeOfDay) => {
+    await page.clock.install({ time: clockAt('23:00') });
+    await openWithChoice(page, look, '/about');
+    await page.getByRole('img', { name: TEA_HILLS }).scrollIntoViewIfNeeded();
+  };
+
+  test('at night, with the hills in view, one crosses after a while', async ({
+    page,
+  }) => {
+    await openFooter(page, 'night');
+    // The wait starts once the hills have been seen.
+    await expect(star(page)).toHaveAttribute('data-waiting', '');
+    expect(await flown(page)).toBe(0);
+    // The first comes within half a minute of the hills being seen.
+    await page.clock.fastForward('00:31');
+    await expect.poll(() => flown(page)).toBe(1);
+    // Rare: the next is at least three quarters of a minute away.
+    await page.clock.fastForward('00:40');
+    expect(await flown(page)).toBe(1);
+  });
+
+  test('never by day', async ({ page }) => {
+    await openFooter(page, 'day');
+    await page.clock.fastForward('05:00');
+    expect(await flown(page)).toBe(0);
+  });
+
+  test('never with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openFooter(page, 'night');
+    await page.clock.fastForward('05:00');
+    expect(await flown(page)).toBe(0);
+    await expect(star(page)).toBeHidden();
+  });
+
+  test('not while the tab is hidden, nor far from the footer', async ({
+    page,
+  }) => {
+    await openFooter(page, 'night');
+    await expect(star(page)).toHaveAttribute('data-waiting', '');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        get: () => true,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.fastForward('05:00');
+    expect(await flown(page)).toBe(0);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        get: () => false,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.scrollTo(0, 0);
+    });
+    // Back at the top of a long page, the footer is out of sight.
+    await expect.poll(() => star(page).getAttribute('data-waiting')).toBeNull();
+    await page.clock.fastForward('05:00');
+    expect(await flown(page)).toBe(0);
+  });
+});
+
 test.describe('not found', () => {
   test('unknown address gets the 404 page', async ({ page }) => {
     const res = await page.goto('/nope');
@@ -1341,6 +1610,8 @@ test.describe('footer', () => {
     const light = await corner();
     expect(light.painted).toBeGreaterThan(10_000);
     await switchTo(page, 'night');
+    // The picker is at the top of the page; the hills are repainted on the way back.
+    await hills.scrollIntoViewIfNeeded();
     await expect.poll(async () => (await corner()).sum).not.toBe(light.sum);
   });
 });

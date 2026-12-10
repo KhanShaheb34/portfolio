@@ -63,11 +63,6 @@ export function lookFor(
   return prefersDark ? 'night' : timeAt(minutes);
 }
 
-/** The time the header button switches to. */
-export function nextTime(time: TimeOfDay): TimeOfDay {
-  return TIMES.at((TIMES.indexOf(time) + 1) % TIMES.length) ?? 'day';
-}
-
 /** A stored choice, or null when nothing usable is stored. */
 export function fromStored(value: string | null | undefined): TimeOfDay | null {
   if (!value) {

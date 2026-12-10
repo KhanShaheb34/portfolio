@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
 import FooterSky from './FooterSky';
+import ShootingStar from './ShootingStar';
 import SignOff, { SignOffWords } from './SignOff';
 import { NAV_ITEMS } from './SiteHeader';
 import TeaHills from './TeaHills';
@@ -109,6 +110,7 @@ export default async function SiteFooter() {
 
       <div className="relative">
         <FooterSky />
+        <ShootingStar />
         <TeaHills />
         <p className={CHIP} data-chip="left" style={{ left: GUTTER }}>
           © {year} Shakirul Hasan Khan

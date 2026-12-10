@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { TWO_COLUMNS } from '@/components/transcript/columns';
 import RichText from '@/components/transcript/RichText';
 import type { AskReply } from '@/lib/ask/schema';
@@ -10,6 +10,7 @@ import AskedPair, { AskFallback } from './AskedPair';
 import ConvoControls from './ConvoControls';
 import ConvoNotes from './ConvoNotes';
 import ConvoTranscript from './ConvoTranscript';
+import { useNoteLinks } from './useNoteLinks';
 import { usePlayback } from './usePlayback';
 
 type Tab = 'transcript' | 'notes';
@@ -42,6 +43,8 @@ export default function Conversation({
     listenLabel,
     onListen,
     listening,
+    position,
+    onSeek,
     finish,
     blockRefs,
     audioRef,
@@ -50,6 +53,8 @@ export default function Conversation({
     onAudioPlay,
   } = usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
+  const columns = useRef<HTMLDivElement>(null);
+  useNoteLinks(columns);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
   const noteCount = snap.notes.filter(Boolean).length + askedNotes.length;
@@ -87,11 +92,14 @@ export default function Conversation({
     <div data-convo-live={live ? '' : undefined} data-convo-root>
       <ConvoControls
         actLabel={actLabel}
+        data={data}
         listenLabel={listenLabel}
         moving={moving}
         onAct={act}
         onListen={onListen}
+        onSeek={onSeek}
         percent={snap.percent}
+        position={position}
         status={status}
       />
 
@@ -123,7 +131,7 @@ export default function Conversation({
         />
       </div>
 
-      <div className={`mt-14 gap-y-14 ${TWO_COLUMNS}`} data-cols>
+      <div className={`mt-14 gap-y-14 ${TWO_COLUMNS}`} data-cols ref={columns}>
         <ConvoTranscript
           blockRefs={blockRefs}
           blocks={data.blocks}
