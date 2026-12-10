@@ -151,6 +151,13 @@ const toned = (c: RGB, light: Palette): RGB => {
   return [r * light.light, g * light.light, b * light.light];
 };
 
+/**
+ * Moonlight, 0 to 1: nothing by day, strongest in the deepest night. In the
+ * dark the picture loses its depth, so the moon picks out the edges that the
+ * sun leaves alone: the top of each ridge and the lit side of each tree.
+ */
+const moonlight = (light: Palette) => clamp((0.78 - light.light) / 0.2, 0, 1);
+
 function layerAt(index: number): Layer {
   const layer = LAYERS.at(index);
   if (!layer) {
@@ -245,8 +252,10 @@ function treeAt(
       const by = y - tree.top - oy;
       if ((bx * bx + by * by) / (radius * radius) < 1) {
         const lit = clamp(0.5 + (bx - by) / (radius * 1.6), 0, 1);
+        const crown = toned(mix(CROWN, CROWN_LIT, lit), light);
+        const rim = moonlight(light) * 0.55 * lit * lit;
         return {
-          color: mix(toned(mix(CROWN, CROWN_LIT, lit), light), bg, haze),
+          color: mix(mix(crown, light.lit, rim), bg, haze),
           density: 0.97,
           kind: 'tree',
         };
@@ -320,8 +329,10 @@ function hillAt(layer: number, x: number, y: number, air: Air): Sample {
   }
   const brightness = 0.8 + 0.36 * slopeLight - 0.1 * depth;
   c = [c[0] * brightness, c[1] * brightness, c[2] * brightness];
-  if (y - top < 2.4) {
-    c = mix(c, light.lit, layer >= 2 ? 0.35 * slopeLight : 0.12);
+  const moon = moonlight(light);
+  if (y - top < 2.4 + 2 * moon) {
+    const edge = layer >= 2 ? 0.35 * slopeLight : 0.12;
+    c = mix(c, light.lit, Math.min(0.9, edge + 0.5 * moon));
   }
   let mist = 0;
   if (layer < FRONT) {

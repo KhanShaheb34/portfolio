@@ -389,10 +389,10 @@ test.describe('theme', () => {
       TIMES.map(coloursOf)
     );
     expect(morning).toMatchObject({
-      bg: '#fcf9f6',
-      panel: '#f4eeea',
-      field: '#fffdfb',
-      painted: 'rgb(252, 249, 246)',
+      bg: '#fbf4f2',
+      panel: '#f4e9e6',
+      field: '#fffcfb',
+      painted: 'rgb(251, 244, 242)',
     });
     expect(day).toMatchObject({
       bg: '#fbfbfa',
@@ -401,10 +401,10 @@ test.describe('theme', () => {
       painted: 'rgb(251, 251, 250)',
     });
     expect(evening).toMatchObject({
-      bg: '#fbf6ee',
-      panel: '#f3ebdf',
-      field: '#fffcf6',
-      painted: 'rgb(251, 246, 238)',
+      bg: '#faf2e2',
+      panel: '#f3e8d3',
+      field: '#fffbf1',
+      painted: 'rgb(250, 242, 226)',
     });
     expect(night).toMatchObject({
       bg: '#161514',
@@ -753,6 +753,100 @@ test.describe('layout', () => {
     await page.keyboard.press('Tab');
     expect(await focused()).toBe('Projects');
   });
+});
+
+test.describe('design polish', () => {
+  test('the morning and evening icons are two different drawings', async ({
+    browser,
+  }) => {
+    const iconOf = async (look: string) => {
+      const context = await browser.newContext({ reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      await page.addInitScript((value) => {
+        localStorage.setItem('theme', value);
+      }, look);
+      await page.goto('/about');
+      const box = await page.evaluate((value) => {
+        const icon = document.querySelector<SVGGElement>(
+          `[data-time-icon="${value}"]`
+        );
+        const bounds = icon?.getBBox();
+        return {
+          top: bounds?.y ?? 0,
+          bottom: (bounds?.y ?? 0) + (bounds?.height ?? 0),
+        };
+      }, look);
+      await context.close();
+      return box;
+    };
+    const [morning, evening] = await Promise.all([
+      iconOf('morning'),
+      iconOf('evening'),
+    ]);
+    // Morning has rays reaching up; evening starts lower, at the sun itself.
+    expect(morning.top).toBeLessThan(6);
+    expect(evening.top).toBeGreaterThan(7);
+  });
+
+  test('on a very wide screen the captions on the hills line up with the page', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 2200, height: 1000 });
+    await page.goto('/about');
+    const edges = await page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)?.getBoundingClientRect();
+      // The header sits in the page's 1180px frame.
+      const header = box('header');
+      return {
+        left: (box('[data-chip="left"]')?.left ?? 0) - (header?.left ?? 0),
+        right: (box('[data-chip="right"]')?.right ?? 0) - (header?.right ?? 0),
+      };
+    });
+    expect(Math.abs(edges.left)).toBeLessThan(1);
+    expect(Math.abs(edges.right)).toBeLessThan(1);
+  });
+
+  test('the line under the ruler reads from the left on a phone, from the right on a wide screen', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const line = page.getByText('Listen plays an AI voice');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(line).toHaveCSS('text-align', 'left');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(line).toHaveCSS('text-align', 'right');
+  });
+
+  for (const width of [390, 1440, 2200]) {
+    test(`clouds over the hills drift at a gentle pace at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/about');
+      const sky = page.getByTestId('footer-sky');
+      await sky.scrollIntoViewIfNeeded();
+      await expect(sky).toHaveAttribute('data-painted', MINUTE_OR_TIME);
+      const speeds = await sky.evaluate((root) =>
+        [...root.querySelectorAll<HTMLElement>('.sky-cloud')]
+          .filter((cloud) => getComputedStyle(cloud).display !== 'none')
+          .map((cloud) => {
+            const seconds = Number.parseFloat(
+              getComputedStyle(cloud).animationDuration
+            );
+            return (root.clientWidth + cloud.clientWidth) / seconds;
+          })
+      );
+      expect(speeds.length).toBeGreaterThan(1);
+      for (const speed of speeds) {
+        // Pixels a second: seen to move, never hurried.
+        expect(speed).toBeGreaterThan(4);
+        expect(speed).toBeLessThan(7);
+      }
+    });
+  }
 });
 
 test.describe('not found', () => {

@@ -111,3 +111,40 @@ test('stars come out only in the dark theme, and only in the sky', () => {
   // the bottom of a full-width canvas.
   expect(stars.every((d) => d.y < 389 - 200)).toBe(true);
 });
+
+/** How bright a dot is, 0 to 255, from its "rgb(r,g,b)" colour. */
+const brightness = (color: string) => {
+  const [r = 0, g = 0, b = 0] = (color.match(/\d+/g) ?? []).map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** Mean brightness of the darkest and the brightest tenth of these dots. */
+const ends = (dots: { color: string }[]) => {
+  const values = dots.map((d) => brightness(d.color)).sort((a, b) => a - b);
+  const tenth = Math.floor(values.length / 10);
+  const mean = (part: number[]) =>
+    part.reduce((sum, v) => sum + v, 0) / part.length;
+  return {
+    dark: mean(values.slice(0, tenth)),
+    lit: mean(values.slice(-tenth)),
+  };
+};
+
+test('at night the moon picks out the trees and the ridges', () => {
+  const night = hillDots(1440, 389, [22, 21, 20], skyAt(0, true));
+  const trees = ends(night.filter((d) => d.kind === 'tree'));
+  // Without moonlight the lit side of a crown reached 68: lost against hills
+  // whose bright rows reach 111. The dark side stays dark, so it keeps a shape.
+  expect(trees.lit).toBeGreaterThan(95);
+  expect(trees.dark).toBeLessThan(30);
+  const land = ends(night.filter((d) => d.kind === 'land'));
+  expect(land.lit).toBeGreaterThan(118);
+  // Still a night picture: nothing like the 227 of midday.
+  expect(land.lit).toBeLessThan(150);
+});
+
+test('by day there is no moonlight', () => {
+  const noon = hillDots(1440, 389, PAGE, skyAt(12 * 60, false));
+  expect(Math.round(ends(noon.filter((d) => d.kind === 'tree')).lit)).toBe(150);
+  expect(Math.round(ends(noon.filter((d) => d.kind === 'land')).lit)).toBe(227);
+});

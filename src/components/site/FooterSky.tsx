@@ -2,15 +2,15 @@ import DottedSky, { type SkyLook } from './DottedSky';
 
 const LOOK: SkyLook = {
   clouds: [
-    { seed: 71, width: 150, height: 44, top: '6%', start: 0.08, seconds: 620 },
-    { seed: 83, width: 104, height: 32, top: '34%', start: 0.58, seconds: 780 },
+    { seed: 71, width: 150, height: 44, top: '6%', start: 0.08, speed: 6.5 },
+    { seed: 83, width: 104, height: 32, top: '34%', start: 0.58, speed: 5 },
     {
       seed: 92,
       width: 128,
       height: 38,
       top: '14%',
       start: 0.36,
-      seconds: 700,
+      speed: 5.8,
       wideOnly: true,
     },
     {
@@ -19,7 +19,7 @@ const LOOK: SkyLook = {
       height: 28,
       top: '40%',
       start: 0.84,
-      seconds: 860,
+      speed: 4.5,
       wideOnly: true,
     },
   ],

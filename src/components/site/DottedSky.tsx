@@ -17,7 +17,7 @@ import type { TimeOfDay } from '@/lib/time-of-day';
 type Size = { width: number; height: number };
 type Ink = { rgb: string; strength: number };
 
-/** One cloud: its size, how far down it floats, where it starts, how long one crossing takes. */
+/** One cloud: its size, how far down it floats, where it starts, how fast it drifts. */
 export type Cloud = {
   seed: number;
   width: number;
@@ -25,7 +25,11 @@ export type Cloud = {
   top: string;
   /** Where it rests, and starts from, as a share of the sky's width. */
   start: number;
-  seconds: number;
+  /**
+   * Pixels a second. A speed, not a crossing time: the same gentle pace on a
+   * phone and on a very wide screen, where a fixed time made it crawl or race.
+   */
+  speed: number;
   /** Left out on a phone, where the sky is narrow. */
   wideOnly?: boolean;
 };
@@ -86,6 +90,19 @@ function textEnd(block: HTMLElement): number {
   return end;
 }
 
+/** The width assumed until the sky has been measured (and when scripts are off). */
+const USUAL_WIDTH = 1200;
+
+/** How long one crossing takes at the cloud's speed, and how far in it starts. */
+function drift(cloud: Cloud, skyWidth: number) {
+  const seconds = (skyWidth + cloud.width) / cloud.speed;
+  return {
+    '--drift': `${seconds.toFixed(1)}s`,
+    // Negative, so the cloud is already part-way across at the start.
+    '--head-start': `${(-cloud.start * seconds).toFixed(1)}s`,
+  };
+}
+
 /** One named canvas of the sky. */
 const part = (root: HTMLElement, name: string) =>
   root.querySelector<HTMLCanvasElement>(`canvas[data-part="${name}"]`);
@@ -124,7 +141,17 @@ function paintClouds(root: HTMLElement, look: SkyLook, share: number) {
   for (const cloud of look.clouds) {
     const dots = cloudDots(cloud);
     const some = dots.slice(0, Math.ceil(dots.length * share));
-    draw(part(root, `cloud-${cloud.seed}`), cloud, some, ink);
+    const canvas = part(root, `cloud-${cloud.seed}`);
+    draw(canvas, cloud, some, ink);
+    if (canvas && root.clientWidth) {
+      for (const [name, value] of Object.entries(
+        drift(cloud, root.clientWidth)
+      )) {
+        if (canvas.style.getPropertyValue(name) !== value) {
+          canvas.style.setProperty(name, value);
+        }
+      }
+    }
   }
 }
 
@@ -363,9 +390,7 @@ export default function DottedSky({
               width: cloud.width,
               height: cloud.height,
               '--start': cloud.start,
-              '--drift': `${cloud.seconds}s`,
-              // Negative, so the cloud is already part-way across at the start.
-              '--head-start': `${-cloud.start * cloud.seconds}s`,
+              ...drift(cloud, USUAL_WIDTH),
             } as CSSProperties
           }
         />

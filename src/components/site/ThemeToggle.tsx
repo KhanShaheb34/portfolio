@@ -137,7 +137,7 @@ export default function ThemeToggle() {
   );
 }
 
-/** Morning: a sun rising over a line. Day: a full sun. Evening: a sun going down. Night: a crescent. */
+/** Morning: a sun rising with rays. Day: a full sun. Evening: a sun sinking over water. Night: a crescent. */
 function TimeIcon({ time }: { time: TimeOfDay }) {
   if (time === 'night') {
     return <path d="M15.5 12.2A6.3 6.3 0 017.8 4.5a6.3 6.3 0 107.7 7.7z" />;
@@ -150,19 +150,23 @@ function TimeIcon({ time }: { time: TimeOfDay }) {
       </>
     );
   }
-  // A half sun on the horizon, with an arrow up for morning and down for evening.
+  // Morning: the sun half up over the horizon, its rays out. Evening: the
+  // sun sinking behind a higher horizon, no rays, its light on the water
+  // below. Two different outlines, not one drawing with an arrow flipped.
+  if (time === 'morning') {
+    return (
+      <>
+        <path d="M2.5 14.5h15M6 17.5h8" />
+        <path d="M6.2 14.5a3.8 3.8 0 017.6 0" />
+        <path d="M10 5.2v2.3M4.2 8.7l1.7 1.7M15.8 8.7l-1.7 1.7M2.6 12.2h1.6M15.8 12.2h1.6" />
+      </>
+    );
+  }
   return (
     <>
-      <path d="M2.5 14.5h15M5.5 17.5h9" />
-      <path d="M6.2 14.5a3.8 3.8 0 017.6 0" />
-      <path d="M4 10.2l1.2.7M16 10.2l-1.2.7" />
-      <path
-        d={
-          time === 'morning'
-            ? 'M10 7.5v-5M8 4.5l2-2 2 2'
-            : 'M10 2.5v5M8 5.5l2 2 2-2'
-        }
-      />
+      <path d="M2.5 10.5h15" />
+      <path d="M6.8 10.5a3.2 3.2 0 016.4 0" />
+      <path d="M5 13.5h10M7 16.5h6" />
     </>
   );
 }
