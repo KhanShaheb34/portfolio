@@ -1,6 +1,5 @@
 'use client';
 
-import mermaid from 'mermaid';
 import { useEffect, useRef } from 'react';
 import { THEME_EVENT } from '@/lib/theme';
 
@@ -141,9 +140,12 @@ const Mermaid = ({ chart, className = '' }: MermaidProps) => {
       );
       const id = `${MERMAID_ID_PREFIX}${randomSegment}`;
 
-      mermaid.initialize(themeConfig());
-      mermaid
-        .render(id, chart)
+      // The engine is large, so it is fetched only where a diagram is drawn.
+      import('mermaid')
+        .then(({ default: mermaid }) => {
+          mermaid.initialize(themeConfig());
+          return mermaid.render(id, chart);
+        })
         .then(({ svg }) => {
           if (ref.current && !cancelled) {
             ref.current.innerHTML = svg;

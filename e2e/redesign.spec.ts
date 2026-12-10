@@ -640,6 +640,121 @@ test.describe('writing', () => {
   });
 });
 
+test.describe('scripts a page does not need', () => {
+  /** Every script the page downloads while it loads, as text. */
+  const scriptsOf = async (page: Page, path: string) => {
+    const bodies: Promise<string>[] = [];
+    page.on('response', (response) => {
+      if (SCRIPT_CHUNK.test(response.url())) {
+        bodies.push(response.text().catch(() => ''));
+      }
+    });
+    await page.goto(path, { waitUntil: 'networkidle' });
+    return (await Promise.all(bodies)).join('\n');
+  };
+
+  test('only a post with a diagram downloads the diagram engine', async ({
+    page,
+  }) => {
+    expect(await scriptsOf(page, '/posts/why-not-px')).not.toContain('dagre');
+    expect(await scriptsOf(page, '/posts/mermaid-diagrams-demo')).toContain(
+      'dagre'
+    );
+    await expect(page.locator('.mermaid-container svg').first()).toBeVisible();
+  });
+
+  test('with no analytics key, the analytics library is not downloaded', async ({
+    page,
+  }) => {
+    expect(await scriptsOf(page, '/about')).not.toContain('autocapture');
+  });
+});
+
+test.describe('layout', () => {
+  for (const width of [800, 900, 1030, 1280]) {
+    for (const path of ['/', '/about', '/projects']) {
+      test(`at ${width}px the notes sit beside the transcript on ${path}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        const rows = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-cols]')].map((row) => {
+            const [left, right] = [...row.children].map((child) =>
+              child.getBoundingClientRect()
+            );
+            return {
+              beside: (left?.right ?? 0) <= (right?.left ?? 0),
+              leftWidth: left?.width ?? 0,
+              rightWidth: right?.width ?? 0,
+            };
+          })
+        );
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of rows) {
+          expect(row.beside).toBe(true);
+          // Room to read in both: the notes are never squeezed to a sliver.
+          expect(row.leftWidth).toBeGreaterThan(380);
+          expect(row.rightWidth).toBeGreaterThan(230);
+        }
+        // Nothing pushes the page sideways (clouds off the edge are clipped).
+        const sideways = await page.evaluate(() => {
+          window.scrollTo(200, 0);
+          return window.scrollX;
+        });
+        expect(sideways).toBe(0);
+      });
+    }
+  }
+
+  test("text follows the reader's own font size", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const sizes = () =>
+      page.evaluate(() =>
+        ['[data-col="transcript"] p', '[data-col="notes"]', '.lab'].map(
+          (selector) =>
+            Number.parseFloat(
+              getComputedStyle(
+                document.querySelector(selector) ?? document.body
+              ).fontSize
+            )
+        )
+      );
+    const before = await sizes();
+    // A reader who set their browser's text a quarter larger.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '125%';
+    });
+    const after = await sizes();
+    for (const [i, size] of before.entries()) {
+      expect(after.at(i)).toBeCloseTo(size * 1.25, 1);
+    }
+  });
+
+  test('on a phone, Tab reaches the look button before the links below it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/about');
+    const focused = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.getAttribute('aria-label') ??
+          document.activeElement?.textContent ??
+          ''
+      );
+    await page.keyboard.press('Tab');
+    expect(await focused()).toBe('Shakirul Hasan Khan');
+    await page.keyboard.press('Tab');
+    expect(await focused()).toMatch(TOGGLE);
+    await page.keyboard.press('Tab');
+    expect(await focused()).toBe('Projects');
+  });
+});
+
 test.describe('not found', () => {
   test('unknown address gets the 404 page', async ({ page }) => {
     const res = await page.goto('/nope');
@@ -1062,6 +1177,50 @@ test.describe('footer', () => {
     );
   });
 
+  test('a new look chosen far from the footer is painted on the way back', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(clockAt('12:00'));
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'grown');
+    const ink = () =>
+      hills.evaluate((canvas: HTMLCanvasElement) => {
+        const data =
+          canvas
+            .getContext('2d')
+            ?.getImageData(0, 0, canvas.width, canvas.height).data ??
+          new Uint8ClampedArray();
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          sum += (data.at(i) ?? 0) + (data.at(i + 1) ?? 0);
+        }
+        return sum;
+      });
+    const day = await ink();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await switchTo(page, 'night');
+    // Nobody can see the picture from up here, so it is left as it was.
+    await page.waitForTimeout(QUICK_MS);
+    expect(await ink()).toBe(day);
+    await hills.scrollIntoViewIfNeeded();
+    await expect.poll(ink).not.toBe(day);
+  });
+
+  test('the hills can be grown again from the keyboard', async ({ page }) => {
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
+    const again = page.getByRole('button', { name: 'Grow the hills again' });
+    await again.focus();
+    await expect(again).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(hills).toHaveAttribute('data-hills', 'growing');
+  });
+
   test('the hills are painted, and repainted for the dark theme', async ({
     page,
   }) => {
@@ -1313,6 +1472,8 @@ test.describe('sky', () => {
     await switchTo(page, 'night');
     await expect(hillsOf(page)).toHaveAttribute('data-sky', 'moon');
     await expect(hillsOf(page)).toHaveAccessibleName(UNDER_MOON);
+    // The button is at the top; the picture is repainted on the way back down.
+    await hillsOf(page).scrollIntoViewIfNeeded();
     await expect.poll(async () => (await skyTally(page)).peach).toBe(0);
     const night = await skyTally(page);
     expect(night.pale).toBeGreaterThan(300);
@@ -1329,8 +1490,12 @@ test.describe('sky', () => {
     // Evening by choice: the sun goes low on the right, the light changes.
     await switchTo(page, 'evening');
     await expect(hillsOf(page)).toHaveAttribute('data-minute', '1035');
+    // The button is at the top; the picture is repainted on the way back down.
+    await hillsOf(page).scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () => (await skyTally(page)).x)
+      .toBeGreaterThan(0.7);
     const evening = await skyTally(page);
-    expect(evening.x).toBeGreaterThan(0.7);
     expect(evening.y).toBeGreaterThan(noon.y + 0.08);
     expect(evening.sum).not.toBe(noon.sum);
 
@@ -1340,7 +1505,8 @@ test.describe('sky', () => {
 
     await switchTo(page, 'morning');
     await expect(hillsOf(page)).toHaveAttribute('data-minute', '450');
-    expect((await skyTally(page)).x).toBeLessThan(0.3);
+    await hillsOf(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await skyTally(page)).x).toBeLessThan(0.3);
 
     // Back to day, which the clock agrees with: the real minute again.
     await switchTo(page, 'day');

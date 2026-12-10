@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { TWO_COLUMNS } from '@/components/transcript/columns';
 import RichText from '@/components/transcript/RichText';
 import type { AskReply } from '@/lib/ask/schema';
 import type { Conversation as Data } from '@/lib/conversation';
@@ -122,7 +123,7 @@ export default function Conversation({
         />
       </div>
 
-      <div className="mt-14 flex flex-wrap items-start justify-between gap-x-[88px] gap-y-14">
+      <div className={`mt-14 gap-y-14 ${TWO_COLUMNS}`} data-cols>
         <ConvoTranscript
           blockRefs={blockRefs}
           blocks={data.blocks}
@@ -135,7 +136,7 @@ export default function Conversation({
               <div aria-live="polite" className="contents">
                 {asked.map((pair) => (
                   <AskedPair key={pair.id} question={pair.question}>
-                    <p className="ask-in m-0 text-pretty phone:text-[19px] text-[21px] leading-[1.6]">
+                    <p className="ask-in m-0 text-pretty phone:text-[1.1875rem] text-[1.3125rem] leading-[1.6]">
                       <RichText links={EMAIL} text={pair.answer} />
                     </p>
                   </AskedPair>
@@ -186,7 +187,7 @@ function TabButton({
   return (
     <button
       aria-pressed={selected}
-      className={`h-11 flex-1 cursor-pointer rounded-[10px] border-0 font-medium text-[15px] text-ink ${
+      className={`h-11 flex-1 cursor-pointer rounded-[10px] border-0 font-medium text-[0.9375rem] text-ink ${
         selected ? 'bg-tab' : 'bg-transparent'
       }`}
       onClick={onSelect}

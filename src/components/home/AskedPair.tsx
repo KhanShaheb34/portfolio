@@ -14,7 +14,9 @@ export default function AskedPair({ question, children }: AskedPairProps) {
         you
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p className="m-0 text-[15px] text-muted leading-[22px]">{question}</p>
+        <p className="m-0 text-[0.9375rem] text-muted leading-[1.375rem]">
+          {question}
+        </p>
         {children}
       </div>
     </div>

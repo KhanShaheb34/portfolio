@@ -16,8 +16,11 @@ export const NAV_ITEMS: {
 ];
 
 export default function SiteHeader({ current }: { current?: NavKey }) {
+  // On a phone the look button sits before the links. reading-flow makes the
+  // Tab order follow what is seen (Chromium only so far; elsewhere the order
+  // stays name, links, button).
   return (
-    <header className="flex flex-wrap items-center gap-x-7 gap-y-1 text-base">
+    <header className="flex flex-wrap items-center gap-x-7 gap-y-1 text-base [reading-flow:flex-visual]">
       <Link
         className="order-1 mr-auto py-2.5 font-semibold no-underline"
         href="/"

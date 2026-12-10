@@ -5,6 +5,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind v4 variant for the single 760px breakpoint */
 @custom-variant phone (@media (max-width: 760px));
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind v4 variant for widths between the phone layout and the full two columns */
+@custom-variant tablet (@media (min-width: 761px) and (max-width: 1031px));
 
 :root {
   color-scheme: light;
@@ -115,8 +117,8 @@
   .lab {
     margin: 0;
     font-family: var(--font-jetbrains), ui-monospace, monospace;
-    font-size: 12px;
-    line-height: 18px;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
     font-weight: 400;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -189,7 +191,7 @@
   .prose {
     max-width: none;
     color: var(--ink);
-    font-size: 19px;
+    font-size: 1.1875rem;
     line-height: 1.65;
     text-wrap: pretty;
   }
@@ -213,19 +215,19 @@
   }
 
   .prose h1 {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 
   .prose h2 {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
 
   .prose h3 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
 
   .prose h4 {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 
   .prose p,
@@ -299,7 +301,7 @@
     padding: 16px 18px;
     overflow-x: auto;
     font-family: var(--font-jetbrains), ui-monospace, monospace;
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.6;
   }
 
@@ -325,7 +327,7 @@
   .prose table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.5;
   }
 
@@ -338,7 +340,7 @@
 
   .prose th {
     font-family: var(--font-jetbrains), ui-monospace, monospace;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 400;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -584,7 +586,12 @@
         calc(
           100% -
           var(--sky-left) +
-          max(clamp(20px, 5vw, 72px), (100vw - 1180px) / 2 + 72px)
+          max(
+            clamp(20px, 5vw, 72px),
+            (100vw - 1180px) /
+            2 +
+            clamp(20px, 5vw, 72px)
+          )
         )
       );
       /* Clouds and birds fade in and out at the sides instead of being cut. */

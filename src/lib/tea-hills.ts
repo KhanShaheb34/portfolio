@@ -62,6 +62,8 @@ const GROW_MS = 2800;
 /** Work the picture out once the footer is within a screen of the window. */
 const NEAR_MARGIN = '100% 0px';
 const IN_VIEW = 0.3;
+/** A resize is acted on once the size has stopped changing for this long. */
+const RESIZE_SETTLE_MS = 150;
 const NO_OBSERVER_DELAY_MS = 1800;
 const MAX_DPR = 2;
 /** Past 1, so the last dots are certainly drawn. */
@@ -511,8 +513,16 @@ export function mountTeaHills(
    * wanted: the footer is, or has been, close enough to be worth working out.
    * built: the dots exist and the canvas is sized.
    * played: the growing has run, or been skipped.
+   * near: the footer is within a screen of the window right now.
+   * stale: the size, colour or sky changed while it was far away.
    */
-  const made = { wanted: false, built: false, played: false };
+  const made = {
+    wanted: false,
+    built: false,
+    played: false,
+    near: false,
+    stale: false,
+  };
   let bg = parseColor(opts.background);
   let sky = opts.sky;
   let width = 0;
@@ -627,6 +637,7 @@ export function mountTeaHills(
       return;
     }
     made.built = true;
+    made.stale = false;
     if (quiet()) {
       finishNow();
     } else {
@@ -645,6 +656,21 @@ export function mountTeaHills(
     }
   };
 
+  /**
+   * The size, colour or sky changed. Redraw now if the footer is near; if it
+   * is far away, leave the old picture and redraw on the way back.
+   */
+  const refresh = () => {
+    if (!made.wanted) {
+      return;
+    }
+    if (made.near) {
+      rebuild();
+    } else {
+      made.stale = true;
+    }
+  };
+
   const playOnce = () => {
     ensure();
     if (!(made.played || quiet()) && dots.length) {
@@ -660,13 +686,19 @@ export function mountTeaHills(
   }
   if (typeof IntersectionObserver === 'undefined') {
     // No way to know where the footer is: work it out now, play it shortly.
+    made.near = true;
     ensure();
     fallback = window.setTimeout(playOnce, NO_OBSERVER_DELAY_MS);
   } else {
     near = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          near?.disconnect();
+        made.near = entries.at(-1)?.isIntersecting ?? false;
+        if (!made.near) {
+          return;
+        }
+        if (made.built && made.stale) {
+          rebuild();
+        } else {
           ensure();
         }
       },
@@ -692,15 +724,21 @@ export function mountTeaHills(
   };
   calm.addEventListener('change', onCalm);
 
+  let settle = 0;
   const resized =
     typeof ResizeObserver === 'undefined'
       ? null
       : new ResizeObserver(() => {
-          const same =
-            canvas.clientWidth === width && canvas.clientHeight === height;
-          if (made.wanted && !same) {
-            rebuild();
-          }
+          // While the window is being dragged the old picture is stretched;
+          // the new one is worked out once, when the dragging stops.
+          window.clearTimeout(settle);
+          settle = window.setTimeout(() => {
+            const same =
+              canvas.clientWidth === width && canvas.clientHeight === height;
+            if (!same) {
+              refresh();
+            }
+          }, RESIZE_SETTLE_MS);
         });
   resized?.observe(canvas);
 
@@ -721,9 +759,7 @@ export function mountTeaHills(
       }
       bg = next;
       sky = nextSky;
-      if (made.wanted) {
-        rebuild();
-      }
+      refresh();
     },
     replay,
     destroy() {
@@ -733,6 +769,7 @@ export function mountTeaHills(
       calm.removeEventListener('change', onCalm);
       resized?.disconnect();
       window.clearTimeout(fallback);
+      window.clearTimeout(settle);
       canvas.removeEventListener('click', replay);
     },
   };

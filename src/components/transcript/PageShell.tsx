@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import SiteHeader, { type NavKey } from '@/components/site/SiteHeader';
+import { TWO_COLUMNS } from './columns';
 import Frame from './Frame';
 import Ruler from './Ruler';
 
@@ -33,19 +34,19 @@ export default function PageShell({
       <main className="flex flex-col">
         <p className="lab mt-24 phone:mt-14">{label}</p>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1.5">
-          <h1 className="m-0 max-w-[760px] text-balance font-medium text-[clamp(30px,3.6vw,48px)] leading-[1.12] tracking-[-0.02em]">
+          <h1 className="m-0 max-w-[760px] text-balance font-medium text-[clamp(1.875rem,3.6vw,3rem)] leading-[1.12] tracking-[-0.02em]">
             {title}
           </h1>
           {badge ? <span className="lab">{badge}</span> : null}
         </div>
         {lede ? (
-          <p className="mt-5 mb-0 max-w-[620px] text-pretty text-[19px] text-muted leading-[1.55]">
+          <p className="mt-5 mb-0 max-w-[620px] text-pretty text-[1.1875rem] text-muted leading-[1.55]">
             {lede}
           </p>
         ) : null}
         <Ruler className="mt-10" />
         {layout === 'columns' ? (
-          <div className="mt-14 flex flex-wrap items-start justify-between gap-x-[88px] gap-y-14">
+          <div className={`mt-14 gap-y-14 ${TWO_COLUMNS}`} data-cols>
             {children}
           </div>
         ) : (
