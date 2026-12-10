@@ -16,7 +16,6 @@ import {
   type Snapshot,
   snapshot,
 } from '@/lib/conversation';
-import { SEEN_KEY } from '@/lib/theme';
 import { clock, useAudioClock } from './useAudioClock';
 
 /**
@@ -59,27 +58,6 @@ function watchCalm(onChange: () => void) {
 function calmed(c: Conversation, timed: Snapshot): Snapshot {
   const { questions, sentences, notes } = snapshot(c, { mode: 'done' });
   return { ...timed, questions, sentences, notes };
-}
-
-/** A first visit with motion allowed plays; everyone else gets the finished page. */
-function shouldPlay(): boolean {
-  if (prefersCalm()) {
-    return false;
-  }
-  try {
-    return !window.localStorage.getItem(SEEN_KEY);
-  } catch {
-    // Storage is blocked, so "seen" could never be remembered: skip the opening.
-    return false;
-  }
-}
-
-function markSeen() {
-  try {
-    window.localStorage.setItem(SEEN_KEY, '1');
-  } catch {
-    // Storage is blocked: the visitor gets the opening again next time.
-  }
 }
 
 /** Queue block `index` behind whatever is still playing. */
@@ -264,7 +242,8 @@ export function usePlayback(data: Conversation): Playback {
       return;
     }
     decided.current = true;
-    if (shouldPlay()) {
+    // Every load of the page plays the conversation, unless motion is reduced.
+    if (!prefersCalm()) {
       setNow(clock());
       setPlay({ mode: 'silent', starts: data.blocks.map(() => null) });
     }
@@ -288,7 +267,6 @@ export function usePlayback(data: Conversation): Playback {
 
   const finish = useCallback(() => {
     audio.stop();
-    markSeen();
     setPlay({ mode: 'done' });
   }, [audio.stop]);
 
@@ -365,9 +343,6 @@ export function usePlayback(data: Conversation): Playback {
     const over = Boolean(
       el && (el.ended || el.currentTime >= audio.length() - END_EPS)
     );
-    if (over) {
-      markSeen();
-    }
     const at = over ? audio.finish() : audio.pause();
     setPlay((prev) =>
       prev.mode === 'listen' && prev.playing
@@ -433,9 +408,6 @@ export function usePlayback(data: Conversation): Playback {
       const time = audio.time(true);
       const over = time >= audio.length() - END_EPS;
       const at = over ? audio.finish() : time;
-      if (over) {
-        markSeen();
-      }
       setPlay((prev) =>
         prev.mode === 'listen' && prev.playing
           ? { mode: 'listen', playing: !over, time: at }

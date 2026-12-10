@@ -100,6 +100,23 @@ function silentState(sentence: Sentence, elapsed: number | null): SegState {
   return elapsed < sentence.silent[1] ? 's' : 'f';
 }
 
+/**
+ * How far through the silent playback, 0 to 1, by time: the seconds played
+ * out of the seconds all the blocks take. Counting lines shown instead made
+ * the playhead stand still and then jump. A block that was skipped counts in
+ * full, one that has not started counts for nothing.
+ */
+function silentShare(c: Conversation, elapsed: (number | null)[]): number {
+  let played = 0;
+  let total = 0;
+  for (const [b, block] of c.blocks.entries()) {
+    const t = elapsed.at(b) ?? null;
+    total += block.silentDuration;
+    played += t === null ? 0 : Math.max(0, Math.min(block.silentDuration, t));
+  }
+  return total > 0 ? played / total : 1;
+}
+
 function silentSnapshot(c: Conversation, elapsed: (number | null)[]): Snapshot {
   const at = (block: number) => elapsed.at(block) ?? null;
   const questions = c.blocks.map(
@@ -121,7 +138,7 @@ function silentSnapshot(c: Conversation, elapsed: (number | null)[]): Snapshot {
     questions,
     sentences,
     notes,
-    percent: oneDecimal((finals / total) * FULL),
+    percent: oneDecimal(silentShare(c, elapsed) * FULL),
     done: finals === total,
     active,
   };
@@ -185,7 +202,7 @@ export function snapshot(c: Conversation, clock: Clock): Snapshot {
 /** A question's place in the recording: the second it is asked, and that as a share of the whole. */
 export type Mark = { question: string; at: number; share: number };
 
-/** Where the voice asks each question, for the markers on the ruler. */
+/** Where the voice asks each question: used to name the question a place on the ruler falls in. */
 export function questionMarks(c: Conversation): Mark[] {
   return c.blocks.map((block) => {
     const at = c.voiceOffset + block.voiceStart;
