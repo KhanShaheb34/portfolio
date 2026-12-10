@@ -1,33 +1,62 @@
 import { ImageResponse } from 'next/og';
+import sharp from 'sharp';
 import { allCards, CARD_SIZE, type Card, SITE_NAME } from '@/lib/share';
+import { AFTERNOON, type Sky } from '@/lib/sky';
+import { hillDots, PAGE_LIGHT } from '@/lib/tea-hills';
 
 const PAGE = '#FBFBFA';
 const INK = '#1B1B1F';
 const MUTED = '#62646B';
-const PEACH = '#EE8155';
-const TICK = 'rgba(27, 27, 31, 0.28)';
 
-const TICKS = 61;
-const TALL_EVERY = 5;
-const PLAYHEAD_AT = 22;
-const TALL = 22;
-const SHORT = 12;
+/** The tea hills from the footer, across the bottom of the picture. */
+/**
+ * Taller than the hills themselves: the sky above the far ridge is nearly
+ * empty, and the text sits over it, so the sun has room to clear the ridge.
+ */
+const HILLS_HEIGHT = 310;
+/** An afternoon sun, low over the far ridge, right of where the text ends. */
+const SUN: Sky = {
+  body: 'sun',
+  x: 0.8,
+  lift: 0.2,
+  palette: AFTERNOON,
+  stars: false,
+};
 const NOT_FOUND = 404;
 
 /** Title sizes: a long title is set smaller so it stays on two lines. */
 const TITLE_SIZES = [
-  { upTo: 22, size: 84 },
-  { upTo: 38, size: 68 },
-  { upTo: Number.POSITIVE_INFINITY, size: 56 },
+  { upTo: 22, size: 80 },
+  { upTo: 38, size: 64 },
+  { upTo: Number.POSITIVE_INFINITY, size: 54 },
 ];
-const LINE_LIMIT = 120;
+/** Two rows of the smaller text. */
+const LINE_LIMIT = 92;
+/** The smaller text stops short of the sun. */
+const LINE_WIDTH = 860;
+/** Colours kept when the picture is saved: enough for the dots, a third of the bytes. */
+const COLOURS = 128;
 
-const ticks = Array.from({ length: TICKS }, (_, position) => ({
-  position,
-  tall: position % TALL_EVERY === 0,
-}));
+/**
+ * The hills as an SVG the picture can place as an image: the same dots the
+ * footer paints, all of them, worked out once for every card.
+ */
+let hills = '';
+function hillsImage(): string {
+  if (!hills) {
+    const dots = hillDots(CARD_SIZE.width, HILLS_HEIGHT, PAGE_LIGHT, SUN)
+      .map(
+        (dot) =>
+          `<circle cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${dot.r.toFixed(2)}" fill="${dot.color}"/>`
+      )
+      .join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_SIZE.width}" height="${HILLS_HEIGHT}" viewBox="0 0 ${CARD_SIZE.width} ${HILLS_HEIGHT}">${dots}</svg>`;
+    hills = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+  }
+  return hills;
+}
 
-/** Cut at a word, with an ellipsis, when the line would run past three rows. */
+/** Cut at a word, with an ellipsis, when the line would run past two rows. */
 function shorten(text: string): string {
   if (text.length <= LINE_LIMIT) {
     return text;
@@ -47,13 +76,18 @@ function picture(card: Card) {
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
-        padding: '84px 96px 88px',
+        position: 'relative',
         background: PAGE,
         color: INK,
       }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '44px 96px 0',
+        }}
+      >
         <div
           style={{
             display: 'flex',
@@ -73,7 +107,7 @@ function picture(card: Card) {
         <div
           style={{
             display: 'flex',
-            marginTop: 56,
+            marginTop: 30,
             fontSize: size,
             fontWeight: 600,
             letterSpacing: '-0.02em',
@@ -85,8 +119,9 @@ function picture(card: Card) {
         <div
           style={{
             display: 'flex',
-            marginTop: 28,
-            fontSize: 38,
+            marginTop: 22,
+            maxWidth: LINE_WIDTH,
+            fontSize: 34,
             lineHeight: 1.35,
             color: MUTED,
           }}
@@ -95,38 +130,14 @@ function picture(card: Card) {
         </div>
       </div>
 
-      {/* Tick ruler with the peach playhead, as on the home page. */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          height: 44,
-        }}
-      >
-        {ticks.map((tick) =>
-          tick.position === PLAYHEAD_AT ? (
-            <div
-              key={tick.position}
-              style={{
-                width: 4,
-                height: 44,
-                borderRadius: 2,
-                background: PEACH,
-              }}
-            />
-          ) : (
-            <div
-              key={tick.position}
-              style={{
-                width: 2,
-                height: tick.tall ? TALL : SHORT,
-                background: TICK,
-              }}
-            />
-          )
-        )}
-      </div>
+      {/* biome-ignore lint/performance/noImgElement: next/og draws plain img elements */}
+      <img
+        alt=""
+        height={HILLS_HEIGHT}
+        src={hillsImage()}
+        style={{ position: 'absolute', left: 0, bottom: 0 }}
+        width={CARD_SIZE.width}
+      />
     </div>
   );
 }
@@ -146,5 +157,12 @@ export async function GET(
   if (!card) {
     return new Response('Not found', { status: NOT_FOUND });
   }
-  return new ImageResponse(picture(card), CARD_SIZE);
+  const drawn = await new ImageResponse(picture(card), CARD_SIZE).arrayBuffer();
+  // Thousands of dots make a heavy file; chat apps skip pictures that are.
+  const png = await sharp(Buffer.from(drawn))
+    .png({ palette: true, colours: COLOURS, dither: 0 })
+    .toBuffer();
+  return new Response(new Uint8Array(png), {
+    headers: { 'Content-Type': 'image/png' },
+  });
 }
