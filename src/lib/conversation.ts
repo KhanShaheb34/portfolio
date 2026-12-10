@@ -181,3 +181,29 @@ export function snapshot(c: Conversation, clock: Clock): Snapshot {
       return doneSnapshot(c);
   }
 }
+
+/** A question's place in the recording: the second it is asked, and that as a share of the whole. */
+export type Mark = { question: string; at: number; share: number };
+
+/** Where the voice asks each question, for the markers on the ruler. */
+export function questionMarks(c: Conversation): Mark[] {
+  return c.blocks.map((block) => {
+    const at = c.voiceOffset + block.voiceStart;
+    return { question: block.question, at, share: at / c.duration };
+  });
+}
+
+/** The question being answered at this second of the recording. */
+export function questionAt(c: Conversation, time: number): string {
+  const asked = questionMarks(c).filter((mark) => mark.at <= time);
+  return (asked.at(-1) ?? questionMarks(c).at(0))?.question ?? '';
+}
+
+const MINUTE = 60;
+
+/** Seconds as minutes and seconds: 86.2 reads "1:26". */
+export function clockText(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const rest = String(whole % MINUTE).padStart(2, '0');
+  return `${Math.floor(whole / MINUTE)}:${rest}`;
+}

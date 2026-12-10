@@ -169,6 +169,10 @@ export type Playback = {
   onListen: () => void;
   /** True from the first press of Listen until Skip or Replay. */
   listening: boolean;
+  /** While listening: where the voice is, in seconds. Otherwise null. */
+  position: number | null;
+  /** While listening: move the voice. It never starts a paused voice. */
+  onSeek: (seconds: number) => void;
   /** Stop the playback and show everything. */
   finish: () => void;
   /** Ref callbacks for the six blocks, for the scroll observer. */
@@ -336,6 +340,20 @@ export function usePlayback(data: Conversation): Playback {
     }
   }, [audio.begin, endedAt, audio.pause, audio.resume]);
 
+  // Moving along the ruler. Only in Listen mode, so only after Listen was
+  // pressed; a paused voice stays paused at the new place.
+  const onSeek = useCallback(
+    (seconds: number) => {
+      const was = current.current;
+      if (was.mode !== 'listen') {
+        return;
+      }
+      const at = audio.seek(seconds);
+      setPlay({ mode: 'listen', playing: was.playing, time: at });
+    },
+    [audio.seek]
+  );
+
   // The voice stopped without the Pause button: it reached its end, or a media
   // key, a phone call or another tab paused it. Show what is true.
   const onAudioPause = useCallback(() => {
@@ -449,6 +467,8 @@ export function usePlayback(data: Conversation): Playback {
     listenLabel: listenLabelOf(play, endedAt(play)),
     onListen: toggleListen,
     listening: play.mode === 'listen',
+    position: play.mode === 'listen' ? play.time : null,
+    onSeek,
     finish,
     blockRefs,
     audioRef: audio.audioRef,

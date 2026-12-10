@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { minutesOf } from '@/lib/sky';
 import {
   DARK_SYSTEM,
@@ -9,13 +9,7 @@ import {
   THEME_EVENT,
   THEME_KEY,
 } from '@/lib/theme';
-import {
-  fromStored,
-  lookFor,
-  nextTime,
-  TIMES,
-  type TimeOfDay,
-} from '@/lib/time-of-day';
+import { fromStored, lookFor, TIMES, type TimeOfDay } from '@/lib/time-of-day';
 
 const NAME: Record<TimeOfDay, string> = {
   morning: 'Morning',
@@ -24,6 +18,10 @@ const NAME: Record<TimeOfDay, string> = {
   night: 'Night',
 };
 const MINUTE_MS = 60_000;
+/** The fifth option: no choice of one's own. */
+const FOLLOW = 'follow';
+type Option = TimeOfDay | typeof FOLLOW;
+const OPTIONS: Option[] = [FOLLOW, ...TIMES];
 
 /** The visitor's stored choice, or null when there is none or storage is blocked. */
 function chosen(): TimeOfDay | null {
@@ -43,21 +41,72 @@ function unchosen(): TimeOfDay {
   );
 }
 
+/** Keep a choice, or with null forget it. Blocked storage is not an error. */
+function store(time: TimeOfDay | null) {
+  try {
+    if (time) {
+      window.localStorage.setItem(THEME_KEY, time);
+    } else {
+      window.localStorage.removeItem(THEME_KEY);
+    }
+  } catch {
+    // Storage is blocked: the choice lasts for this page only.
+  }
+}
+
+/** While the picker is open: Escape and a click or focus elsewhere close it. */
+function useDismiss(
+  open: boolean,
+  wrap: { current: HTMLElement | null },
+  close: (refocus: boolean) => void
+) {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const outside = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !wrap.current?.contains(event.target)
+      ) {
+        close(false);
+      }
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close(true);
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open, wrap, close]);
+}
+
 /**
- * Switches the site between four times of day: morning, day, evening, night.
- * Until the visitor presses it the page follows their system and clock; after
- * that the choice is stored and applied before the first paint (see theme.ts).
- * Cycling round to the look they would get anyway forgets the choice, so the
- * page follows again.
+ * The look of the site: four times of day, or following the clock. The
+ * button shows the look in force and opens a small list of the five options.
+ * Until one of the four is chosen the page follows the visitor's system and
+ * clock; a choice is stored and applied before the first paint (see
+ * theme.ts), and "Follow the clock" forgets it.
  */
 export default function ThemeToggle() {
   // The server cannot know the time; the real one arrives after mount. Until
   // then the styles pick the icon from <html data-time>, so nothing flashes.
   const [time, setTime] = useState<TimeOfDay | null>(null);
   const [following, setFollowing] = useState(true);
-  // Set by a press of the button. It keeps the choice for as long as the page
-  // is open even when storage is blocked and nothing can be read back.
+  const [open, setOpen] = useState(false);
+  // Set by a choice. It keeps the choice for as long as the page is open even
+  // when storage is blocked and nothing can be read back.
   const picked = useRef(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useId();
 
   useEffect(() => {
     const sync = () => setTime(shownTime());
@@ -83,57 +132,119 @@ export default function ThemeToggle() {
     };
   }, []);
 
-  const toggle = () => {
-    const to = nextTime(shownTime());
-    // Back on the look they would get anyway: follow again, keep nothing.
-    const back = to === unchosen();
-    picked.current = !back;
-    setFollowing(back);
-    try {
-      if (back) {
-        window.localStorage.removeItem(THEME_KEY);
-      } else {
-        window.localStorage.setItem(THEME_KEY, to);
-      }
-    } catch {
-      // Storage is blocked: the choice lasts for this page only.
+  const close = useRef((refocus: boolean) => {
+    setOpen(false);
+    if (refocus) {
+      button.current?.focus();
     }
-    showTime(to);
+  }).current;
+  useDismiss(open, wrap, close);
+
+  // Opened: the focus goes to the option in force, so arrows start from it.
+  useEffect(() => {
+    if (open) {
+      wrap.current?.querySelector<HTMLInputElement>('input:checked')?.focus();
+    }
+  }, [open]);
+
+  const choose = (option: Option) => {
+    const follows = option === FOLLOW;
+    picked.current = !follows;
+    setFollowing(follows);
+    store(follows ? null : option);
+    showTime(follows ? unchosen() : option);
   };
 
+  const current: Option = following ? FOLLOW : (time ?? FOLLOW);
+  const shown = time ? NAME[time].toLowerCase() : '';
   const label = time
-    ? `${NAME[time]} look. Switch to ${NAME[nextTime(time)].toLowerCase()}`
-    : 'Change the look of the site';
+    ? `Look of the site: ${shown}${following ? ', following the clock' : ''}`
+    : 'Look of the site';
 
   return (
-    <button
-      aria-label={label}
-      className="-mr-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink"
-      data-following={following}
-      data-time-toggle={time ?? undefined}
-      onClick={toggle}
-      title={following ? 'Following your clock' : 'Your choice'}
-      type="button"
-    >
-      <svg
-        aria-hidden="true"
-        fill="none"
-        height="20"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-        viewBox="0 0 20 20"
-        width="20"
+    <div className="-mr-3 relative" ref={wrap}>
+      <button
+        aria-controls={panel}
+        aria-expanded={open}
+        aria-label={label}
+        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink"
+        data-following={following}
+        data-time-toggle={time ?? undefined}
+        onClick={() => setOpen((was) => !was)}
+        ref={button}
+        type="button"
       >
-        {/* All four are served; globals.css shows the one for <html data-time>. */}
-        {TIMES.map((icon) => (
-          <g data-time-icon={icon} key={icon}>
-            <TimeIcon time={icon} />
-          </g>
+        <LookIcon>
+          {/* All four are served; globals.css shows the one for <html data-time>. */}
+          {TIMES.map((icon) => (
+            <g data-time-icon={icon} key={icon}>
+              <TimeIcon time={icon} />
+            </g>
+          ))}
+        </LookIcon>
+      </button>
+      <fieldset
+        className="look-picker absolute top-full right-0 z-10 m-0 mt-1 min-w-[13.5rem] flex-col gap-0.5 rounded-[14px] border border-hair bg-field p-1.5 text-[0.9375rem]"
+        hidden={!open}
+        id={panel}
+      >
+        <legend className="sr-only">Look of the site</legend>
+        {OPTIONS.map((option) => (
+          <label
+            className="relative flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 hover:bg-panel has-[:checked]:bg-panel has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)]"
+            key={option}
+          >
+            <input
+              checked={current === option}
+              className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0"
+              name="look"
+              onChange={() => choose(option)}
+              type="radio"
+              value={option}
+            />
+            <LookIcon>
+              {option === FOLLOW ? <ClockIcon /> : <TimeIcon time={option} />}
+            </LookIcon>
+            <span className="flex-1">
+              {option === FOLLOW ? 'Follow the clock' : NAME[option]}
+            </span>
+            <span
+              aria-hidden="true"
+              className="look-dot size-1.5 rounded-full bg-acc"
+            />
+          </label>
         ))}
-      </svg>
-    </button>
+      </fieldset>
+    </div>
+  );
+}
+
+function LookIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="flex-none"
+      fill="none"
+      height="20"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.5"
+      viewBox="0 0 20 20"
+      width="20"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** Follow the clock: a clock face. */
+function ClockIcon() {
+  return (
+    <>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M10 6v4.2l2.8 1.8" />
+    </>
   );
 }
 

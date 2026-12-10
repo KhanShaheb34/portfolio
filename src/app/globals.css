@@ -366,6 +366,45 @@
     display: inline;
   }
 
+  /* The slider over the ruler is see-through, so its focus ring goes on the
+     ruler it controls. */
+  .seek:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 6px;
+  }
+
+  /* The look picker. The hidden attribute has to win over display: flex. */
+  .look-picker {
+    display: flex;
+    box-shadow: 0 10px 30px -12px rgba(27, 27, 31, 0.28);
+  }
+
+  .look-picker[hidden] {
+    display: none;
+  }
+
+  /* The dot marks the option in force. */
+  .look-picker .look-dot {
+    opacity: 0;
+  }
+
+  .look-picker label:has(:checked) .look-dot {
+    opacity: 1;
+  }
+
+  /* The sentence a note was taken from, while that note is pointed at or
+     focused: a quiet peach underline. Always there but see-through, so it
+     fades in without the line moving. */
+  [data-sent] {
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 0.28em;
+    transition: text-decoration-color 0.2s ease;
+  }
+
+  [data-sent][data-linked] {
+    text-decoration-color: var(--acc);
+  }
+
   /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
   /* Only the opacity is animated. Animating the blur as well made the browser
      re-blur every line on every frame, which is slow on a phone. */
@@ -671,6 +710,49 @@
     .dotted-sky[data-clouds="waiting"] > .sky-cloud,
     .dotted-sky[data-clouds="growing"] > .sky-cloud {
       animation-play-state: paused;
+    }
+  }
+
+  /* One shooting star over the night hills (ShootingStar.tsx): a short trail
+     of dots, bright at the head, that crosses once and is gone. */
+  .shooting-star {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .shooting-star {
+      display: block;
+      position: absolute;
+      width: 84px;
+      height: 3px;
+      pointer-events: none;
+      opacity: 0;
+      background-image: radial-gradient(
+        circle,
+        rgb(236, 234, 230) 0.9px,
+        transparent 1.3px
+      );
+      background-size: 5px 3px;
+      mask-image: linear-gradient(90deg, transparent, #000);
+      transform: rotate(16deg) translateX(-120px);
+    }
+
+    .shooting-star[data-fly] {
+      animation: star-cross 0.9s ease-out 1;
+    }
+  }
+
+  @keyframes star-cross {
+    0% {
+      opacity: 0;
+      transform: rotate(16deg) translateX(-120px);
+    }
+    18% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(16deg) translateX(190px);
     }
   }
 

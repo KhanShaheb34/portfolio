@@ -3,7 +3,6 @@ import { arcAt } from './sky';
 import {
   fromStored,
   lookFor,
-  nextTime,
   skyMinuteFor,
   TIMES,
   timeAt,
@@ -23,12 +22,8 @@ test('the clock picks the time of day', () => {
   expect(timeAt(at(4, 59))).toBe('night');
 });
 
-test('the button goes morning, day, evening, night and round again', () => {
+test('the four looks, in the order the picker lists them', () => {
   expect(TIMES).toEqual(['morning', 'day', 'evening', 'night']);
-  expect(nextTime('morning')).toBe('day');
-  expect(nextTime('day')).toBe('evening');
-  expect(nextTime('evening')).toBe('night');
-  expect(nextTime('night')).toBe('morning');
 });
 
 test('a stored choice is read back; the old light and dark values still count', () => {

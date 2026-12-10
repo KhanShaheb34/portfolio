@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { conversation, snapshot } from './conversation';
+import {
+  clockText,
+  conversation,
+  questionAt,
+  questionMarks,
+  snapshot,
+} from './conversation';
 
 const BENGALI = /[ঀ-৿]/;
 const idle = [null, null, null, null, null];
@@ -109,4 +115,32 @@ test('every note points at a sentence that exists', () => {
       !conversation.blocks.at(n.after.block)?.sentences.at(n.after.sentence)
   );
   expect(bad).toEqual([]);
+});
+
+test('one marker for each question, where the voice asks it', () => {
+  const marks = questionMarks(conversation);
+  expect(marks.map((m) => m.question)).toEqual(
+    conversation.blocks.map((b) => b.question)
+  );
+  // The recording opens with 1.2 s of music before the first question.
+  expect(marks.at(0)?.at).toBeCloseTo(1.2, 5);
+  expect(marks.at(2)?.at).toBeCloseTo(38.2, 5);
+  for (const mark of marks) {
+    expect(mark.share).toBeCloseTo(mark.at / conversation.duration, 5);
+    expect(mark.share).toBeGreaterThanOrEqual(0);
+    expect(mark.share).toBeLessThan(1);
+  }
+});
+
+test('the question being answered at a moment in the recording', () => {
+  expect(questionAt(conversation, 0)).toBe('Who are you?');
+  expect(questionAt(conversation, 45)).toBe('And outside of work?');
+  expect(questionAt(conversation, 86)).toBe('How do I reach you?');
+});
+
+test('seconds read as minutes and seconds', () => {
+  expect(clockText(0)).toBe('0:00');
+  expect(clockText(45.9)).toBe('0:45');
+  expect(clockText(86.2)).toBe('1:26');
+  expect(clockText(-3)).toBe('0:00');
 });

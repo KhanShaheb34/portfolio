@@ -53,7 +53,11 @@ export default function ConvoTranscript({
                 {block.sentences.map((sentence, s) => (
                   <span key={sentence.text}>
                     {s > 0 ? ' ' : null}
-                    <span data-seg data-state={sentences.at(b)?.at(s) ?? 'f'}>
+                    <span
+                      data-seg
+                      data-sent={`${b}-${s}`}
+                      data-state={sentences.at(b)?.at(s) ?? 'f'}
+                    >
                       <RichText
                         highlight={sentence.highlight}
                         links={sentence.links}
