@@ -115,7 +115,8 @@ export default function ThemeToggle() {
   useEffect(() => {
     const sync = () => setTime(shownTime());
     sync();
-    setFollowing(!chosen());
+    // A choice made on an earlier page counts even where it could not be stored.
+    setFollowing(!(session.picked || chosen()));
     window.addEventListener(THEME_EVENT, sync);
     // With no choice made, keep up with the clock and the system setting.
     const follow = () => {

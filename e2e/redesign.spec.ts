@@ -251,6 +251,35 @@ test.describe('theme', () => {
     await expect.poll(() => shownTime(page)).toBe('evening');
   });
 
+  test('with storage blocked, the next page still says a look was chosen', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const blocked = () => {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      };
+      Storage.prototype.getItem = blocked;
+      Storage.prototype.setItem = blocked;
+      Storage.prototype.removeItem = blocked;
+    });
+    await page.clock.install({ time: clockAt('12:00') });
+    await page.goto('/about');
+    await switchTo(page, 'evening');
+    await page
+      .getByRole('navigation')
+      .first()
+      .getByRole('link', { name: 'Work', exact: true })
+      .click();
+    await expect(page).toHaveURL(WORK_URL);
+    const button = page.getByRole('button', { name: TOGGLE });
+    await expect(button).toHaveAttribute('data-time-toggle', 'evening');
+    await expect(button).toHaveAttribute('data-following', 'false');
+    // And following can be turned back on from here.
+    await pickLook(page, FOLLOW);
+    await expect.poll(() => shownTime(page)).toBe('day');
+    await expect(button).toHaveAttribute('data-following', 'true');
+  });
+
   test('the look the clock gives can be chosen and kept', async ({ page }) => {
     await page.clock.install({ time: clockAt('15:58') });
     await page.goto('/about');
