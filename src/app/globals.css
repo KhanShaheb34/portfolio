@@ -347,6 +347,23 @@
 }
 
 @layer components {
+  /* The look button carries all four icons; the page's time of day picks one,
+     before any script runs. With no time set yet, the day sun. */
+  [data-time-icon] {
+    display: none;
+  }
+
+  [data-time="morning"] [data-time-icon="morning"],
+  [data-time="day"] [data-time-icon="day"],
+  [data-time="evening"] [data-time-icon="evening"],
+  [data-time="night"] [data-time-icon="night"] {
+    display: inline;
+  }
+
+  :root:not([data-time]) [data-time-icon="day"] {
+    display: inline;
+  }
+
   /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
   /* Only the opacity is animated. Animating the blur as well made the browser
      re-blur every line on every frame, which is slow on a phone. */

@@ -130,9 +130,9 @@ test.describe('theme', () => {
     browser,
   }) => {
     const firstVisitAt = async (hhmm: string) => {
-      // The system setting no longer decides: the clock does.
+      // With the system in light mode, the clock decides.
       const context = await browser.newContext({
-        colorScheme: 'dark',
+        colorScheme: 'light',
         timezoneId: ZONE,
       });
       const page = await context.newPage();
@@ -158,6 +158,94 @@ test.describe('theme', () => {
     });
     expect(await firstVisitAt('23:00')).toEqual({ time: 'night', dark: true });
     expect(await firstVisitAt('03:00')).toEqual({ time: 'night', dark: true });
+  });
+
+  test('a first visit with the system in dark mode gets night, whatever the hour', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      colorScheme: 'dark',
+      timezoneId: ZONE,
+    });
+    const page = await context.newPage();
+    await page.clock.install({ time: clockAt('12:00') });
+    await page.goto('/about');
+    await expect(page.locator('html')).toHaveAttribute('data-time', 'night');
+    await expect(page.locator('html')).toHaveClass(DARK);
+    // The once-a-minute check must not hand the page back to the clock.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    expect(await shownTime(page)).toBe('night');
+    // The system goes light while the page is open: now the clock decides.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(() => shownTime(page)).toBe('day');
+    await context.close();
+  });
+
+  test('pressing round to the look the clock gives goes back to following the clock', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: clockAt('15:58') });
+    await page.goto('/about');
+    const button = page.getByRole('button', { name: TOGGLE });
+    await expect(button).toHaveAttribute('data-following', 'true');
+    await button.click();
+    await expect.poll(() => shownTime(page)).toBe('evening');
+    await expect(button).toHaveAttribute('data-following', 'false');
+    expect(
+      await page.evaluate(() => window.localStorage.getItem('theme'))
+    ).toBe('evening');
+    // Round the cycle, back to day: what the clock says at 15:58.
+    await switchTo(page, 'day');
+    await expect(button).toHaveAttribute('data-following', 'true');
+    expect(
+      await page.evaluate(() => window.localStorage.getItem('theme'))
+    ).toBeNull();
+    // Four o'clock comes, and the page moves on to evening by itself.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    await expect.poll(() => shownTime(page)).toBe('evening');
+  });
+
+  test('coming back to the tab catches up with the clock at once', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: clockAt('18:58') });
+    await page.goto('/about');
+    await expect.poll(() => shownTime(page)).toBe('evening');
+    const setHidden = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'hidden', {
+          configurable: true,
+          get: () => value,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, hidden);
+    await setHidden(true);
+    await page.clock.fastForward('03:00');
+    expect(await shownTime(page)).toBe('evening');
+    // No minute passes between coming back and the check.
+    await page.clock.pauseAt(clockAt('19:02'));
+    await setHidden(false);
+    expect(await shownTime(page)).toBe('night');
+  });
+
+  test('the button shows the right icon before scripts run', async ({
+    page,
+    request,
+  }) => {
+    // All four icons are in the page as served; styles pick one.
+    const served = await (await request.get('/about')).text();
+    for (const time of TIMES) {
+      expect(served).toContain(`data-time-icon="${time}"`);
+    }
+    await openWithChoice(page, 'night', '/about');
+    const shown = await page.evaluate(() =>
+      [...document.querySelectorAll<SVGElement>('[data-time-icon]')]
+        .filter((icon) => getComputedStyle(icon).display !== 'none')
+        .map((icon) => icon.dataset.timeIcon)
+    );
+    expect(shown).toEqual(['night']);
   });
 
   test('the button cycles morning, day, evening, night and says what comes next', async ({
