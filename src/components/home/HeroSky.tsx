@@ -2,10 +2,10 @@ import DottedSky, { type SkyLook } from '@/components/site/DottedSky';
 
 const LOOK: SkyLook = {
   clouds: [
-    { seed: 11, width: 210, height: 64, top: '5%', start: 0.04, seconds: 420 },
-    { seed: 27, width: 150, height: 46, top: '33%', start: 0.6, seconds: 560 },
-    { seed: 58, width: 176, height: 54, top: '52%', start: 0.22, seconds: 500 },
-    { seed: 43, width: 118, height: 38, top: '76%', start: 0.7, seconds: 480 },
+    { seed: 11, width: 210, height: 64, top: '5%', start: 0.04, speed: 6 },
+    { seed: 27, width: 150, height: 46, top: '33%', start: 0.6, speed: 4.5 },
+    { seed: 58, width: 176, height: 54, top: '52%', start: 0.22, speed: 5.2 },
+    { seed: 43, width: 118, height: 38, top: '76%', start: 0.7, speed: 4.8 },
   ],
   stars: true,
   nightBirds: true,

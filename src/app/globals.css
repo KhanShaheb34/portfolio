@@ -43,19 +43,19 @@
   --hair: rgba(236, 234, 230, 0.14);
 }
 
-/* Morning and evening are the light theme with a slightly warmer page: a
-   touch of rose early, a touch of amber late. Day is the plain light theme
+/* Morning and evening are the light theme with a warmer page: rose early,
+   amber late, far enough apart to be told from each other at a glance. Day is the plain light theme
    above and night is .dark. The time is set on <html> before the first paint. */
 [data-time="morning"] {
-  --bg: #fcf9f6;
-  --panel: #f4eeea;
-  --field: #fffdfb;
+  --bg: #fbf4f2;
+  --panel: #f4e9e6;
+  --field: #fffcfb;
 }
 
 [data-time="evening"] {
-  --bg: #fbf6ee;
-  --panel: #f3ebdf;
-  --field: #fffcf6;
+  --bg: #faf2e2;
+  --panel: #f3e8d3;
+  --field: #fffbf1;
 }
 
 /* biome-ignore lint/suspicious/noUnknownAtRules: Required to map Tailwind theme tokens */

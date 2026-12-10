@@ -73,7 +73,7 @@ export default function ConvoControls({
         </div>
       </div>
       <Ruler className="mt-3" percent={percent} />
-      <p className="mt-2 mb-0 text-right text-[0.8125rem] text-muted leading-5">
+      <p className="mt-2 mb-0 phone:text-left text-right text-[0.8125rem] text-muted leading-5">
         Listen plays an AI voice over soft music. It never starts on its own.
       </p>
     </>
