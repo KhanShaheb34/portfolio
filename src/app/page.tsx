@@ -67,10 +67,10 @@ export default function Home() {
         <main className="flex flex-col" data-testid="home-shell">
           {/* The title and intro keep to the left; the little sky sits in the space beside them. */}
           <div className="relative mt-24 phone:mt-14">
-            <h1 className="m-0 max-w-[760px] text-balance font-medium text-[clamp(30px,3.6vw,48px)] leading-[1.12] tracking-[-0.02em]">
+            <h1 className="m-0 max-w-[760px] text-balance font-medium text-[clamp(1.875rem,3.6vw,3rem)] leading-[1.12] tracking-[-0.02em]">
               A short conversation with Shakirul Hasan Khan.
             </h1>
-            <p className="mt-5 mb-0 max-w-[620px] text-pretty text-[19px] text-muted leading-[1.55]">
+            <p className="mt-5 mb-0 max-w-[620px] text-pretty text-[1.1875rem] text-muted leading-[1.55]">
               I build a meeting agent that turns a conversation into notes and
               checklists. So here is mine: the conversation on the left, the
               notes on the right.

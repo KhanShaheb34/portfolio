@@ -12,7 +12,7 @@ import AskedPair from './AskedPair';
 const TIMEOUT_MS = 20_000;
 
 const CHIP =
-  'h-11 cursor-pointer rounded-[22px] border border-line bg-transparent px-4 text-[15px] text-ink hover:border-ink disabled:cursor-default disabled:opacity-50';
+  'h-11 cursor-pointer rounded-[22px] border border-line bg-transparent px-4 text-[0.9375rem] text-ink hover:border-ink disabled:cursor-default disabled:opacity-50';
 
 /** The reply, or null for anything that is not one: no network, an error status, a timeout. */
 async function send(
@@ -102,7 +102,7 @@ export default function AskBox({ onAsked }: AskBoxProps) {
         <div className="flex flex-wrap gap-2.5">
           <input
             autoComplete="off"
-            className="h-12 min-w-0 flex-[1_1_240px] rounded-xl border border-line bg-field px-4 text-[17px] text-ink placeholder:text-muted"
+            className="h-12 min-w-0 flex-[1_1_240px] rounded-xl border border-line bg-field px-4 text-[1.0625rem] text-ink placeholder:text-muted"
             id="ask-q"
             maxLength={MAX_QUESTION}
             onChange={(event) => setText(event.target.value)}
@@ -111,7 +111,7 @@ export default function AskBox({ onAsked }: AskBoxProps) {
             value={text}
           />
           <button
-            className="h-12 cursor-pointer rounded-xl border border-ink bg-ink px-[22px] font-medium text-[15px] text-bg disabled:cursor-default disabled:opacity-50"
+            className="h-12 cursor-pointer rounded-xl border border-ink bg-ink px-[22px] font-medium text-[0.9375rem] text-bg disabled:cursor-default disabled:opacity-50"
             disabled={waiting}
             type="submit"
           >
@@ -119,7 +119,7 @@ export default function AskBox({ onAsked }: AskBoxProps) {
           </button>
         </div>
         {failed ? (
-          <p className="m-0 text-[15px] leading-normal" role="alert">
+          <p className="m-0 text-[0.9375rem] leading-normal" role="alert">
             <strong className="font-semibold">Not sent.</strong> I couldn't
             reach the agent just now. Your question is still in the box. Try
             again, or write to{' '}

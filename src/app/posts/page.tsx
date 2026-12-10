@@ -49,7 +49,7 @@ export default function PostsPage() {
             </span>
             <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-1.5">
               <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-                <h2 className="m-0 font-semibold text-[22px] leading-[1.3]">
+                <h2 className="m-0 font-semibold text-[1.375rem] leading-[1.3]">
                   {post.externalUrl ? (
                     <a
                       className="no-underline"

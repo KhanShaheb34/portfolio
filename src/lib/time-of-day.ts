@@ -1,8 +1,9 @@
 /**
  * The four looks of the site. Night is the dark theme; morning, day and
  * evening are light themes with slightly different page colours (globals.css).
- * On a first visit the visitor's clock picks one; the header button then
- * cycles through them and the choice is stored.
+ * On a first visit a dark system gets night and anyone else gets what their
+ * clock says; the header button then cycles through them and the choice is
+ * stored. Cycling back to the look they would get anyway forgets the choice.
  */
 
 export const TIMES = ['morning', 'day', 'evening', 'night'] as const;
@@ -44,6 +45,22 @@ export function timeAt(minutes: number): TimeOfDay {
     return 'evening';
   }
   return minutes >= STARTS.day ? 'day' : 'morning';
+}
+
+/**
+ * The look to show: what the visitor chose; failing that night when their
+ * system is in dark mode; failing that whatever the clock says.
+ * The pre-paint script in theme.ts applies the same order.
+ */
+export function lookFor(
+  stored: TimeOfDay | null,
+  prefersDark: boolean,
+  minutes: number
+): TimeOfDay {
+  if (stored) {
+    return stored;
+  }
+  return prefersDark ? 'night' : timeAt(minutes);
 }
 
 /** The time the header button switches to. */

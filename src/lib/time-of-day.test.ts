@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { arcAt } from './sky';
 import {
   fromStored,
+  lookFor,
   nextTime,
   skyMinuteFor,
   TIMES,
@@ -76,4 +77,11 @@ test('the stand-in minutes look like their time: sun low early and late, high by
   expect(day.lift).toBeGreaterThan(0.9);
   expect(morning.lift).toBeLessThan(0.6);
   expect(evening.lift).toBeLessThan(0.6);
+});
+
+test('a stored choice wins, then a dark system, then the clock', () => {
+  expect(lookFor('morning', true, at(22))).toBe('morning');
+  expect(lookFor(null, true, at(12))).toBe('night');
+  expect(lookFor(null, false, at(12))).toBe('day');
+  expect(lookFor(null, false, at(22))).toBe('night');
 });

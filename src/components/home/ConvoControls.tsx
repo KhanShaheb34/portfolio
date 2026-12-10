@@ -42,7 +42,7 @@ export default function ConvoControls({
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[22px] border border-ink bg-ink px-[18px] font-medium text-[15px] text-bg"
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[22px] border border-ink bg-ink px-[18px] font-medium text-[0.9375rem] text-bg"
             onClick={onListen}
             type="button"
           >
@@ -64,7 +64,7 @@ export default function ConvoControls({
             {listenLabel}
           </button>
           <button
-            className="h-11 cursor-pointer rounded-[22px] border border-line bg-transparent px-[18px] font-medium text-[15px] text-ink"
+            className="h-11 cursor-pointer rounded-[22px] border border-line bg-transparent px-[18px] font-medium text-[0.9375rem] text-ink"
             onClick={onAct}
             type="button"
           >
@@ -73,7 +73,7 @@ export default function ConvoControls({
         </div>
       </div>
       <Ruler className="mt-3" percent={percent} />
-      <p className="mt-2 mb-0 text-right text-[13px] text-muted leading-5">
+      <p className="mt-2 mb-0 text-right text-[0.8125rem] text-muted leading-5">
         Listen plays an AI voice over soft music. It never starts on its own.
       </p>
     </>

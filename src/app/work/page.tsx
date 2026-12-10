@@ -60,7 +60,7 @@ export default function WorkPage() {
           }
         >
           <p className="lab">{role.duration}</p>
-          <h2 className="m-0 font-semibold text-[22px] leading-[1.3]">
+          <h2 className="m-0 font-semibold text-[1.375rem] leading-[1.3]">
             <Link className="no-underline" href={`/work/${role.slug}`} prefetch>
               {role.position}, {role.company}
             </Link>

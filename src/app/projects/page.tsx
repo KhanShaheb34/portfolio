@@ -60,7 +60,7 @@ export default function ProjectsPage() {
           }
         >
           <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-            <h2 className="m-0 font-semibold text-[26px] leading-[1.25] tracking-[-0.01em]">
+            <h2 className="m-0 font-semibold text-[1.625rem] leading-[1.25] tracking-[-0.01em]">
               <Link
                 className="no-underline"
                 href={`/projects/${project.slug}`}

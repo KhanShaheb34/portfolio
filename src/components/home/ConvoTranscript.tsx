@@ -43,13 +43,13 @@ export default function ConvoTranscript({
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <p
-                className="m-0 text-[15px] text-muted leading-[22px]"
+                className="m-0 text-[0.9375rem] text-muted leading-[1.375rem]"
                 data-seg
                 data-state={asked}
               >
                 {block.question}
               </p>
-              <p className="m-0 text-pretty phone:text-[19px] text-[21px] leading-[1.6]">
+              <p className="m-0 text-pretty phone:text-[1.1875rem] text-[1.3125rem] leading-[1.6]">
                 {block.sentences.map((sentence, s) => (
                   <span key={sentence.text}>
                     {s > 0 ? ' ' : null}

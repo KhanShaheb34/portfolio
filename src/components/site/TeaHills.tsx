@@ -77,12 +77,24 @@ export default function TeaHills() {
   }, []);
 
   return (
-    <canvas
-      aria-label={LABEL[body]}
-      className="relative z-[1] block h-[clamp(280px,27vw,400px)] w-full cursor-pointer"
-      data-sky={body}
-      ref={ref}
-      role="img"
-    />
+    <>
+      <canvas
+        aria-label={LABEL[body]}
+        className="relative z-[1] block h-[clamp(280px,27vw,400px)] w-full cursor-pointer"
+        data-sky={body}
+        ref={ref}
+        role="img"
+      />
+      {/* A click on the picture grows it again; this is the same for a
+          keyboard. It shows only while it has focus, and not at all when the
+          visitor asked for reduced motion, where nothing grows. */}
+      <button
+        className="focus-visible:-translate-x-1/2 sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:bottom-5 focus-visible:left-1/2 focus-visible:z-[3] focus-visible:cursor-pointer focus-visible:rounded-md focus-visible:border-0 focus-visible:bg-bg focus-visible:px-2.5 focus-visible:py-1.5 focus-visible:text-[0.8125rem] focus-visible:text-ink motion-reduce:hidden"
+        onClick={() => ref.current?.click()}
+        type="button"
+      >
+        Grow the hills again
+      </button>
+    </>
   );
 }

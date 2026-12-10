@@ -62,7 +62,7 @@ const posts: PostEntry[] = [
     readingTime: '10 min read',
     kind: 'post',
     summary: [
-      "px ignores the reader's font size and zoom",
+      "px ignores the reader's font size setting",
       'rem follows the root font size, em follows the parent',
       'ch, vh and vw size things by the text and the screen',
     ],

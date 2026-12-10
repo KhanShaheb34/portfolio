@@ -2,12 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { minutesOf } from '@/lib/sky';
-import { shownTime, showTime, THEME_EVENT, THEME_KEY } from '@/lib/theme';
+import {
+  DARK_SYSTEM,
+  shownTime,
+  showTime,
+  THEME_EVENT,
+  THEME_KEY,
+} from '@/lib/theme';
 import {
   fromStored,
+  lookFor,
   nextTime,
+  TIMES,
   type TimeOfDay,
-  timeAt,
 } from '@/lib/time-of-day';
 
 const NAME: Record<TimeOfDay, string> = {
@@ -27,14 +34,27 @@ function chosen(): TimeOfDay | null {
   }
 }
 
+/** The look with no choice made: night for a dark system, else by the clock. */
+function unchosen(): TimeOfDay {
+  return lookFor(
+    null,
+    window.matchMedia(DARK_SYSTEM).matches,
+    minutesOf(new Date())
+  );
+}
+
 /**
  * Switches the site between four times of day: morning, day, evening, night.
- * Until the visitor presses it the page follows their clock; after that the
- * choice is stored and applied before the first paint (see theme.ts).
+ * Until the visitor presses it the page follows their system and clock; after
+ * that the choice is stored and applied before the first paint (see theme.ts).
+ * Cycling round to the look they would get anyway forgets the choice, so the
+ * page follows again.
  */
 export default function ThemeToggle() {
-  // The server cannot know the time; the real one arrives after mount.
-  const [time, setTime] = useState<TimeOfDay>('day');
+  // The server cannot know the time; the real one arrives after mount. Until
+  // then the styles pick the icon from <html data-time>, so nothing flashes.
+  const [time, setTime] = useState<TimeOfDay | null>(null);
+  const [following, setFollowing] = useState(true);
   // Set by a press of the button. It keeps the choice for as long as the page
   // is open even when storage is blocked and nothing can be read back.
   const picked = useRef(false);
@@ -42,38 +62,57 @@ export default function ThemeToggle() {
   useEffect(() => {
     const sync = () => setTime(shownTime());
     sync();
+    setFollowing(!chosen());
     window.addEventListener(THEME_EVENT, sync);
-    // With no choice made, keep following the clock while the page stays open.
-    const clock = window.setInterval(() => {
+    // With no choice made, keep up with the clock and the system setting.
+    const follow = () => {
       if (!(picked.current || chosen() || document.hidden)) {
-        showTime(timeAt(minutesOf(new Date())));
+        showTime(unchosen());
       }
-    }, MINUTE_MS);
+    };
+    const clock = window.setInterval(follow, MINUTE_MS);
+    // A tab that was hidden missed its checks: catch up as it comes back.
+    document.addEventListener('visibilitychange', follow);
+    const system = window.matchMedia(DARK_SYSTEM);
+    system.addEventListener('change', follow);
     return () => {
       window.removeEventListener(THEME_EVENT, sync);
       window.clearInterval(clock);
+      document.removeEventListener('visibilitychange', follow);
+      system.removeEventListener('change', follow);
     };
   }, []);
 
-  const next = nextTime(time);
-
   const toggle = () => {
     const to = nextTime(shownTime());
-    picked.current = true;
+    // Back on the look they would get anyway: follow again, keep nothing.
+    const back = to === unchosen();
+    picked.current = !back;
+    setFollowing(back);
     try {
-      window.localStorage.setItem(THEME_KEY, to);
+      if (back) {
+        window.localStorage.removeItem(THEME_KEY);
+      } else {
+        window.localStorage.setItem(THEME_KEY, to);
+      }
     } catch {
       // Storage is blocked: the choice lasts for this page only.
     }
     showTime(to);
   };
 
+  const label = time
+    ? `${NAME[time]} look. Switch to ${NAME[nextTime(time)].toLowerCase()}`
+    : 'Change the look of the site';
+
   return (
     <button
-      aria-label={`${NAME[time]} look. Switch to ${NAME[next].toLowerCase()}`}
+      aria-label={label}
       className="-mr-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink"
-      data-time-toggle={time}
+      data-following={following}
+      data-time-toggle={time ?? undefined}
       onClick={toggle}
+      title={following ? 'Following your clock' : 'Your choice'}
       type="button"
     >
       <svg
@@ -87,7 +126,12 @@ export default function ThemeToggle() {
         viewBox="0 0 20 20"
         width="20"
       >
-        <TimeIcon time={time} />
+        {/* All four are served; globals.css shows the one for <html data-time>. */}
+        {TIMES.map((icon) => (
+          <g data-time-icon={icon} key={icon}>
+            <TimeIcon time={icon} />
+          </g>
+        ))}
       </svg>
     </button>
   );

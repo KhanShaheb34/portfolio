@@ -130,9 +130,9 @@ test.describe('theme', () => {
     browser,
   }) => {
     const firstVisitAt = async (hhmm: string) => {
-      // The system setting no longer decides: the clock does.
+      // With the system in light mode, the clock decides.
       const context = await browser.newContext({
-        colorScheme: 'dark',
+        colorScheme: 'light',
         timezoneId: ZONE,
       });
       const page = await context.newPage();
@@ -158,6 +158,94 @@ test.describe('theme', () => {
     });
     expect(await firstVisitAt('23:00')).toEqual({ time: 'night', dark: true });
     expect(await firstVisitAt('03:00')).toEqual({ time: 'night', dark: true });
+  });
+
+  test('a first visit with the system in dark mode gets night, whatever the hour', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      colorScheme: 'dark',
+      timezoneId: ZONE,
+    });
+    const page = await context.newPage();
+    await page.clock.install({ time: clockAt('12:00') });
+    await page.goto('/about');
+    await expect(page.locator('html')).toHaveAttribute('data-time', 'night');
+    await expect(page.locator('html')).toHaveClass(DARK);
+    // The once-a-minute check must not hand the page back to the clock.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    expect(await shownTime(page)).toBe('night');
+    // The system goes light while the page is open: now the clock decides.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(() => shownTime(page)).toBe('day');
+    await context.close();
+  });
+
+  test('pressing round to the look the clock gives goes back to following the clock', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: clockAt('15:58') });
+    await page.goto('/about');
+    const button = page.getByRole('button', { name: TOGGLE });
+    await expect(button).toHaveAttribute('data-following', 'true');
+    await button.click();
+    await expect.poll(() => shownTime(page)).toBe('evening');
+    await expect(button).toHaveAttribute('data-following', 'false');
+    expect(
+      await page.evaluate(() => window.localStorage.getItem('theme'))
+    ).toBe('evening');
+    // Round the cycle, back to day: what the clock says at 15:58.
+    await switchTo(page, 'day');
+    await expect(button).toHaveAttribute('data-following', 'true');
+    expect(
+      await page.evaluate(() => window.localStorage.getItem('theme'))
+    ).toBeNull();
+    // Four o'clock comes, and the page moves on to evening by itself.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    await expect.poll(() => shownTime(page)).toBe('evening');
+  });
+
+  test('coming back to the tab catches up with the clock at once', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: clockAt('18:58') });
+    await page.goto('/about');
+    await expect.poll(() => shownTime(page)).toBe('evening');
+    const setHidden = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'hidden', {
+          configurable: true,
+          get: () => value,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, hidden);
+    await setHidden(true);
+    await page.clock.fastForward('03:00');
+    expect(await shownTime(page)).toBe('evening');
+    // No minute passes between coming back and the check.
+    await page.clock.pauseAt(clockAt('19:02'));
+    await setHidden(false);
+    expect(await shownTime(page)).toBe('night');
+  });
+
+  test('the button shows the right icon before scripts run', async ({
+    page,
+    request,
+  }) => {
+    // All four icons are in the page as served; styles pick one.
+    const served = await (await request.get('/about')).text();
+    for (const time of TIMES) {
+      expect(served).toContain(`data-time-icon="${time}"`);
+    }
+    await openWithChoice(page, 'night', '/about');
+    const shown = await page.evaluate(() =>
+      [...document.querySelectorAll<SVGElement>('[data-time-icon]')]
+        .filter((icon) => getComputedStyle(icon).display !== 'none')
+        .map((icon) => icon.dataset.timeIcon)
+    );
+    expect(shown).toEqual(['night']);
   });
 
   test('the button cycles morning, day, evening, night and says what comes next', async ({
@@ -549,6 +637,121 @@ test.describe('writing', () => {
       page.getByText('The short version', { exact: true })
     ).toHaveCount(0);
     await expect(page.locator('article svg').first()).toBeVisible();
+  });
+});
+
+test.describe('scripts a page does not need', () => {
+  /** Every script the page downloads while it loads, as text. */
+  const scriptsOf = async (page: Page, path: string) => {
+    const bodies: Promise<string>[] = [];
+    page.on('response', (response) => {
+      if (SCRIPT_CHUNK.test(response.url())) {
+        bodies.push(response.text().catch(() => ''));
+      }
+    });
+    await page.goto(path, { waitUntil: 'networkidle' });
+    return (await Promise.all(bodies)).join('\n');
+  };
+
+  test('only a post with a diagram downloads the diagram engine', async ({
+    page,
+  }) => {
+    expect(await scriptsOf(page, '/posts/why-not-px')).not.toContain('dagre');
+    expect(await scriptsOf(page, '/posts/mermaid-diagrams-demo')).toContain(
+      'dagre'
+    );
+    await expect(page.locator('.mermaid-container svg').first()).toBeVisible();
+  });
+
+  test('with no analytics key, the analytics library is not downloaded', async ({
+    page,
+  }) => {
+    expect(await scriptsOf(page, '/about')).not.toContain('autocapture');
+  });
+});
+
+test.describe('layout', () => {
+  for (const width of [800, 900, 1030, 1280]) {
+    for (const path of ['/', '/about', '/projects']) {
+      test(`at ${width}px the notes sit beside the transcript on ${path}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        const rows = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-cols]')].map((row) => {
+            const [left, right] = [...row.children].map((child) =>
+              child.getBoundingClientRect()
+            );
+            return {
+              beside: (left?.right ?? 0) <= (right?.left ?? 0),
+              leftWidth: left?.width ?? 0,
+              rightWidth: right?.width ?? 0,
+            };
+          })
+        );
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of rows) {
+          expect(row.beside).toBe(true);
+          // Room to read in both: the notes are never squeezed to a sliver.
+          expect(row.leftWidth).toBeGreaterThan(380);
+          expect(row.rightWidth).toBeGreaterThan(230);
+        }
+        // Nothing pushes the page sideways (clouds off the edge are clipped).
+        const sideways = await page.evaluate(() => {
+          window.scrollTo(200, 0);
+          return window.scrollX;
+        });
+        expect(sideways).toBe(0);
+      });
+    }
+  }
+
+  test("text follows the reader's own font size", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const sizes = () =>
+      page.evaluate(() =>
+        ['[data-col="transcript"] p', '[data-col="notes"]', '.lab'].map(
+          (selector) =>
+            Number.parseFloat(
+              getComputedStyle(
+                document.querySelector(selector) ?? document.body
+              ).fontSize
+            )
+        )
+      );
+    const before = await sizes();
+    // A reader who set their browser's text a quarter larger.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '125%';
+    });
+    const after = await sizes();
+    for (const [i, size] of before.entries()) {
+      expect(after.at(i)).toBeCloseTo(size * 1.25, 1);
+    }
+  });
+
+  test('on a phone, Tab reaches the look button before the links below it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/about');
+    const focused = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.getAttribute('aria-label') ??
+          document.activeElement?.textContent ??
+          ''
+      );
+    await page.keyboard.press('Tab');
+    expect(await focused()).toBe('Shakirul Hasan Khan');
+    await page.keyboard.press('Tab');
+    expect(await focused()).toMatch(TOGGLE);
+    await page.keyboard.press('Tab');
+    expect(await focused()).toBe('Projects');
   });
 });
 
@@ -974,6 +1177,50 @@ test.describe('footer', () => {
     );
   });
 
+  test('a new look chosen far from the footer is painted on the way back', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(clockAt('12:00'));
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'grown');
+    const ink = () =>
+      hills.evaluate((canvas: HTMLCanvasElement) => {
+        const data =
+          canvas
+            .getContext('2d')
+            ?.getImageData(0, 0, canvas.width, canvas.height).data ??
+          new Uint8ClampedArray();
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          sum += (data.at(i) ?? 0) + (data.at(i + 1) ?? 0);
+        }
+        return sum;
+      });
+    const day = await ink();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await switchTo(page, 'night');
+    // Nobody can see the picture from up here, so it is left as it was.
+    await page.waitForTimeout(QUICK_MS);
+    expect(await ink()).toBe(day);
+    await hills.scrollIntoViewIfNeeded();
+    await expect.poll(ink).not.toBe(day);
+  });
+
+  test('the hills can be grown again from the keyboard', async ({ page }) => {
+    await page.goto('/about');
+    const hills = page.getByRole('img', { name: TEA_HILLS });
+    await hills.scrollIntoViewIfNeeded();
+    await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
+    const again = page.getByRole('button', { name: 'Grow the hills again' });
+    await again.focus();
+    await expect(again).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(hills).toHaveAttribute('data-hills', 'growing');
+  });
+
   test('the hills are painted, and repainted for the dark theme', async ({
     page,
   }) => {
@@ -1225,6 +1472,8 @@ test.describe('sky', () => {
     await switchTo(page, 'night');
     await expect(hillsOf(page)).toHaveAttribute('data-sky', 'moon');
     await expect(hillsOf(page)).toHaveAccessibleName(UNDER_MOON);
+    // The button is at the top; the picture is repainted on the way back down.
+    await hillsOf(page).scrollIntoViewIfNeeded();
     await expect.poll(async () => (await skyTally(page)).peach).toBe(0);
     const night = await skyTally(page);
     expect(night.pale).toBeGreaterThan(300);
@@ -1241,8 +1490,12 @@ test.describe('sky', () => {
     // Evening by choice: the sun goes low on the right, the light changes.
     await switchTo(page, 'evening');
     await expect(hillsOf(page)).toHaveAttribute('data-minute', '1035');
+    // The button is at the top; the picture is repainted on the way back down.
+    await hillsOf(page).scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () => (await skyTally(page)).x)
+      .toBeGreaterThan(0.7);
     const evening = await skyTally(page);
-    expect(evening.x).toBeGreaterThan(0.7);
     expect(evening.y).toBeGreaterThan(noon.y + 0.08);
     expect(evening.sum).not.toBe(noon.sum);
 
@@ -1252,7 +1505,8 @@ test.describe('sky', () => {
 
     await switchTo(page, 'morning');
     await expect(hillsOf(page)).toHaveAttribute('data-minute', '450');
-    expect((await skyTally(page)).x).toBeLessThan(0.3);
+    await hillsOf(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await skyTally(page)).x).toBeLessThan(0.3);
 
     // Back to day, which the clock agrees with: the real minute again.
     await switchTo(page, 'day');
