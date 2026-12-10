@@ -1,11 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import Ruler from '@/components/transcript/Ruler';
-import {
-  type Conversation,
-  clockText,
-  questionAt,
-  questionMarks,
-} from '@/lib/conversation';
+import { type Conversation, clockText, questionAt } from '@/lib/conversation';
 
 const BARS = ['a', 'b', 'c', 'd', 'e'];
 
@@ -87,7 +82,6 @@ export default function ConvoControls({
   position,
   onSeek,
 }: ConvoControlsProps) {
-  const marks = questionMarks(data);
   return (
     <>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -138,10 +132,7 @@ export default function ConvoControls({
         </div>
       </div>
       <div className="seek relative mt-3 rounded-[4px]">
-        <Ruler
-          marks={position === null ? undefined : marks.map((m) => m.share)}
-          percent={percent}
-        />
+        <Ruler percent={percent} />
         {position === null ? null : (
           <Seek data={data} onSeek={onSeek} position={position} />
         )}

@@ -202,7 +202,7 @@ export function snapshot(c: Conversation, clock: Clock): Snapshot {
 /** A question's place in the recording: the second it is asked, and that as a share of the whole. */
 export type Mark = { question: string; at: number; share: number };
 
-/** Where the voice asks each question, for the markers on the ruler. */
+/** Where the voice asks each question: used to name the question a place on the ruler falls in. */
 export function questionMarks(c: Conversation): Mark[] {
   return c.blocks.map((block) => {
     const at = c.voiceOffset + block.voiceStart;

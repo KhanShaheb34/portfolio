@@ -975,7 +975,7 @@ test.describe('scrubbing the recording', () => {
     await expect(page.locator('[data-mark]')).toHaveCount(0);
   });
 
-  test('while listening the ruler has a marker for each question and shows the time', async ({
+  test('while listening the ruler is a slider and shows the time, with no extra marks', async ({
     page,
   }) => {
     await page.goto('/');
@@ -986,7 +986,11 @@ test.describe('scrubbing the recording', () => {
       name: 'Position in the recording',
     });
     await expect(slider).toBeVisible();
-    await expect(page.locator('[data-mark]')).toHaveCount(6);
+    await expect(page.locator('[data-mark]')).toHaveCount(0);
+    // Only the ticks and the playhead are drawn.
+    await expect(
+      page.locator('[data-convo-root] [data-ruler] > *')
+    ).toHaveCount(2);
     await expect(page.getByTestId('elapsed')).toHaveText(JUST_STARTED);
   });
 

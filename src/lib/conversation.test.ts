@@ -118,7 +118,7 @@ test('every note points at a sentence that exists', () => {
   expect(bad).toEqual([]);
 });
 
-test('one marker for each question, where the voice asks it', () => {
+test('where the voice asks each question', () => {
   const marks = questionMarks(conversation);
   expect(marks.map((m) => m.question)).toEqual(
     conversation.blocks.map((b) => b.question)
