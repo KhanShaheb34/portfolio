@@ -1,10 +1,10 @@
 import conversationData from '@/data/conversation.json' with { type: 'json' };
 
-export type Range = [start: number, end: number];
+type Range = [start: number, end: number];
 
-export type PhraseLink = { phrase: string; href: string };
+type PhraseLink = { phrase: string; href: string };
 
-export type Sentence = {
+type Sentence = {
   text: string;
   highlight?: string;
   links?: PhraseLink[];

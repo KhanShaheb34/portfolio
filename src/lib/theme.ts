@@ -10,7 +10,7 @@ export const THEME_EVENT = 'themechange';
 /** The media query for a system set to dark mode. */
 export const DARK_SYSTEM = '(prefers-color-scheme: dark)';
 /** How long the pre-paint gate may hide the conversation before giving up. */
-export const GATE_TIMEOUT_MS = 4000;
+const GATE_TIMEOUT_MS = 4000;
 
 /** The time of day the page is showing now, as the pre-paint script or the button set it. */
 export function shownTime(): TimeOfDay {

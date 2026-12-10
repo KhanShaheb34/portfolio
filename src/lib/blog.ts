@@ -137,10 +137,6 @@ export function getPostBySlug(slug: string): BlogPost | null {
   };
 }
 
-export function getPostSlugs(): string[] {
-  return posts.map((post) => post.slug);
-}
-
 const KIND_LABELS = { post: 'Post', video: 'Talk', book: 'Book' } as const;
 
 export function kindLabel(kind: PostKind): 'Post' | 'Talk' | 'Book' {

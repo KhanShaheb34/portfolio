@@ -28,7 +28,7 @@ export interface ProjectWithSlug extends Project {
   slug: string;
 }
 
-export function getAllProjects(): ProjectWithSlug[] {
+function getAllProjects(): ProjectWithSlug[] {
   return Object.entries(projectsData).map(([slug, project]) => ({
     ...project,
     slug,
@@ -52,10 +52,6 @@ export function getProjectBySlug(slug: string): ProjectWithSlug | null {
 
 export function getProjectSlugs(): string[] {
   return Object.keys(projectsData);
-}
-
-export function getFeaturedProjects(): ProjectWithSlug[] {
-  return getAllProjects().filter((project) => project.featured === true);
 }
 
 /** Featured projects first, file order within each group. */
