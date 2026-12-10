@@ -13,7 +13,7 @@ const HAVE_FUTURE_DATA = 3;
 
 export const clock = () => performance.now() / MS;
 
-type State = {
+export type State = {
   /** Position when playback last started or resumed. */
   base: number;
   /** Clock reading at that moment. */
@@ -65,6 +65,21 @@ function hasStalled(audio: HTMLAudioElement, s: State, now: number): boolean {
   return now - s.movedAt > (loading ? LOAD_PATIENCE : STALL);
 }
 
+/**
+ * Give up on the voice: from `now` a plain timer stands in for it, carrying
+ * on from `position`, where the voice had got to. Without that the timer would
+ * count from the press of Listen and jump ahead by however long the voice
+ * took to load. A second failure changes nothing.
+ */
+export function handOver(s: State, position: number, now: number): void {
+  if (s.failed) {
+    return;
+  }
+  s.failed = true;
+  s.base = position;
+  s.startedAt = now;
+}
+
 const isAbort = (error: unknown) =>
   error instanceof DOMException && error.name === 'AbortError';
 
@@ -84,7 +99,10 @@ export function useAudioClock(fallback: number): AudioClock {
   });
 
   const markFailed = useCallback(() => {
-    state.current.failed = true;
+    const audio = audioRef.current;
+    handOver(state.current, audio?.currentTime || 0, clock());
+    // Cancelled, so it cannot start up later, out of step with the page.
+    audio?.pause();
   }, []);
 
   const usingTimer = useCallback(() => state.current.failed, []);
@@ -110,9 +128,7 @@ export function useAudioClock(fallback: number): AudioClock {
         }
         // Give up on the voice. The timer carries on from here, and the audio
         // is cancelled so it cannot start up later, out of step with the page.
-        s.failed = true;
-        s.base = position;
-        s.startedAt = clock();
+        handOver(s, position, clock());
         audio.pause();
       }
       return playing

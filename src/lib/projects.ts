@@ -37,10 +37,11 @@ export function getAllProjects(): ProjectWithSlug[] {
 }
 
 export function getProjectBySlug(slug: string): ProjectWithSlug | null {
-  const project = projectsData[slug as keyof typeof projectsData];
-  if (!project) {
+  // Own keys only: "toString" and "constructor" are on every object.
+  if (!Object.hasOwn(projectsData, slug)) {
     return null;
   }
+  const project = projectsData[slug as keyof typeof projectsData];
 
   return {
     ...project,

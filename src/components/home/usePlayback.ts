@@ -142,14 +142,18 @@ function statusOf(play: Play, done: boolean, busy: boolean): string {
   return busy || waiting ? 'Listening' : 'Paused';
 }
 
-function listenLabelOf(play: Play, done: boolean): string {
+/**
+ * `ended` is the recording's own end, not the last note: the notes are all
+ * down a few seconds before the voice stops, and a pause in between resumes.
+ */
+function listenLabelOf(play: Play, ended: boolean): string {
   if (play.mode !== 'listen') {
     return 'Listen';
   }
   if (play.playing) {
     return 'Pause';
   }
-  return done ? 'Listen again' : 'Resume';
+  return ended ? 'Listen again' : 'Resume';
 }
 
 export type Playback = {
@@ -312,11 +316,17 @@ export function usePlayback(data: Conversation): Playback {
     playIfIdle
   );
 
+  /** Has the recording played to its end? */
+  const endedAt = useCallback(
+    (state: Play) =>
+      state.mode === 'listen' && state.time >= audio.length() - END_EPS,
+    [audio.length]
+  );
+
   /** Listen, then Pause, then Resume; after the end, Listen again. */
   const toggleListen = useCallback(() => {
     const was = current.current;
-    const ended = was.mode === 'listen' && was.time >= audio.length() - END_EPS;
-    if (was.mode !== 'listen' || ended) {
+    if (was.mode !== 'listen' || endedAt(was)) {
       audio.begin();
       setPlay({ mode: 'listen', playing: true, time: 0 });
     } else if (was.playing) {
@@ -324,7 +334,7 @@ export function usePlayback(data: Conversation): Playback {
     } else {
       setPlay({ mode: 'listen', playing: true, time: audio.resume() });
     }
-  }, [audio.begin, audio.length, audio.pause, audio.resume]);
+  }, [audio.begin, endedAt, audio.pause, audio.resume]);
 
   // The voice stopped without the Pause button: it reached its end, or a media
   // key, a phone call or another tab paused it. Show what is true.
@@ -436,7 +446,7 @@ export function usePlayback(data: Conversation): Playback {
     moving: busy || speaking,
     actLabel: snap.done ? 'Replay' : 'Skip to notes',
     onAct: snap.done ? playAll : finish,
-    listenLabel: listenLabelOf(play, snap.done),
+    listenLabel: listenLabelOf(play, endedAt(play)),
     onListen: toggleListen,
     listening: play.mode === 'listen',
     finish,

@@ -15,6 +15,8 @@
   --acc: #ee8155;
   --hl: #ffd9c4;
   --hover: #b4441c;
+  /* Peach itself is too pale to ring a control on a light page (3 to 1). */
+  --focus: #b4441c;
   --field: #ffffff;
   --tab: #ffffff;
   --line: rgba(27, 27, 31, 0.35);
@@ -31,6 +33,7 @@
   --acc: #f0946c;
   --hl: #5c3626;
   --hover: #f6b195;
+  --focus: #f0946c;
   --field: #1d1c1a;
   --tab: #3a3733;
   --line: rgba(236, 234, 230, 0.32);
@@ -102,7 +105,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--acc);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 }
@@ -345,15 +348,14 @@
 
 @layer components {
   /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
+  /* Only the opacity is animated. Animating the blur as well made the browser
+     re-blur every line on every frame, which is slow on a phone. */
   [data-seg] {
-    transition:
-      opacity 0.45s ease,
-      filter 0.6s ease;
+    transition: opacity 0.45s ease;
   }
 
   [data-seg][data-state="w"] {
     opacity: 0;
-    filter: blur(8px);
     visibility: hidden;
   }
 
@@ -665,4 +667,20 @@
       transform: translate(-100%, var(--birds-to-y, -22cqh));
     }
   }
+}
+
+/* The theme's grey comments and red names are too dim on the dark block for
+   small text (4.5 to 1); these are the same hues, lighter. Outside any layer,
+   like the theme itself, or the theme would win. */
+.prose pre .hljs-comment,
+.prose pre .hljs-quote {
+  color: #9aa2b1;
+}
+
+.prose pre .hljs-section,
+.prose pre .hljs-name,
+.prose pre .hljs-selector-tag,
+.prose pre .hljs-deletion,
+.prose pre .hljs-subst {
+  color: #e5808a;
 }

@@ -75,13 +75,20 @@ export default function Conversation({
     }
   };
 
+  // On a phone only one column shows: Skip lands on the notes it promises,
+  // and Replay goes back to the transcript that is about to play.
+  const act = () => {
+    setTab(snap.done ? 'transcript' : 'notes');
+    onAct();
+  };
+
   return (
     <div data-convo-live={live ? '' : undefined} data-convo-root>
       <ConvoControls
         actLabel={actLabel}
         listenLabel={listenLabel}
         moving={moving}
-        onAct={onAct}
+        onAct={act}
         onListen={onListen}
         percent={snap.percent}
         status={status}

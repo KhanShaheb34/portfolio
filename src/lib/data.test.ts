@@ -8,7 +8,12 @@ import {
   getAllExperiences,
   getNextExperience,
 } from './experiences';
-import { getNextProject, getOrderedProjects, impactLines } from './projects';
+import {
+  getNextProject,
+  getOrderedProjects,
+  getProjectBySlug,
+  impactLines,
+} from './projects';
 
 const BENGALI = /[ঀ-৿]/;
 
@@ -73,4 +78,16 @@ test('eight roles since 2020', () => {
 test('no Bengali text in site data', () => {
   const blob = JSON.stringify([projectsData, experiencesData, portfolioData]);
   expect(BENGALI.test(blob)).toBe(false);
+});
+
+test('names every object has are not projects', () => {
+  for (const slug of [
+    'toString',
+    'constructor',
+    '__proto__',
+    'hasOwnProperty',
+  ]) {
+    expect(getProjectBySlug(slug)).toBeNull();
+  }
+  expect(getProjectBySlug('coterm')?.slug).toBe('coterm');
 });
