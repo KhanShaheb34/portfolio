@@ -148,6 +148,8 @@ export async function generateMetadata({ params }: ProjectPageProps) {
   if (!project) {
     return {
       title: 'Project Not Found',
+      // The layout says "index"; a page that is not there must not.
+      robots: { index: false, follow: false },
     };
   }
 

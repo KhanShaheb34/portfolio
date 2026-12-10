@@ -12,6 +12,7 @@ const FOOTER_WORDS = {
   home: ['End of transcript', 'Thanks for listening.'],
   page: ['End of notes', 'Thanks for reading.'],
 };
+const SITEMAP_LOC = /<loc>([^<]+)<\/loc>/g;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
@@ -1158,11 +1159,44 @@ test.describe('not found', () => {
     ).toHaveAttribute('href', '/');
   });
 
-  test('unknown project gets the 404 page', async ({ page }) => {
-    await page.goto('/projects/nope');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Is this page here?' })
-    ).toBeVisible();
+  // These answer 200: the page shell is sent before the name is looked up,
+  // and the page is marked noindex instead. A real 404 would need a proxy in
+  // front of every project and work page.
+  for (const path of ['/projects/nope', '/work/nope']) {
+    test(`${path} gets the 404 page and is kept out of search`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Is this page here?' })
+      ).toBeVisible();
+      const robots = await page
+        .locator('meta[name="robots"]')
+        .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')));
+      expect(robots.length).toBeGreaterThan(0);
+      for (const rule of robots) {
+        expect(rule).toContain('noindex');
+      }
+    });
+  }
+});
+
+test.describe('sitemap', () => {
+  test('every address in the sitemap is a page on this site', async ({
+    request,
+  }) => {
+    const xml = await (await request.get('/sitemap.xml')).text();
+    const paths = [...xml.matchAll(SITEMAP_LOC)].map(
+      (found) => new URL(found[1]).pathname
+    );
+    expect(paths.length).toBeGreaterThan(20);
+    const answers = await Promise.all(
+      paths.map(async (path) => ({
+        path,
+        status: (await request.get(path)).status(),
+      }))
+    );
+    expect(answers.filter((answer) => answer.status !== 200)).toEqual([]);
   });
 });
 
