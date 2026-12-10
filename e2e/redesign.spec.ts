@@ -13,6 +13,10 @@ const FOOTER_WORDS = {
   page: ['End of notes', 'Thanks for reading.'],
 };
 const SITEMAP_LOC = /<loc>([^<]+)<\/loc>/g;
+const WORK_URL = /\/work$/;
+const ABOUT_URL = /\/about$/;
+/** How many times the steady speed the playhead may reach between two samples. */
+const BURST = 2.5;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
@@ -216,6 +220,32 @@ test.describe('theme', () => {
       await page.evaluate(() => window.localStorage.getItem('theme'))
     ).toBeNull();
     // Four o'clock comes, and the page moves on to evening by itself.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    await expect.poll(() => shownTime(page)).toBe('evening');
+  });
+
+  test('following again on another page is kept when going back', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: clockAt('15:58') });
+    await page.goto('/about');
+    await switchTo(page, 'morning');
+    // On to another page without a reload, follow the clock there, come back.
+    await page
+      .getByRole('navigation')
+      .first()
+      .getByRole('link', { name: 'Work', exact: true })
+      .click();
+    await expect(page).toHaveURL(WORK_URL);
+    await pickLook(page, FOLLOW);
+    await expect.poll(() => shownTime(page)).toBe('day');
+    await page.goBack();
+    await expect(page).toHaveURL(ABOUT_URL);
+    await expect(
+      page.getByRole('button', { name: TOGGLE }).first()
+    ).toHaveAttribute('data-following', 'true');
+    // Four o'clock comes, and this page moves on to evening too.
     await page.clock.fastForward('01:05');
     await page.clock.fastForward('01:05');
     await expect.poll(() => shownTime(page)).toBe('evening');
@@ -1284,20 +1314,31 @@ test.describe('home playback', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 3000 });
     await page.goto('/');
-    const places = await page.evaluate(async () => {
+    const samples = await page.evaluate(async () => {
       const head = document.querySelector('[data-playhead]');
-      const seen: number[] = [];
+      const seen: { x: number; at: number }[] = [];
       for (let i = 0; i < 25; i += 1) {
-        seen.push(head?.getBoundingClientRect().left ?? 0);
+        seen.push({
+          x: head?.getBoundingClientRect().left ?? 0,
+          at: performance.now(),
+        });
         await new Promise((done) => setTimeout(done, 100));
       }
       return seen;
     });
-    const steps = places.slice(1).map((x, i) => x - (places.at(i) ?? 0));
-    // Never backwards, and no jump of several ticks at once.
-    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...steps)).toBeLessThan(16);
-    expect(places.at(-1) ?? 0).toBeGreaterThan(places.at(0) ?? 0);
+    // Pixels per millisecond between samples: a slow machine stretches the
+    // gap between two samples, and the distance with it, but not the speed.
+    const speeds = samples.slice(1).map((now, i) => {
+      const before = samples.at(i) ?? now;
+      return (now.x - before.x) / Math.max(1, now.at - before.at);
+    });
+    const overall =
+      ((samples.at(-1)?.x ?? 0) - (samples.at(0)?.x ?? 0)) /
+      ((samples.at(-1)?.at ?? 1) - (samples.at(0)?.at ?? 0));
+    expect(overall).toBeGreaterThan(0);
+    // Never backwards, and never a burst several times the steady speed.
+    expect(Math.min(...speeds)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...speeds)).toBeLessThan(overall * BURST);
   });
 
   test('with storage blocked the home page still plays', async ({ page }) => {
