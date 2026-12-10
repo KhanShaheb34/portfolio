@@ -10,7 +10,7 @@ export const THEME_EVENT = 'themechange';
 /** The media query for a system set to dark mode. */
 export const DARK_SYSTEM = '(prefers-color-scheme: dark)';
 /** How long the pre-paint gate may hide the conversation before giving up. */
-export const GATE_TIMEOUT_MS = 4000;
+const GATE_TIMEOUT_MS = 4000;
 
 /** The time of day the page is showing now, as the pre-paint script or the button set it. */
 export function shownTime(): TimeOfDay {
@@ -39,4 +39,4 @@ export function showTime(time: TimeOfDay): void {
  *    starts hidden instead of flashing finished, on every load. If the
  *    page's scripts never take over, the mark is removed after four seconds.
  */
-export const PRE_PAINT_SCRIPT = `(function(){try{var d=document.documentElement,s=null,ok=true;try{s=localStorage}catch(e){ok=false}var t=null;try{t=s&&s.getItem('${THEME_KEY}')}catch(e){ok=false}if(t==='light')t='day';if(t==='dark')t='night';if(${JSON.stringify(TIMES)}.indexOf(t)<0){if(matchMedia('${DARK_SYSTEM}').matches){t='night'}else{var n=new Date(),m=n.getHours()*60+n.getMinutes();t=m>=${STARTS.night}||m<${STARTS.morning}?'night':m>=${STARTS.evening}?'evening':m>=${STARTS.day}?'day':'morning'}}d.dataset.time=t;d.classList.toggle('dark',t==='night');if(location.pathname==='/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.dataset.convo='play';setTimeout(function(){if(!document.querySelector('[data-convo-live]'))delete d.dataset.convo},${GATE_TIMEOUT_MS})}}catch(e){}})()`;
+export const PRE_PAINT_SCRIPT = `(function(){try{var d=document.documentElement,s=null;try{s=localStorage}catch(e){}var t=null;try{t=s&&s.getItem('${THEME_KEY}')}catch(e){}if(t==='light')t='day';if(t==='dark')t='night';if(${JSON.stringify(TIMES)}.indexOf(t)<0){if(matchMedia('${DARK_SYSTEM}').matches){t='night'}else{var n=new Date(),m=n.getHours()*60+n.getMinutes();t=m>=${STARTS.night}||m<${STARTS.morning}?'night':m>=${STARTS.evening}?'evening':m>=${STARTS.day}?'day':'morning'}}d.dataset.time=t;d.classList.toggle('dark',t==='night');if(location.pathname==='/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.dataset.convo='play';setTimeout(function(){if(!document.querySelector('[data-convo-live]'))delete d.dataset.convo},${GATE_TIMEOUT_MS})}}catch(e){}})()`;

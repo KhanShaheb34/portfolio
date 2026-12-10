@@ -6,12 +6,12 @@ import NotesPanel from '@/components/transcript/NotesPanel';
 import PageFoot from '@/components/transcript/PageFoot';
 import PageShell from '@/components/transcript/PageShell';
 import Transcript from '@/components/transcript/Transcript';
-import { type BlogPost, getNextPost } from '@/lib/blog';
+import { type BlogPostMeta, getNextPost } from '@/lib/blog';
 import { formatLongDate } from '@/lib/dates';
 import { getProjectBySlug } from '@/lib/projects';
 
 type BlogLayoutProps = {
-  post: BlogPost;
+  post: BlogPostMeta;
   children: React.ReactNode;
 };
 

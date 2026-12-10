@@ -9,6 +9,7 @@ import QA from '@/components/transcript/QA';
 import RichText from '@/components/transcript/RichText';
 import Transcript from '@/components/transcript/Transcript';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
+import { firstSentence } from '@/lib/text';
 
 const TITLE = 'About | Shakirul Hasan Khan';
 const DESCRIPTION =
@@ -46,15 +47,10 @@ const HIGHLIGHT = {
 };
 
 const SENTENCE_END = /[.?!]$/;
-const FIRST_SENTENCE = /^[^.]*\./;
 
 /** Ends a fragment with a full stop unless it already ends a sentence. */
 function sentence(text: string): string {
   return SENTENCE_END.test(text) ? text : `${text}.`;
-}
-
-function firstSentence(text: string): string {
-  return text.match(FIRST_SENTENCE)?.at(0) ?? text;
 }
 
 export default function AboutPage() {

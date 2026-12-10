@@ -95,15 +95,19 @@ function useDismiss(
  * clock; a choice is stored and applied before the first paint (see
  * theme.ts), and "Follow the clock" forgets it.
  */
+/**
+ * Set by a choice. It keeps the choice for as long as the site is open even
+ * when storage is blocked and nothing can be read back. Shared by every
+ * header: pages kept in the background each have their own button.
+ */
+const session = { picked: false };
+
 export default function ThemeToggle() {
   // The server cannot know the time; the real one arrives after mount. Until
   // then the styles pick the icon from <html data-time>, so nothing flashes.
   const [time, setTime] = useState<TimeOfDay | null>(null);
   const [following, setFollowing] = useState(true);
   const [open, setOpen] = useState(false);
-  // Set by a choice. It keeps the choice for as long as the page is open even
-  // when storage is blocked and nothing can be read back.
-  const picked = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useId();
@@ -111,11 +115,12 @@ export default function ThemeToggle() {
   useEffect(() => {
     const sync = () => setTime(shownTime());
     sync();
-    setFollowing(!chosen());
+    // A choice made on an earlier page counts even where it could not be stored.
+    setFollowing(!(session.picked || chosen()));
     window.addEventListener(THEME_EVENT, sync);
     // With no choice made, keep up with the clock and the system setting.
     const follow = () => {
-      if (!(picked.current || chosen() || document.hidden)) {
+      if (!(session.picked || chosen() || document.hidden)) {
         showTime(unchosen());
       }
     };
@@ -149,7 +154,7 @@ export default function ThemeToggle() {
 
   const choose = (option: Option) => {
     const follows = option === FOLLOW;
-    picked.current = !follows;
+    session.picked = !follows;
     setFollowing(follows);
     store(follows ? null : option);
     showTime(follows ? unchosen() : option);
@@ -197,7 +202,8 @@ export default function ThemeToggle() {
             <input
               checked={current === option}
               className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0"
-              name="look"
+              // Its own group: a page kept in the background has a picker too.
+              name={`look-${panel}`}
               onChange={() => choose(option)}
               type="radio"
               value={option}

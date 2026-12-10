@@ -6,7 +6,8 @@ import { getProjectSlugs } from '@/lib/projects';
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://shakirul.com';
 
-  const posts = getAllPosts();
+  // Entries that link to another site have no page here.
+  const posts = getAllPosts().filter((post) => !post.externalUrl);
   const postSitemapEntries = posts.map((post) => ({
     url: `${baseUrl}/posts/${post.slug}`,
     lastModified: post.date,

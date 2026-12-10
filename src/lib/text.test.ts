@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { numberWord, splitPhrases } from './text';
+import { firstSentence, numberWord, splitPhrases } from './text';
 
 test('splits around a highlight', () => {
   expect(
@@ -62,4 +62,9 @@ test('number words', () => {
   expect(numberWord(12)).toBe('twelve');
   expect(numberWord(9, { capital: true })).toBe('Nine');
   expect(numberWord(21)).toBe('21');
+});
+
+test('the first sentence ends at the first full stop', () => {
+  expect(firstSentence('One thing. Then another.')).toBe('One thing.');
+  expect(firstSentence('No full stop here')).toBe('No full stop here');
 });

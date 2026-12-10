@@ -80,3 +80,10 @@ export function numberWord(n: number, opts?: { capital?: boolean }): string {
   }
   return opts?.capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
+
+const FIRST_SENTENCE = /^[^.]*\./;
+
+/** The text up to and including its first full stop, or all of it when there is none. */
+export function firstSentence(text: string): string {
+  return text.match(FIRST_SENTENCE)?.at(0) ?? text;
+}

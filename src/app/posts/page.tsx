@@ -12,14 +12,13 @@ import portfolioData from '@/data/portfolio.json' with { type: 'json' };
 import { getAllPosts, kindLabel } from '@/lib/blog';
 import { formatShortDate, formatYear } from '@/lib/dates';
 import { getProjectBySlug, impactLines } from '@/lib/projects';
+import { firstSentence } from '@/lib/text';
 
 export const metadata: Metadata = {
   title: 'Writing | Shakirul Hasan Khan',
   description:
     'System design, mostly, and the occasional question that confused me.',
 };
-
-const FIRST_SENTENCE = /^[^.]*\./;
 
 export default function PostsPage() {
   const posts = getAllPosts();
@@ -100,10 +99,7 @@ export default function PostsPage() {
         {paper ? (
           <NoteGroup label="Research">
             <ExternalLink href={paper.url}>{paper.title}</ExternalLink>
-            <p className="m-0 text-muted">
-              {paper.description.match(FIRST_SENTENCE)?.at(0) ??
-                paper.description}
-            </p>
+            <p className="m-0 text-muted">{firstSentence(paper.description)}</p>
           </NoteGroup>
         ) : null}
       </NotesPanel>

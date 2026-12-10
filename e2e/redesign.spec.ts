@@ -12,6 +12,11 @@ const FOOTER_WORDS = {
   home: ['End of transcript', 'Thanks for listening.'],
   page: ['End of notes', 'Thanks for reading.'],
 };
+const SITEMAP_LOC = /<loc>([^<]+)<\/loc>/g;
+const WORK_URL = /\/work$/;
+const ABOUT_URL = /\/about$/;
+/** How many times the steady speed the playhead may reach between two samples. */
+const BURST = 2.5;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
@@ -218,6 +223,61 @@ test.describe('theme', () => {
     await page.clock.fastForward('01:05');
     await page.clock.fastForward('01:05');
     await expect.poll(() => shownTime(page)).toBe('evening');
+  });
+
+  test('following again on another page is kept when going back', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: clockAt('15:58') });
+    await page.goto('/about');
+    await switchTo(page, 'morning');
+    // On to another page without a reload, follow the clock there, come back.
+    await page
+      .getByRole('navigation')
+      .first()
+      .getByRole('link', { name: 'Work', exact: true })
+      .click();
+    await expect(page).toHaveURL(WORK_URL);
+    await pickLook(page, FOLLOW);
+    await expect.poll(() => shownTime(page)).toBe('day');
+    await page.goBack();
+    await expect(page).toHaveURL(ABOUT_URL);
+    await expect(
+      page.getByRole('button', { name: TOGGLE }).first()
+    ).toHaveAttribute('data-following', 'true');
+    // Four o'clock comes, and this page moves on to evening too.
+    await page.clock.fastForward('01:05');
+    await page.clock.fastForward('01:05');
+    await expect.poll(() => shownTime(page)).toBe('evening');
+  });
+
+  test('with storage blocked, the next page still says a look was chosen', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const blocked = () => {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      };
+      Storage.prototype.getItem = blocked;
+      Storage.prototype.setItem = blocked;
+      Storage.prototype.removeItem = blocked;
+    });
+    await page.clock.install({ time: clockAt('12:00') });
+    await page.goto('/about');
+    await switchTo(page, 'evening');
+    await page
+      .getByRole('navigation')
+      .first()
+      .getByRole('link', { name: 'Work', exact: true })
+      .click();
+    await expect(page).toHaveURL(WORK_URL);
+    const button = page.getByRole('button', { name: TOGGLE });
+    await expect(button).toHaveAttribute('data-time-toggle', 'evening');
+    await expect(button).toHaveAttribute('data-following', 'false');
+    // And following can be turned back on from here.
+    await pickLook(page, FOLLOW);
+    await expect.poll(() => shownTime(page)).toBe('day');
+    await expect(button).toHaveAttribute('data-following', 'true');
   });
 
   test('the look the clock gives can be chosen and kept', async ({ page }) => {
@@ -715,6 +775,21 @@ test.describe('scripts a page does not need', () => {
     await expect(page.locator('.mermaid-container svg').first()).toBeVisible();
   });
 
+  test('only a post with code downloads the code highlighter', async ({
+    page,
+  }) => {
+    // A name from inside highlight.js itself, not from the code that calls it.
+    const hasEngine = async (path: string) =>
+      (await scriptsOf(page, path)).includes('classPrefix');
+    expect(await hasEngine('/posts/confusion-about-load-balancers')).toBe(
+      false
+    );
+    expect(await hasEngine('/posts/why-not-px')).toBe(true);
+    await expect(
+      page.locator('pre code [class^="hljs-"]').first()
+    ).toBeVisible();
+  });
+
   test('with no analytics key, the analytics library is not downloaded', async ({
     page,
   }) => {
@@ -905,6 +980,12 @@ test.describe('design polish', () => {
 });
 
 test.describe('a note points at its sentence', () => {
+  // Midday, so the accent is the day one whatever the real hour is.
+  test.use({ timezoneId: ZONE });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(clockAt('12:00'));
+  });
+
   const linked = (page: Page) =>
     page.evaluate(() =>
       [...document.querySelectorAll('[data-sent][data-linked]')].map(
@@ -1137,11 +1218,44 @@ test.describe('not found', () => {
     ).toHaveAttribute('href', '/');
   });
 
-  test('unknown project gets the 404 page', async ({ page }) => {
-    await page.goto('/projects/nope');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Is this page here?' })
-    ).toBeVisible();
+  // These answer 200: the page shell is sent before the name is looked up,
+  // and the page is marked noindex instead. A real 404 would need a proxy in
+  // front of every project and work page.
+  for (const path of ['/projects/nope', '/work/nope']) {
+    test(`${path} gets the 404 page and is kept out of search`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Is this page here?' })
+      ).toBeVisible();
+      const robots = await page
+        .locator('meta[name="robots"]')
+        .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')));
+      expect(robots.length).toBeGreaterThan(0);
+      for (const rule of robots) {
+        expect(rule).toContain('noindex');
+      }
+    });
+  }
+});
+
+test.describe('sitemap', () => {
+  test('every address in the sitemap is a page on this site', async ({
+    request,
+  }) => {
+    const xml = await (await request.get('/sitemap.xml')).text();
+    const paths = [...xml.matchAll(SITEMAP_LOC)].map(
+      (found) => new URL(found[1]).pathname
+    );
+    expect(paths.length).toBeGreaterThan(20);
+    const answers = await Promise.all(
+      paths.map(async (path) => ({
+        path,
+        status: (await request.get(path)).status(),
+      }))
+    );
+    expect(answers.filter((answer) => answer.status !== 200)).toEqual([]);
   });
 });
 
@@ -1229,20 +1343,31 @@ test.describe('home playback', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 3000 });
     await page.goto('/');
-    const places = await page.evaluate(async () => {
+    const samples = await page.evaluate(async () => {
       const head = document.querySelector('[data-playhead]');
-      const seen: number[] = [];
+      const seen: { x: number; at: number }[] = [];
       for (let i = 0; i < 25; i += 1) {
-        seen.push(head?.getBoundingClientRect().left ?? 0);
+        seen.push({
+          x: head?.getBoundingClientRect().left ?? 0,
+          at: performance.now(),
+        });
         await new Promise((done) => setTimeout(done, 100));
       }
       return seen;
     });
-    const steps = places.slice(1).map((x, i) => x - (places.at(i) ?? 0));
-    // Never backwards, and no jump of several ticks at once.
-    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...steps)).toBeLessThan(16);
-    expect(places.at(-1) ?? 0).toBeGreaterThan(places.at(0) ?? 0);
+    // Pixels per millisecond between samples: a slow machine stretches the
+    // gap between two samples, and the distance with it, but not the speed.
+    const speeds = samples.slice(1).map((now, i) => {
+      const before = samples.at(i) ?? now;
+      return (now.x - before.x) / Math.max(1, now.at - before.at);
+    });
+    const overall =
+      ((samples.at(-1)?.x ?? 0) - (samples.at(0)?.x ?? 0)) /
+      ((samples.at(-1)?.at ?? 1) - (samples.at(0)?.at ?? 0));
+    expect(overall).toBeGreaterThan(0);
+    // Never backwards, and never a burst several times the steady speed.
+    expect(Math.min(...speeds)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...speeds)).toBeLessThan(overall * BURST);
   });
 
   test('with storage blocked the home page still plays', async ({ page }) => {
@@ -2302,6 +2427,33 @@ test.describe('footer sky', () => {
   /** How many dots are drawn on the footer clouds that are shown, all together. */
   const cloudDots = async (page: Page) =>
     cloudsOf(await parts(page)).reduce((sum, cloud) => sum + cloud.drawn, 0);
+
+  test('clouds grown a few dots at a time end up the same as clouds drawn at once', async ({
+    page,
+    browser,
+  }) => {
+    /** The picture on each cloud canvas, once the clouds are all out. */
+    const pictures = async (target: Page) => {
+      const sky = await openFooter(target);
+      await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
+      return sky.evaluate((el) =>
+        [...el.querySelectorAll<HTMLCanvasElement>('canvas.sky-cloud')].map(
+          (canvas) => canvas.toDataURL()
+        )
+      );
+    };
+    const grown = await pictures(page);
+    const context = await browser.newContext({
+      reducedMotion: 'reduce',
+      timezoneId: ZONE,
+    });
+    const calm = await context.newPage();
+    await calm.clock.setFixedTime(clockAt('12:00'));
+    const atOnce = await pictures(calm);
+    await context.close();
+    expect(grown.length).toBeGreaterThan(0);
+    expect(grown).toEqual(atOnce);
+  });
 
   test('clouds drift over the hills on an inner page and the birds cross once', async ({
     page,

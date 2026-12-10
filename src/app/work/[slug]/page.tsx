@@ -30,6 +30,8 @@ export async function generateMetadata({
   if (!experience) {
     return {
       title: 'Work not found',
+      // The layout says "index"; a page that is not there must not.
+      robots: { index: false, follow: false },
     };
   }
 

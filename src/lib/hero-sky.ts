@@ -144,18 +144,38 @@ export function paintSpecks(
   ink: { rgb: string; strength: number }
 ): void {
   const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
-  canvas.width = Math.round(size.width * dpr);
-  canvas.height = Math.round(size.height * dpr);
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     return;
   }
+  const scene = `${size.width}x${size.height}@${dpr}|${ink.rgb}|${ink.strength}`;
+  const before = painted.get(canvas);
+  // The same picture with more dots (a cloud growing): only the new ones are
+  // drawn, on top and in the same order, so the pixels come out the same.
+  const carriesOn =
+    before?.scene === scene &&
+    before.count > 0 &&
+    before.count <= specks.length &&
+    before.first === specks.at(0);
+  const from = carriesOn ? before.count : 0;
+  if (!carriesOn) {
+    // Setting the size also wipes the canvas.
+    canvas.width = Math.round(size.width * dpr);
+    canvas.height = Math.round(size.height * dpr);
+  }
+  painted.set(canvas, { scene, count: specks.length, first: specks.at(0) });
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = `rgb(${ink.rgb})`;
-  for (const speck of specks) {
+  for (const speck of specks.slice(from)) {
     ctx.globalAlpha = speck.a * ink.strength;
     ctx.beginPath();
     ctx.arc(speck.x, speck.y, speck.r, 0, TURN);
     ctx.fill();
   }
 }
+
+/** What each canvas shows now, so a growing picture can be added to. */
+const painted = new WeakMap<
+  HTMLCanvasElement,
+  { scene: string; count: number; first: Speck | undefined }
+>();

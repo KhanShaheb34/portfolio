@@ -9,13 +9,6 @@ const nextConfig: NextConfig = {
     mdxRs: false,
     exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === '1',
   },
-  webpack: (config, { dev, isServer }) => {
-    // Disable caching to resolve snapshot dependencies issue
-    if (!(dev || isServer)) {
-      config.cache = false;
-    }
-    return config;
-  },
   redirects() {
     return Promise.resolve([
       {

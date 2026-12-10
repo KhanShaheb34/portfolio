@@ -421,7 +421,7 @@ export function usePlayback(data: Conversation): Playback {
   const timed = snapshot(data, toClock(play, now, data.rate));
   const snap = calm ? calmed(data, timed) : timed;
 
-  // Silent playback reached the end: remember it, so the next visit opens finished.
+  // Silent playback reached the end: the page is finished from here on.
   const played = play.mode === 'silent' && snap.done;
   useEffect(() => {
     if (played) {
