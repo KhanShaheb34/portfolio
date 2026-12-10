@@ -16,6 +16,7 @@ import {
   getExperienceSlugs,
   getNextExperience,
 } from '@/lib/experiences';
+import { shareMeta } from '@/lib/share';
 
 type WorkPageProps = {
   params: Promise<{ slug: string }>;
@@ -35,11 +36,14 @@ export async function generateMetadata({
     };
   }
 
-  return {
-    title: `${experience.position} at ${experience.company} | Shakirul Hasan Khan`,
+  return shareMeta({
+    title: `${experience.position} at ${experience.company}`,
     description: experience.description,
+    path: `/work/${slug}`,
+    card: `work-${slug}`,
+    type: 'article',
     keywords: experience.technologies,
-  };
+  });
 }
 
 export function generateStaticParams() {

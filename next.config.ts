@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   },
   rewrites() {
     return Promise.resolve([
+      // The share picture's old address, still in caches and old posts.
+      { source: '/opengraph-image', destination: '/share/home' },
       {
         source: '/relay-RpyN/static/:path*',
         destination: 'https://us-assets.i.posthog.com/static/:path*',

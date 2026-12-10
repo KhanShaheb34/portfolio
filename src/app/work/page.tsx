@@ -10,13 +10,16 @@ import {
   firstYear,
   getAllExperiences,
 } from '@/lib/experiences';
+import { shareMeta } from '@/lib/share';
 import { numberWord } from '@/lib/text';
 
-export const metadata: Metadata = {
-  title: 'Work | Shakirul Hasan Khan',
+export const metadata: Metadata = shareMeta({
+  title: 'Work',
   description:
     'Where Shakirul Hasan Khan has worked, and what shipped at each place.',
-};
+  path: '/work',
+  card: 'work',
+});
 
 export default function WorkPage() {
   const roles = getAllExperiences();

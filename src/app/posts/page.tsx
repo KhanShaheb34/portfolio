@@ -12,13 +12,16 @@ import portfolioData from '@/data/portfolio.json' with { type: 'json' };
 import { getAllPosts, kindLabel } from '@/lib/blog';
 import { formatShortDate, formatYear } from '@/lib/dates';
 import { getProjectBySlug, impactLines } from '@/lib/projects';
+import { shareMeta } from '@/lib/share';
 import { firstSentence } from '@/lib/text';
 
-export const metadata: Metadata = {
-  title: 'Writing | Shakirul Hasan Khan',
+export const metadata: Metadata = shareMeta({
+  title: 'Writing',
   description:
     'System design, mostly, and the occasional question that confused me.',
-};
+  path: '/posts',
+  card: 'writing',
+});
 
 export default function PostsPage() {
   const posts = getAllPosts();

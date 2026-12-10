@@ -6,13 +6,16 @@ import PageFoot from '@/components/transcript/PageFoot';
 import PageShell from '@/components/transcript/PageShell';
 import RichText from '@/components/transcript/RichText';
 import { getOrderedProjects, impactLines } from '@/lib/projects';
+import { shareMeta } from '@/lib/share';
 import { numberWord } from '@/lib/text';
 
-export const metadata: Metadata = {
-  title: 'Projects | Shakirul Hasan Khan',
+export const metadata: Metadata = shareMeta({
+  title: 'Projects',
   description:
     'Things Shakirul Hasan Khan has made: a meeting agent, a book, and the tools he needed that week.',
-};
+  path: '/projects',
+  card: 'projects',
+});
 
 export default function ProjectsPage() {
   const projects = getOrderedProjects();

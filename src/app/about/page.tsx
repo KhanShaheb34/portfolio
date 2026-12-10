@@ -9,32 +9,17 @@ import QA from '@/components/transcript/QA';
 import RichText from '@/components/transcript/RichText';
 import Transcript from '@/components/transcript/Transcript';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
+import { shareMeta } from '@/lib/share';
 import { firstSentence } from '@/lib/text';
 
-const TITLE = 'About | Shakirul Hasan Khan';
-const DESCRIPTION =
-  'Where Shakirul Hasan Khan studied, what he published, what he teaches, and how to reach him.';
-
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  // A page's own block replaces the site-wide one, so a shared link to this
-  // page shows this page's title and address, not the home page's.
-  openGraph: {
-    type: 'profile',
-    url: 'https://shakirul.com/about',
-    title: TITLE,
-    description: DESCRIPTION,
-    siteName: 'Shakirul Hasan Khan',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    site: '@shaakirul',
-    creator: '@shaakirul',
-    title: TITLE,
-    description: DESCRIPTION,
-  },
-};
+export const metadata: Metadata = shareMeta({
+  title: 'About',
+  description:
+    'Where Shakirul Hasan Khan studied, what he published, what he teaches, and how to reach him.',
+  path: '/about',
+  card: 'about',
+  type: 'profile',
+});
 
 // One phrase to mark in peach per answer. A phrase that is not in the text is
 // simply not marked, so a copy edit in portfolio.json cannot break the page.

@@ -17,6 +17,8 @@ const WORK_URL = /\/work$/;
 const ABOUT_URL = /\/about$/;
 /** How many times the steady speed the playhead may reach between two samples. */
 const BURST = 2.5;
+const MIN_CARD_BYTES = 10_000;
+const MAX_CARD_BYTES = 300_000;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
@@ -673,24 +675,6 @@ test.describe('work', () => {
 });
 
 test.describe('about', () => {
-  test('a shared link to about carries its own title and address', async ({
-    page,
-  }) => {
-    await page.goto('/about');
-    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
-      'content',
-      'About | Shakirul Hasan Khan'
-    );
-    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
-      'content',
-      'https://shakirul.com/about'
-    );
-    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
-      'content',
-      'About | Shakirul Hasan Khan'
-    );
-  });
-
   test('hobbies that have somewhere to go are linked', async ({ page }) => {
     await page.goto('/about');
     await expect(
@@ -1256,6 +1240,109 @@ test.describe('sitemap', () => {
       }))
     );
     expect(answers.filter((answer) => answer.status !== 200)).toEqual([]);
+  });
+});
+
+test.describe('share cards', () => {
+  // What a link shows when it is pasted into X, Facebook, LinkedIn or a chat.
+  const PAGES = [
+    { path: '/', title: 'Shakirul Hasan Khan', type: 'website' },
+    { path: '/about', title: 'About', type: 'profile' },
+    { path: '/work', title: 'Work', type: 'website' },
+    { path: '/projects', title: 'Projects', type: 'website' },
+    { path: '/posts', title: 'Writing', type: 'website' },
+    {
+      path: '/work/ramble',
+      title: 'Software Engineer at Ramble',
+      type: 'article',
+    },
+    { path: '/projects/trak', title: 'trak.sh', type: 'article' },
+    {
+      path: '/posts/why-not-px',
+      title: 'Why Should You Not Use px?',
+      type: 'article',
+    },
+    {
+      path: '/posts/confusion-about-load-balancers',
+      title: 'I confused myself thinking about Load Balancers',
+      type: 'article',
+    },
+  ];
+  const SITE = 'https://shakirul.com';
+
+  for (const { path, title, type } of PAGES) {
+    test(`${path} has its own title, address and picture`, async ({
+      page,
+      request,
+    }) => {
+      await page.goto(path);
+      const meta = (name: string) =>
+        page
+          .locator(`meta[property="${name}"], meta[name="${name}"]`)
+          .first()
+          .getAttribute('content');
+      const address = path === '/' ? SITE : `${SITE}${path}`;
+      expect(await meta('og:title')).toBe(title);
+      expect(await meta('twitter:title')).toBe(title);
+      expect(await meta('og:url')).toBe(address);
+      expect(await meta('og:type')).toBe(type);
+      expect(await meta('og:site_name')).toBe('Shakirul Hasan Khan');
+      expect(await meta('twitter:card')).toBe('summary_large_image');
+      expect(await meta('og:description')).toBe(await meta('description'));
+      expect(await meta('twitter:description')).toBe(await meta('description'));
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        address
+      );
+      // A full address on this site, the same picture for both, and it loads.
+      const picture = (await meta('og:image')) ?? '';
+      expect(picture.startsWith(`${SITE}/share/`)).toBe(true);
+      expect(await meta('twitter:image')).toBe(picture);
+      expect(await meta('og:image:width')).toBe('1200');
+      expect(await meta('og:image:height')).toBe('630');
+      expect((await meta('og:image:alt')) ?? '').toContain(title);
+      const image = await request.get(new URL(picture).pathname);
+      expect(image.status()).toBe(200);
+      expect(image.headers()['content-type']).toBe('image/png');
+      // Big enough to be a drawn card, small enough for every platform.
+      const bytes = (await image.body()).length;
+      expect(bytes).toBeGreaterThan(MIN_CARD_BYTES);
+      expect(bytes).toBeLessThan(MAX_CARD_BYTES);
+    });
+  }
+
+  test('every page has a different picture', async ({ page }) => {
+    const pictures: string[] = [];
+    for (const { path } of PAGES) {
+      await page.goto(path);
+      pictures.push(
+        (await page
+          .locator('meta[property="og:image"]')
+          .first()
+          .getAttribute('content')) ?? ''
+      );
+    }
+    expect(new Set(pictures).size).toBe(PAGES.length);
+  });
+
+  test('a picture that was never made is not found', async ({ request }) => {
+    expect((await request.get('/share/nope')).status()).toBe(404);
+  });
+
+  test('the old picture address still works', async ({ request }) => {
+    const image = await request.get('/opengraph-image');
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toBe('image/png');
+  });
+
+  test('the web app manifest the page names is there', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/');
+    const href =
+      (await page.locator('link[rel="manifest"]').getAttribute('href')) ?? '';
+    expect((await request.get(href)).status()).toBe(200);
   });
 });
 

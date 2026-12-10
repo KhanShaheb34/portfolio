@@ -123,6 +123,11 @@ export function getAllPosts(): BlogPostMeta[] {
     .sort(byNewest);
 }
 
+/** Every entry with a page on this site, listed or not. */
+export function getLocalPosts(): BlogPostMeta[] {
+  return posts.filter((post) => !post.externalUrl).map(toMeta);
+}
+
 export function getPostBySlug(slug: string): BlogPostMeta | null {
   const post = posts.find((p) => p.slug === slug);
   return post ? toMeta(post) : null;
