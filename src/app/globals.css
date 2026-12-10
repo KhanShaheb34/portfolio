@@ -511,13 +511,20 @@
   }
 
   /*
-   * First visit: the script in <head> marks <html data-convo="play"> so the
-   * conversation starts hidden instead of flashing finished. Once the page's
-   * own scripts are running (data-convo-live) the states above take over.
+   * A load that will play: the script in <head> marks <html data-convo="play">
+   * so the conversation starts hidden instead of flashing finished. Once the
+   * page's own scripts are running (data-convo-live) the states above take over.
    */
   html[data-convo="play"] [data-convo-root]:not([data-convo-live])
     :is([data-seg], [data-note]) {
     opacity: 0;
+  }
+
+  /* The playhead waits at the start too, or it would be seen sliding back
+     from the end as the page takes over. */
+  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
+    [data-playhead] {
+    left: 0 !important;
   }
 
   /* Phone: two tabs instead of two columns, but only once scripts run. */

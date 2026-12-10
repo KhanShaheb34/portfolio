@@ -146,19 +146,14 @@ export default function ConvoControls({
           <Seek data={data} onSeek={onSeek} position={position} />
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        {position === null ? null : (
-          <span
-            className="lab normal-case tracking-normal"
-            data-testid="elapsed"
-          >
-            {`${clockText(position)} / ${clockText(data.duration)}`}
-          </span>
-        )}
-        <p className="m-0 ml-auto phone:ml-0 phone:text-left text-right text-[0.8125rem] text-muted leading-5">
-          Listen plays an AI voice over soft music. It never starts on its own.
+      {position === null ? null : (
+        <p
+          className="lab mt-2 mb-0 normal-case tracking-normal"
+          data-testid="elapsed"
+        >
+          {`${clockText(position)} / ${clockText(data.duration)}`}
         </p>
-      </div>
+      )}
     </>
   );
 }

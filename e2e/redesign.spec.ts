@@ -860,16 +860,19 @@ test.describe('design polish', () => {
     expect(Math.abs(edges.right)).toBeLessThan(1);
   });
 
-  test('the line under the ruler reads from the left on a phone, from the right on a wide screen', async ({
+  test('nothing is written under the ruler until the voice is in use', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const line = page.getByText('Listen plays an AI voice');
-    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(line).toHaveCSS('text-align', 'left');
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(line).toHaveCSS('text-align', 'right');
+    await expect(page.getByText('Listen plays an AI voice')).toHaveCount(0);
+    const below = await page.evaluate(() => {
+      const ruler = document.querySelector('[data-convo-root] [data-ruler]');
+      return (
+        ruler?.parentElement?.nextElementSibling?.textContent?.trim() ?? ''
+      );
+    });
+    expect(below).not.toContain('Listen');
   });
 
   for (const width of [390, 1440, 2200]) {
@@ -1191,7 +1194,7 @@ test.describe('home', () => {
 });
 
 test.describe('home playback', () => {
-  test('first visit plays, skip finishes, reload stays finished', async ({
+  test('every load of the home page plays: skip finishes, a refresh plays again', async ({
     page,
   }) => {
     await page.goto('/');
@@ -1200,8 +1203,53 @@ test.describe('home playback', () => {
     await expect(page.getByTestId('status')).toHaveText('Noted');
     await expect(page.locator('[data-seg][data-state="w"]')).toHaveCount(0);
     await page.reload();
-    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(
+      page.locator('[data-seg][data-state="w"]').first()
+    ).toBeAttached();
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
     await page.getByRole('button', { name: 'Replay' }).click();
+    await expect(page.getByTestId('status')).toHaveText('Listening');
+  });
+
+  test('a refresh shows no flash of the finished page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await page.reload({ waitUntil: 'commit' });
+    // Before the page's own scripts run, the script in <head> has hidden it.
+    await expect(page.locator('html')).toHaveAttribute('data-convo', 'play');
+  });
+
+  test('the playhead starts at the start and only ever moves forward', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 3000 });
+    await page.goto('/');
+    const places = await page.evaluate(async () => {
+      const head = document.querySelector('[data-playhead]');
+      const seen: number[] = [];
+      for (let i = 0; i < 25; i += 1) {
+        seen.push(head?.getBoundingClientRect().left ?? 0);
+        await new Promise((done) => setTimeout(done, 100));
+      }
+      return seen;
+    });
+    const steps = places.slice(1).map((x, i) => x - (places.at(i) ?? 0));
+    // Never backwards, and no jump of several ticks at once.
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...steps)).toBeLessThan(16);
+    expect(places.at(-1) ?? 0).toBeGreaterThan(places.at(0) ?? 0);
+  });
+
+  test('with storage blocked the home page still plays', async ({ page }) => {
+    await page.addInitScript(() => {
+      const blocked = () => {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      };
+      Storage.prototype.getItem = blocked;
+      Storage.prototype.setItem = blocked;
+    });
+    await page.goto('/');
     await expect(page.getByTestId('status')).toHaveText('Listening');
   });
 

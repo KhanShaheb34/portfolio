@@ -22,7 +22,8 @@ test('silent: one second into the first block', () => {
   expect(s.sentences.at(0)).toEqual(['f', 's', 'w', 'w']);
   expect(s.sentences.at(1)?.every((x) => x === 'w')).toBe(true);
   expect(s.notes.at(0)).toBe(false);
-  expect(s.percent).toBe(7.4);
+  // One second of the 21.3 the six blocks take, not a count of lines shown.
+  expect(s.percent).toBe(4.7);
   expect(s.active).toBe(true);
   expect(s.done).toBe(false);
 });
@@ -143,4 +144,35 @@ test('seconds read as minutes and seconds', () => {
   expect(clockText(45.9)).toBe('0:45');
   expect(clockText(86.2)).toBe('1:26');
   expect(clockText(-3)).toBe('0:00');
+});
+
+test('silent: the playhead moves evenly with time, not line by line', () => {
+  const at = (first: number) =>
+    snapshot(conversation, { mode: 'silent', elapsed: [first, ...idle] })
+      .percent;
+  // Equal steps in time are equal steps along the ruler, lines or no lines.
+  const steps = [0.5, 1, 1.5, 2, 2.5, 3].map((t) => at(t) - at(t - 0.5));
+  for (const step of steps) {
+    expect(step).toBeCloseTo(2.35, 0);
+  }
+});
+
+test('silent: a finished block counts in full, a waiting one not at all', () => {
+  const lengths = conversation.blocks.map((b) => b.silentDuration);
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const s = snapshot(conversation, {
+    mode: 'silent',
+    // The first block was scrolled past, the second is half way, the rest wait.
+    elapsed: [
+      Number.POSITIVE_INFINITY,
+      (lengths.at(1) ?? 0) / 2,
+      null,
+      null,
+      null,
+      null,
+    ],
+  });
+  const expected =
+    (((lengths.at(0) ?? 0) + (lengths.at(1) ?? 0) / 2) / total) * 100;
+  expect(s.percent).toBeCloseTo(expected, 0);
 });
