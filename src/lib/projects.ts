@@ -72,9 +72,10 @@ export function getNextProject(slug: string): ProjectWithSlug {
 
 /** "What happened" lines: ticked unless the line is listed in `pending`. */
 export function impactLines(project: Project): Line[] {
-  const pending = project.pending ?? [];
-  return project.impact.map((text) => ({
-    text,
-    done: !pending.includes(text),
-  }));
+  return checklist(project.impact, project.pending);
+}
+
+/** Each line ticked, unless it is listed in `pending`. */
+export function checklist(lines: string[], pending: string[] = []): Line[] {
+  return lines.map((text) => ({ text, done: !pending.includes(text) }));
 }

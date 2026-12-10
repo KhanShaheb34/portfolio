@@ -9,6 +9,7 @@ import {
   getNextExperience,
 } from './experiences';
 import {
+  checklist,
   getNextProject,
   getOrderedProjects,
   getProjectBySlug,
@@ -90,4 +91,12 @@ test('names every object has are not projects', () => {
     expect(getProjectBySlug(slug)).toBeNull();
   }
   expect(getProjectBySlug('coterm')?.slug).toBe('coterm');
+});
+
+test('a checklist ticks every line that is not pending', () => {
+  expect(checklist(['a', 'b'], ['b'])).toEqual([
+    { text: 'a', done: true },
+    { text: 'b', done: false },
+  ]);
+  expect(checklist(['a'])).toEqual([{ text: 'a', done: true }]);
 });

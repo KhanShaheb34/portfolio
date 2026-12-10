@@ -106,8 +106,6 @@ export type BlogPostMeta = PostExtras & {
   externalUrl?: string;
 };
 
-export type BlogPost = BlogPostMeta & { content: string };
-
 type PostEntry = BlogPostMeta & { hidden?: boolean };
 
 const byNewest = (a: BlogPostMeta, b: BlogPostMeta) =>
@@ -125,16 +123,9 @@ export function getAllPosts(): BlogPostMeta[] {
     .sort(byNewest);
 }
 
-export function getPostBySlug(slug: string): BlogPost | null {
+export function getPostBySlug(slug: string): BlogPostMeta | null {
   const post = posts.find((p) => p.slug === slug);
-  if (!post) {
-    return null;
-  }
-
-  return {
-    ...toMeta(post),
-    content: '', // Content is now in MDX files
-  };
+  return post ? toMeta(post) : null;
 }
 
 const KIND_LABELS = { post: 'Post', video: 'Talk', book: 'Book' } as const;

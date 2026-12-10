@@ -1,5 +1,5 @@
 import experiencesData from '@/data/experiences.json' with { type: 'json' };
-import type { Line } from './projects';
+import { checklist, type Line } from './projects';
 
 export type Experience = {
   company: string;
@@ -51,11 +51,7 @@ export function getNextExperience(slug: string): ExperienceWithSlug {
 
 /** "What happened" lines: ticked unless the line is listed in `pending`. */
 export function achievementLines(experience: Experience): Line[] {
-  const pending = experience.pending ?? [];
-  return experience.achievements.map((text) => ({
-    text,
-    done: !pending.includes(text),
-  }));
+  return checklist(experience.achievements, experience.pending);
 }
 
 /** The earliest year mentioned in any role's duration. */

@@ -496,22 +496,19 @@ export const HILLS_EVENT = 'hillsphase';
 export type TeaHills = {
   /** Repaint for a new page colour (theme change) or a new hour. */
   setScene(background: string, sky?: Sky): void;
-  /** Grow the picture again from nothing. */
-  replay(): void;
   destroy(): void;
 };
 
 /**
  * Paints the hills on `canvas`. The picture grows once when the canvas first
- * scrolls into view; a click grows it again. With `instant`, or when the
- * visitor asks for reduced motion, it is simply drawn finished.
+ * scrolls into view; a click grows it again. When the visitor asks for
+ * reduced motion, it is simply drawn finished.
  */
 export function mountTeaHills(
   canvas: HTMLCanvasElement,
   opts: {
     background: string;
     sky?: Sky;
-    instant?: boolean;
     /** Told each time the picture starts growing or finishes. */
     onPhase?: (phase: HillsPhase) => void;
   }
@@ -519,7 +516,7 @@ export function mountTeaHills(
   // Asked each time, not once: the visitor can turn reduced motion on while
   // the page is open.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const quiet = () => Boolean(opts.instant) || calm.matches;
+  const quiet = () => calm.matches;
   /**
    * wanted: the footer is, or has been, close enough to be worth working out.
    * built: the dots exist and the canvas is sized.
@@ -630,11 +627,6 @@ export function mountTeaHills(
     frame = requestAnimationFrame(step);
   };
 
-  /**
-   * Rebuild for a new size, colour or sky, keeping how far the picture had
-   * grown. Growing that is under way is not cut short: the next frame carries
-   * on from the same point with the new dots.
-   */
   /** The whole picture at once, with nothing left to play. */
   const finishNow = () => {
     stop();
@@ -643,6 +635,11 @@ export function mountTeaHills(
     enter('grown');
   };
 
+  /**
+   * Rebuild for a new size, colour or sky, keeping how far the picture had
+   * grown. Growing that is under way is not cut short: the next frame carries
+   * on from the same point with the new dots.
+   */
   const rebuild = () => {
     if (!build()) {
       return;
@@ -772,7 +769,6 @@ export function mountTeaHills(
       sky = nextSky;
       refresh();
     },
-    replay,
     destroy() {
       stop();
       near?.disconnect();

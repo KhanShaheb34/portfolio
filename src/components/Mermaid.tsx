@@ -117,12 +117,7 @@ function themeConfig() {
   } as const;
 }
 
-type MermaidProps = {
-  chart: string;
-  className?: string;
-};
-
-const Mermaid = ({ chart, className = '' }: MermaidProps) => {
+const Mermaid = ({ chart }: { chart: string }) => {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -173,7 +168,7 @@ const Mermaid = ({ chart, className = '' }: MermaidProps) => {
 
   return (
     <div
-      className={`mermaid-container mt-[18px] flex justify-center overflow-x-auto ${className}`}
+      className="mermaid-container mt-[18px] flex justify-center overflow-x-auto"
       ref={ref}
     />
   );

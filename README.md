@@ -15,7 +15,7 @@ My personal site. Every page is a short conversation on the left that becomes no
 - **Transcript and Notes Layout** - Two columns on desktop, one column (two tabs on the home page) below 760px
 - **A Home Page That Plays** - Sentences arrive one at a time and drop lines into the notes; Listen plays a voice-over that the page follows. Audio never starts on its own
 - **Nothing Behind Interaction** - With scripts off or reduced motion, every page shows its full text and notes
-- **Light and Dark Themes** - Follows the system on a first visit, then remembers the choice
+- **Four Looks: Morning, Day, Evening, Night** - Follows the clock (night when the system is dark) until a look is picked, then remembers the choice
 - **Tea Hills Footer** - A canvas painting of about 50,000 dots that grows when the footer scrolls into view
 - **MDX Blog** - Write blog posts with MDX for rich, interactive content
 - **Type-Safe** - Full TypeScript implementation with strict type checking
@@ -25,7 +25,7 @@ My personal site. Every page is a short conversation on the left that becomes no
 - **Accessibility** - WCAG compliant with semantic HTML and ARIA attributes
 - **Modern Stack** - Next.js 16 with App Router, React 19, and Tailwind CSS 4
 - **Responsive Design** - Mobile-first approach with adaptive layouts
-- **Syntax Highlighting** - Beautiful code blocks with rehype-highlight
+- **Syntax Highlighting** - Code blocks coloured by highlight.js, downloaded only on posts that have code
 
 ## 🛠️ Tech Stack
 
@@ -40,9 +40,7 @@ My personal site. Every page is a short conversation on the left that becomes no
 
 - **[MDX](https://mdxjs.com/)** - Markdown with JSX support
 - **[Mermaid](https://mermaid.js.org/)** - Diagrams in posts
-- **[gray-matter](https://github.com/jonschlinkert/gray-matter)** - Parse frontmatter
-- **[reading-time](https://github.com/ngryman/reading-time)** - Estimate reading time
-- **[rehype-highlight](https://github.com/rehypejs/rehype-highlight)** - Syntax highlighting
+- **[highlight.js](https://highlightjs.org/)** - Syntax highlighting
 
 ### UI & Icons
 
@@ -208,9 +206,8 @@ Colours are CSS variables in `src/app/globals.css`, switched by a `dark` class o
 Create a `.env.local` file for environment-specific configuration:
 
 ```bash
-# Add any API keys or environment-specific variables here
-# Example:
-# NEXT_PUBLIC_ANALYTICS_ID=your_analytics_id
+# Optional. Without it the analytics library is never downloaded.
+# NEXT_PUBLIC_POSTHOG_KEY=your_posthog_key
 ```
 
 ## 🧪 Development
@@ -236,11 +233,8 @@ bun test src
 # End-to-end tests (builds and serves the site on port 3001)
 bun run test:e2e
 
-# Format and fix code with Ultracite
-bunx ultracite format
-
-# Check for issues without fixing
-bunx ultracite lint
+# Format code
+bun run format
 ```
 
 ### Code Quality

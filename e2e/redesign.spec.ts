@@ -715,6 +715,21 @@ test.describe('scripts a page does not need', () => {
     await expect(page.locator('.mermaid-container svg').first()).toBeVisible();
   });
 
+  test('only a post with code downloads the code highlighter', async ({
+    page,
+  }) => {
+    // A name from inside highlight.js itself, not from the code that calls it.
+    const hasEngine = async (path: string) =>
+      (await scriptsOf(page, path)).includes('classPrefix');
+    expect(await hasEngine('/posts/confusion-about-load-balancers')).toBe(
+      false
+    );
+    expect(await hasEngine('/posts/why-not-px')).toBe(true);
+    await expect(
+      page.locator('pre code [class^="hljs-"]').first()
+    ).toBeVisible();
+  });
+
   test('with no analytics key, the analytics library is not downloaded', async ({
     page,
   }) => {
@@ -905,6 +920,12 @@ test.describe('design polish', () => {
 });
 
 test.describe('a note points at its sentence', () => {
+  // Midday, so the accent is the day one whatever the real hour is.
+  test.use({ timezoneId: ZONE });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(clockAt('12:00'));
+  });
+
   const linked = (page: Page) =>
     page.evaluate(() =>
       [...document.querySelectorAll('[data-sent][data-linked]')].map(
@@ -2302,6 +2323,33 @@ test.describe('footer sky', () => {
   /** How many dots are drawn on the footer clouds that are shown, all together. */
   const cloudDots = async (page: Page) =>
     cloudsOf(await parts(page)).reduce((sum, cloud) => sum + cloud.drawn, 0);
+
+  test('clouds grown a few dots at a time end up the same as clouds drawn at once', async ({
+    page,
+    browser,
+  }) => {
+    /** The picture on each cloud canvas, once the clouds are all out. */
+    const pictures = async (target: Page) => {
+      const sky = await openFooter(target);
+      await expect(sky).toHaveAttribute('data-clouds', 'out', GROWN);
+      return sky.evaluate((el) =>
+        [...el.querySelectorAll<HTMLCanvasElement>('canvas.sky-cloud')].map(
+          (canvas) => canvas.toDataURL()
+        )
+      );
+    };
+    const grown = await pictures(page);
+    const context = await browser.newContext({
+      reducedMotion: 'reduce',
+      timezoneId: ZONE,
+    });
+    const calm = await context.newPage();
+    await calm.clock.setFixedTime(clockAt('12:00'));
+    const atOnce = await pictures(calm);
+    await context.close();
+    expect(grown.length).toBeGreaterThan(0);
+    expect(grown).toEqual(atOnce);
+  });
 
   test('clouds drift over the hills on an inner page and the birds cross once', async ({
     page,
