@@ -3,6 +3,7 @@ import { Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
 import SiteFooter from '@/components/site/SiteFooter';
+import { SITE_NAME, SITE_URL, shareMeta } from '@/lib/share';
 import { PRE_PAINT_SCRIPT } from '@/lib/theme';
 import PosthogProvider from './posthog-provider';
 
@@ -19,11 +20,17 @@ const jetbrainsMono = JetBrains_Mono({
   weight: '400',
 });
 
+const DESCRIPTION =
+  "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://shakirul.com'),
-  title: 'Shakirul Hasan Khan',
-  description:
-    "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",
+  metadataBase: new URL(SITE_URL),
+  ...shareMeta({
+    title: SITE_NAME,
+    description: DESCRIPTION,
+    path: '/',
+    card: 'home',
+  }),
   keywords: [
     'Shakirul Hasan Khan',
     'Software Engineer',
@@ -37,34 +44,9 @@ export const metadata: Metadata = {
     'Python',
     'Swift',
   ],
-  authors: [{ name: 'Shakirul Hasan Khan' }],
-  creator: 'Shakirul Hasan Khan',
-  publisher: 'Shakirul Hasan Khan',
-  openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    url: 'https://shakirul.com',
-    title: 'Shakirul Hasan Khan',
-    description:
-      "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",
-    siteName: 'Shakirul Hasan Khan',
-    images: [
-      {
-        url: 'https://shakirul.com/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Shakirul Hasan Khan, software engineer',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Shakirul Hasan Khan',
-    description:
-      "Software engineer in Bangladesh. I work on Peaches at Ramble and write Montu Mia's System Design.",
-    site: '@shaakirul',
-    creator: '@shaakirul',
-  },
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   robots: {
     index: true,
     follow: true,
@@ -88,7 +70,6 @@ export const metadata: Metadata = {
       },
     ],
   },
-  manifest: '/manifest.json',
 };
 
 export default function RootLayout({

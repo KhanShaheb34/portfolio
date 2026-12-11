@@ -1,35 +1,8 @@
+import { postMeta } from '@/lib/share';
 import Image from "next/image";
 import confusionAboutLb from "./confusion-about-lb.png";
 
-export const metadata = {
-  title:
-    "I confused myself thinking about Load Balancers | Shakirul Hasan Khan",
-  description:
-    'I mixed up load balancers and DNS. This is me drawing the path until it made sense.',
-  openGraph: {
-    title: "I confused myself thinking about Load Balancers",
-    description:
-      'I mixed up load balancers and DNS. This is me drawing the path until it made sense.',
-    type: "article",
-    publishedTime: "2025-11-25",
-    authors: ["Shakirul Hasan Khan"],
-    tags: [
-      "System Design",
-      "Load Balancer",
-      "DNS",
-      "Networking",
-      "Architecture",
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: "@shaakirul",
-    creator: "@shaakirul",
-    title: "I confused myself thinking about Load Balancers",
-    description:
-      'I mixed up load balancers and DNS. This is me drawing the path until it made sense.',
-  },
-};
+export const metadata = postMeta('confusion-about-load-balancers');
 
 I confused myself thinking about Load Balancers yesterday 😵‍💫
 

@@ -2,9 +2,10 @@ import type { MetadataRoute } from 'next';
 import experiencesData from '@/data/experiences.json' with { type: 'json' };
 import { getAllPosts } from '@/lib/blog';
 import { getProjectSlugs } from '@/lib/projects';
+import { SITE_URL } from '@/lib/share';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://shakirul.com';
+  const baseUrl = SITE_URL;
 
   // Entries that link to another site have no page here.
   const posts = getAllPosts().filter((post) => !post.externalUrl);

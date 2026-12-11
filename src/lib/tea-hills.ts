@@ -68,7 +68,8 @@ const NO_OBSERVER_DELAY_MS = 1800;
 const MAX_DPR = 2;
 /** Past 1, so the last dots are certainly drawn. */
 const ALL = 2;
-const PAGE_LIGHT: RGB = [251, 251, 250];
+/** The light page colour, which the haze fades into. */
+export const PAGE_LIGHT: RGB = [251, 251, 250];
 const HEX = /^#([0-9a-f]{6})$/i;
 
 const LAYERS: Layer[] = [

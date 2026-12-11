@@ -17,6 +17,7 @@ import {
   impactLines,
   type Project,
 } from '@/lib/projects';
+import { shareMeta } from '@/lib/share';
 
 type ProjectPageProps = {
   params: Promise<{
@@ -153,26 +154,11 @@ export async function generateMetadata({ params }: ProjectPageProps) {
     };
   }
 
-  const firstImage = project.images[0];
-
-  return {
-    title: `${project.title} | Shakirul Hasan Khan`,
+  return shareMeta({
+    title: project.title,
     description: project.description,
-    openGraph: {
-      title: project.title,
-      description: project.description,
-      type: 'article',
-      ...(firstImage
-        ? { images: [{ url: firstImage, alt: project.title }] }
-        : {}),
-    },
-    twitter: {
-      card: 'summary_large_image',
-      site: '@shaakirul',
-      creator: '@shaakirul',
-      title: project.title,
-      description: project.description,
-      ...(firstImage ? { images: [firstImage] } : {}),
-    },
-  };
+    path: `/projects/${slug}`,
+    card: `project-${slug}`,
+    type: 'article',
+  });
 }
