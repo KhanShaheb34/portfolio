@@ -1,147 +1,146 @@
 'use client';
 
-import mermaid from 'mermaid';
 import { useEffect, useRef } from 'react';
+import { THEME_EVENT } from '@/lib/theme';
 
 const MERMAID_ID_PREFIX = 'mermaid-';
 const MERMAID_ID_RADIX = 36;
 const MERMAID_ID_SLICE_START = 2;
 const MERMAID_ID_SLICE_END = 9;
 
-const MERMAID_THEME_CONFIG = {
-  startOnLoad: true,
-  theme: 'base',
-  securityLevel: 'strict',
-  themeVariables: {
-    background: 'transparent',
-    primaryColor: '#1e1b16',
-    primaryTextColor: '#efefef',
-    primaryBorderColor: '#ffe0c2',
-    secondaryColor: '#25221c',
-    secondaryTextColor: '#efefef',
-    secondaryBorderColor: '#ffe0c2',
-    tertiaryColor: '#2d2921',
-    tertiaryTextColor: '#efefef',
-    tertiaryBorderColor: '#ffe0c2',
-    lineColor: '#ffe0c2',
-    textColor: '#efefef',
-    nodeTextColor: '#efefef',
-    mainBkg: '#1e1b16',
-    fontFamily: 'var(--font-fira-mono), monospace',
-    edgeLabelBackground: '#1e1b16',
-    clusterBkg: '#1e1b16',
-    clusterBorder: '#ffe0c2',
-    er__entityFill: '#1e1b16',
-    er__entityStroke: '#ffe0c2',
-    er__entityTextColor: '#efefef',
-    er__attributeFill: '#25221c',
-    er__attributeStroke: '#ffe0c2',
-    er__attributeTextColor: '#efefef',
-    erEntityFill: '#1e1b16',
-    erEntityStroke: '#ffe0c2',
-    erEntityTextColor: '#efefef',
-    erAttributeFill: '#25221c',
-    erAttributeStroke: '#ffe0c2',
-    erAttributeTextColor: '#efefef',
-    erAttributeFillEven: '#1e1b16',
-    erAttributeFillOdd: '#25221c',
-    colorScale: [
-      '#f59e0b',
-      '#22d3ee',
-      '#a855f7',
-      '#22c55e',
-      '#f472b6',
-      '#facc15',
-      '#ef4444',
-    ],
-    pie1: '#f59e0b',
-    pie2: '#22d3ee',
-    pie3: '#a855f7',
-    pie4: '#22c55e',
-    pie5: '#f472b6',
-    pie6: '#facc15',
-    pie7: '#ef4444',
-    git0: '#f59e0b',
-    git1: '#22d3ee',
-    git2: '#a855f7',
-    git3: '#22c55e',
-    gitBranchLabelColor: '#efefef',
-    gitBranchLabelBackground: '#1e1b16',
-    gitInv0: '#1e1b16',
-    gitLabelColor: '#efefef',
-  },
-  themeCSS: `
-    .er-diagram rect.er-entityBox,
-    .er-diagram rect.er-entityLabel,
-    .er-diagram rect.er-entityAttribute,
-    .er-diagram rect.er-relationshipLabel {
-      fill: #1e1b16 !important;
-      stroke: #ffe0c2 !important;
-    }
-    .er-diagram g.entity > g path[stroke="none"],
-    .er-diagram g.entity rect.er-entityAttribute,
-    .er-diagram g.entity rect.er-entityAttributeLabel,
-    .er-diagram g.entity rect[class*="row-rect"] {
-      fill: #25221c !important;
-    }
-    .er-diagram g.entity > g:first-of-type path[stroke="none"],
-    .er-diagram g.entity > g:first-of-type rect {
-      fill: #1e1b16 !important;
-    }
-    .er-diagram text {
-      fill: #efefef !important;
-    }
-    .er-diagram line,
-    .er-diagram path {
-      stroke: #ffe0c2 !important;
-    }
-    .pieTitle,
-    .pieLabel,
-    .label text,
-    .slice text {
-      fill: #efefef !important;
-    }
-    .pieSection path {
-      stroke: #1e1b16;
-      stroke-width: 2px;
-    }
-    .gitLabel text,
-    .commitLabel {
-      fill: #efefef !important;
-    }
-    .gitLabel rect {
-      fill: #1e1b16;
-      stroke: #ffe0c2;
-    }
-  `,
-} as const;
+// Series colours for pie and git diagrams, readable on both themes.
+const PEACH = '#ee8155';
+const BLUE = '#3b82a6';
+const VIOLET = '#8b6fc0';
+const GREEN = '#4f9d69';
+const PINK = '#c9638f';
+const GOLD = '#b8922b';
+const RUST = '#c4513f';
+const SERIES = [PEACH, BLUE, VIOLET, GREEN, PINK, GOLD, RUST];
 
-type MermaidProps = {
-  chart: string;
-  className?: string;
-};
+/** Builds the diagram theme from the page's current colour variables. */
+function themeConfig() {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name: string) => styles.getPropertyValue(name).trim();
+  const bg = read('--bg');
+  const ink = read('--ink');
+  const panel = read('--panel');
+  const acc = read('--acc');
+  const muted = read('--muted');
 
-const Mermaid = ({ chart, className = '' }: MermaidProps) => {
+  return {
+    startOnLoad: false,
+    theme: 'base',
+    securityLevel: 'strict',
+    themeVariables: {
+      background: 'transparent',
+      primaryColor: panel,
+      primaryTextColor: ink,
+      primaryBorderColor: muted,
+      secondaryColor: bg,
+      secondaryTextColor: ink,
+      secondaryBorderColor: muted,
+      tertiaryColor: panel,
+      tertiaryTextColor: ink,
+      tertiaryBorderColor: muted,
+      lineColor: muted,
+      textColor: ink,
+      nodeTextColor: ink,
+      mainBkg: panel,
+      fontFamily: 'var(--font-instrument), system-ui, sans-serif',
+      edgeLabelBackground: bg,
+      clusterBkg: bg,
+      clusterBorder: muted,
+      actorBkg: panel,
+      actorBorder: muted,
+      actorTextColor: ink,
+      signalColor: ink,
+      signalTextColor: ink,
+      noteBkgColor: bg,
+      noteBorderColor: acc,
+      noteTextColor: ink,
+      attributeBackgroundColorOdd: bg,
+      attributeBackgroundColorEven: panel,
+      colorScale: SERIES,
+      pie1: PEACH,
+      pie2: BLUE,
+      pie3: VIOLET,
+      pie4: GREEN,
+      pie5: PINK,
+      pie6: GOLD,
+      pie7: RUST,
+      git0: PEACH,
+      git1: BLUE,
+      git2: VIOLET,
+      git3: GREEN,
+      gitBranchLabelColor: ink,
+      gitBranchLabelBackground: panel,
+      gitInv0: panel,
+      gitLabelColor: ink,
+    },
+    themeCSS: `
+      .er-diagram rect.er-entityBox,
+      .er-diagram rect.er-entityLabel,
+      .er-diagram rect.er-entityAttribute,
+      .er-diagram rect.er-relationshipLabel {
+        fill: ${panel} !important;
+        stroke: ${muted} !important;
+      }
+      .er-diagram text,
+      .pieTitle,
+      .pieLabel,
+      .label text,
+      .slice text,
+      .gitLabel text,
+      .commitLabel {
+        fill: ${ink} !important;
+      }
+      .er-diagram line,
+      .er-diagram path {
+        stroke: ${muted} !important;
+      }
+      .erDiagram .row-rect-odd path {
+        fill: ${bg} !important;
+      }
+      .erDiagram .row-rect-even path {
+        fill: ${panel} !important;
+      }
+      .pieSection path {
+        stroke: ${bg};
+        stroke-width: 2px;
+      }
+      .gitLabel rect {
+        fill: ${panel};
+        stroke: ${muted};
+      }
+    `,
+  } as const;
+}
+
+const Mermaid = ({ chart }: { chart: string }) => {
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    mermaid.initialize(MERMAID_THEME_CONFIG);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    if (ref.current) {
+    const draw = () => {
+      const target = ref.current;
+      if (!target) {
+        return;
+      }
       const randomValue = Math.random().toString(MERMAID_ID_RADIX);
       const randomSegment = randomValue.slice(
         MERMAID_ID_SLICE_START,
         MERMAID_ID_SLICE_END
       );
       const id = `${MERMAID_ID_PREFIX}${randomSegment}`;
-      ref.current.innerHTML = '';
 
-      mermaid
-        .render(id, chart)
+      // The engine is large, so it is fetched only where a diagram is drawn.
+      import('mermaid')
+        .then(({ default: mermaid }) => {
+          mermaid.initialize(themeConfig());
+          return mermaid.render(id, chart);
+        })
         .then(({ svg }) => {
           if (ref.current && !cancelled) {
             ref.current.innerHTML = svg;
@@ -152,20 +151,24 @@ const Mermaid = ({ chart, className = '' }: MermaidProps) => {
             ref.current.innerHTML = '';
             const errorElement = document.createElement('pre');
             errorElement.textContent = `Error rendering diagram: ${error.message}`;
-            errorElement.style.color = 'red';
             ref.current.appendChild(errorElement);
           }
         });
-    }
+    };
+
+    draw();
+    // Redraw in the new colours when the visitor switches theme.
+    window.addEventListener(THEME_EVENT, draw);
 
     return () => {
       cancelled = true;
+      window.removeEventListener(THEME_EVENT, draw);
     };
   }, [chart]);
 
   return (
     <div
-      className={`mermaid-container my-8 flex justify-center ${className}`}
+      className="mermaid-container mt-[18px] flex justify-center overflow-x-auto"
       ref={ref}
     />
   );

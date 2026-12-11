@@ -1,0 +1,451 @@
+'use client';
+
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import {
+  type Clock,
+  type Conversation,
+  type Snapshot,
+  snapshot,
+} from '@/lib/conversation';
+import { clock, useAudioClock } from './useAudioClock';
+
+/**
+ * done: everything is on the page.
+ * silent: each block plays when it scrolls into view. `starts` holds the
+ * second each block started (or will start); null means not yet.
+ * listen: the page follows the audio. `time` is the audio position in seconds.
+ */
+type Play =
+  | { mode: 'done' }
+  | { mode: 'silent'; starts: (number | null)[] }
+  | { mode: 'listen'; playing: boolean; time: number };
+
+/** A start so far in the past that the block is simply finished. */
+const FINISHED = Number.NEGATIVE_INFINITY;
+const TICK_MS = 100;
+/** Keep ticking this long after a block ends, so its last transition runs. */
+const SETTLE = 0.3;
+const START_DELAY = 0.2;
+/** Without a scroll observer, play the blocks in order after this long. */
+const FALLBACK_MS = 1500;
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const IN_VIEW = 0.2;
+/** Within this many seconds of the end counts as the end. */
+const END_EPS = 0.05;
+
+const prefersCalm = () => window.matchMedia(REDUCED_MOTION).matches;
+const neverCalm = () => false;
+
+function watchCalm(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/**
+ * With reduced motion nothing is ever hidden: Listen and Replay still move the
+ * status and the ruler, but every line and note stays on the page.
+ */
+function calmed(c: Conversation, timed: Snapshot): Snapshot {
+  const { questions, sentences, notes } = snapshot(c, { mode: 'done' });
+  return { ...timed, questions, sentences, notes };
+}
+
+/** Queue block `index` behind whatever is still playing. */
+function queueBlock(
+  starts: (number | null)[],
+  index: number,
+  lengths: number[]
+): (number | null)[] {
+  // Blocks the visitor scrolled past without seeing are simply finished.
+  const next = starts.map((start, j) =>
+    j < index && start === null ? FINISHED : start
+  );
+  let begin = clock();
+  for (const [j, start] of next.entries()) {
+    if (j !== index && start !== null && Number.isFinite(start)) {
+      begin = Math.max(begin, start + (lengths.at(j) ?? 0));
+    }
+  }
+  return next.map((start, j) => (j === index ? begin : start));
+}
+
+function toClock(play: Play, now: number, rate: number): Clock {
+  if (play.mode === 'listen') {
+    return { mode: 'listen', time: play.time, playing: play.playing };
+  }
+  if (play.mode === 'silent') {
+    return {
+      mode: 'silent',
+      elapsed: play.starts.map((start) =>
+        start === null || now < start ? null : (now - start) * rate
+      ),
+    };
+  }
+  return { mode: 'done' };
+}
+
+/** True while a silent block is playing or queued to play. */
+function isBusy(play: Play, now: number, lengths: number[]): boolean {
+  return (
+    play.mode === 'silent' &&
+    play.starts.some(
+      (start, i) =>
+        start !== null &&
+        Number.isFinite(start) &&
+        now < start + (lengths.at(i) ?? 0) + SETTLE
+    )
+  );
+}
+
+function statusOf(play: Play, done: boolean, busy: boolean): string {
+  if (play.mode === 'listen' && play.playing) {
+    return 'Speaking';
+  }
+  if (done) {
+    return 'Noted';
+  }
+  // Silent and nothing started yet: the first block is about to.
+  const waiting =
+    play.mode === 'silent' && play.starts.every((start) => start === null);
+  return busy || waiting ? 'Listening' : 'Paused';
+}
+
+/**
+ * `ended` is the recording's own end, not the last note: the notes are all
+ * down a few seconds before the voice stops, and a pause in between resumes.
+ */
+function listenLabelOf(play: Play, ended: boolean): string {
+  if (play.mode !== 'listen') {
+    return 'Listen';
+  }
+  if (play.playing) {
+    return 'Pause';
+  }
+  return ended ? 'Listen again' : 'Resume';
+}
+
+export type Playback = {
+  /** True once scripts are running on the page. */
+  live: boolean;
+  snap: Snapshot;
+  status: string;
+  /** Something is playing right now. */
+  moving: boolean;
+  actLabel: string;
+  onAct: () => void;
+  listenLabel: string;
+  onListen: () => void;
+  /** True from the first press of Listen until Skip or Replay. */
+  listening: boolean;
+  /** While listening: where the voice is, in seconds. Otherwise null. */
+  position: number | null;
+  /** While listening: move the voice. It never starts a paused voice. */
+  onSeek: (seconds: number) => void;
+  /** Stop the playback and show everything. */
+  finish: () => void;
+  /** Ref callbacks for the six blocks, for the scroll observer. */
+  blockRefs: ((el: HTMLDivElement | null) => void)[];
+  audioRef: RefObject<HTMLAudioElement | null>;
+  onAudioError: () => void;
+  /** The audio element paused: by us, at its end, or from outside the page. */
+  onAudioPause: () => void;
+  /** The audio element started: by us, or from outside the page. */
+  onAudioPlay: () => void;
+};
+
+/** Starts a silent block when it scrolls into view. */
+function useBlocksInView(
+  active: boolean,
+  count: number,
+  onBlock: (index: number) => void,
+  onNothing: () => void
+) {
+  const els = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+      // No way to know what is on screen: play the blocks in order instead.
+      const fallback = window.setTimeout(onNothing, FALLBACK_MS);
+      return () => window.clearTimeout(fallback);
+    }
+    // With an observer a block only ever starts on screen. A timer here would
+    // play the whole opening below the fold on a short window.
+    const blocks = els.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const hits = entries
+          .filter((entry) => entry.isIntersecting)
+          .map((entry) => blocks.indexOf(entry.target as HTMLDivElement))
+          .filter((index) => index >= 0)
+          .sort((a, b) => a - b);
+        for (const index of hits) {
+          onBlock(index);
+        }
+      },
+      { threshold: IN_VIEW }
+    );
+    for (const el of blocks) {
+      if (el) {
+        observer.observe(el);
+      }
+    }
+    return () => observer.disconnect();
+  }, [active, onBlock, onNothing]);
+
+  return useMemo(
+    () =>
+      Array.from(
+        { length: count },
+        (_, index) => (el: HTMLDivElement | null) => {
+          els.current[index] = el;
+        }
+      ),
+    [count]
+  );
+}
+
+export function usePlayback(data: Conversation): Playback {
+  const [live, setLive] = useState(false);
+  const [play, setPlay] = useState<Play>({ mode: 'done' });
+  const [now, setNow] = useState(0);
+  const audio = useAudioClock(data.duration);
+  // The latest state, for handlers that must read it without waiting for a render.
+  const current = useRef(play);
+  current.current = play;
+
+  const lengths = useMemo(
+    () => data.blocks.map((block) => block.silentDuration / data.rate),
+    [data]
+  );
+
+  // Before the first paint: take over from the pre-paint gate, and decide
+  // whether this visit plays. Layout effect, so nothing flashes finished.
+  // Decided once: Next keeps this page alive while the visitor is on another
+  // one, and coming back must not restart what they were in the middle of.
+  const decided = useRef(false);
+  useLayoutEffect(() => {
+    setLive(true);
+    if (decided.current) {
+      return;
+    }
+    decided.current = true;
+    // Every load of the page plays the conversation, unless motion is reduced.
+    if (!prefersCalm()) {
+      setNow(clock());
+      setPlay({ mode: 'silent', starts: data.blocks.map(() => null) });
+    }
+  }, [data]);
+
+  /** Start times for all six blocks, one after another, from now. */
+  const sequence = useCallback(() => {
+    let t = clock() + START_DELAY;
+    return lengths.map((length) => {
+      const start = t;
+      t += length;
+      return start;
+    });
+  }, [lengths]);
+
+  const playAll = useCallback(() => {
+    audio.stop();
+    setNow(clock());
+    setPlay({ mode: 'silent', starts: sequence() });
+  }, [audio.stop, sequence]);
+
+  const finish = useCallback(() => {
+    audio.stop();
+    setPlay({ mode: 'done' });
+  }, [audio.stop]);
+
+  const startBlock = useCallback(
+    (index: number) => {
+      setNow(clock());
+      setPlay((prev) =>
+        prev.mode === 'silent' && prev.starts.at(index) === null
+          ? { mode: 'silent', starts: queueBlock(prev.starts, index, lengths) }
+          : prev
+      );
+    },
+    [lengths]
+  );
+
+  const playIfIdle = useCallback(() => {
+    setNow(clock());
+    setPlay((prev) =>
+      prev.mode === 'silent' && prev.starts.every((start) => start === null)
+        ? { mode: 'silent', starts: sequence() }
+        : prev
+    );
+  }, [sequence]);
+
+  const blockRefs = useBlocksInView(
+    play.mode === 'silent',
+    data.blocks.length,
+    startBlock,
+    playIfIdle
+  );
+
+  /** Has the recording played to its end? */
+  const endedAt = useCallback(
+    (state: Play) =>
+      state.mode === 'listen' && state.time >= audio.length() - END_EPS,
+    [audio.length]
+  );
+
+  /** Listen, then Pause, then Resume; after the end, Listen again. */
+  const toggleListen = useCallback(() => {
+    const was = current.current;
+    if (was.mode !== 'listen' || endedAt(was)) {
+      audio.begin();
+      setPlay({ mode: 'listen', playing: true, time: 0 });
+    } else if (was.playing) {
+      setPlay({ mode: 'listen', playing: false, time: audio.pause() });
+    } else {
+      setPlay({ mode: 'listen', playing: true, time: audio.resume() });
+    }
+  }, [audio.begin, endedAt, audio.pause, audio.resume]);
+
+  // Moving along the ruler. Only in Listen mode, so only after Listen was
+  // pressed; a paused voice stays paused at the new place.
+  const onSeek = useCallback(
+    (seconds: number) => {
+      const was = current.current;
+      if (was.mode !== 'listen') {
+        return;
+      }
+      const at = audio.seek(seconds);
+      setPlay({ mode: 'listen', playing: was.playing, time: at });
+    },
+    [audio.seek]
+  );
+
+  // The voice stopped without the Pause button: it reached its end, or a media
+  // key, a phone call or another tab paused it. Show what is true.
+  const onAudioPause = useCallback(() => {
+    const was = current.current;
+    if (audio.usingTimer() || was.mode !== 'listen' || !was.playing) {
+      return;
+    }
+    const el = audio.audioRef.current;
+    const over = Boolean(
+      el && (el.ended || el.currentTime >= audio.length() - END_EPS)
+    );
+    const at = over ? audio.finish() : audio.pause();
+    setPlay((prev) =>
+      prev.mode === 'listen' && prev.playing
+        ? { mode: 'listen', playing: false, time: at }
+        : prev
+    );
+  }, [
+    audio.usingTimer,
+    audio.audioRef,
+    audio.length,
+    audio.finish,
+    audio.pause,
+  ]);
+
+  // The voice started without the Listen button (a media key): follow it.
+  const onAudioPlay = useCallback(() => {
+    const was = current.current;
+    if (audio.usingTimer() || (was.mode === 'listen' && was.playing)) {
+      return;
+    }
+    setPlay({ mode: 'listen', playing: true, time: audio.follow() });
+  }, [audio.usingTimer, audio.follow]);
+
+  // Leaving the page stops the voice. Next may keep the page alive while it
+  // is hidden, so on the way back it shows as paused, ready to resume.
+  // A layout effect, with the element captured now: by the time an ordinary
+  // effect cleans up, React has already emptied the ref of a hidden page.
+  useLayoutEffect(() => {
+    const el = audio.audioRef.current;
+    const at = audio.pausedAt();
+    setPlay((prev) =>
+      prev.mode === 'listen' && prev.playing
+        ? { mode: 'listen', playing: false, time: at }
+        : prev
+    );
+    return () => {
+      const was = current.current;
+      if (was.mode === 'listen' && was.playing) {
+        audio.pause();
+      }
+      el?.pause();
+    };
+  }, [audio.pausedAt, audio.pause, audio.audioRef]);
+
+  const busy = isBusy(play, now, lengths);
+  const speaking = play.mode === 'listen' && play.playing;
+
+  // Silent playback: re-render ten times a second while something moves.
+  useEffect(() => {
+    if (!busy) {
+      return;
+    }
+    const id = window.setInterval(() => setNow(clock()), TICK_MS);
+    return () => window.clearInterval(id);
+  }, [busy]);
+
+  // Listen: follow the audio's clock, and stop at its end.
+  useEffect(() => {
+    if (!speaking) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      const time = audio.time(true);
+      const over = time >= audio.length() - END_EPS;
+      const at = over ? audio.finish() : time;
+      setPlay((prev) =>
+        prev.mode === 'listen' && prev.playing
+          ? { mode: 'listen', playing: !over, time: at }
+          : prev
+      );
+    }, TICK_MS);
+    return () => window.clearInterval(id);
+  }, [speaking, audio.time, audio.length, audio.finish]);
+
+  const calm = useSyncExternalStore(watchCalm, prefersCalm, neverCalm);
+  const timed = snapshot(data, toClock(play, now, data.rate));
+  const snap = calm ? calmed(data, timed) : timed;
+
+  // Silent playback reached the end: the page is finished from here on.
+  const played = play.mode === 'silent' && snap.done;
+  useEffect(() => {
+    if (played) {
+      finish();
+    }
+  }, [played, finish]);
+
+  return {
+    live,
+    snap,
+    status: statusOf(play, snap.done, busy),
+    moving: busy || speaking,
+    actLabel: snap.done ? 'Replay' : 'Skip to notes',
+    onAct: snap.done ? playAll : finish,
+    listenLabel: listenLabelOf(play, endedAt(play)),
+    onListen: toggleListen,
+    listening: play.mode === 'listen',
+    position: play.mode === 'listen' ? play.time : null,
+    onSeek,
+    finish,
+    blockRefs,
+    audioRef: audio.audioRef,
+    onAudioError: audio.markFailed,
+    onAudioPause,
+    onAudioPlay,
+  };
+}

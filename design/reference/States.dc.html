@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Small states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBFBFA}
+.th{--tab:#FFFFFF;--bg:#FBFBFA;--ink:#1B1B1F;--muted:#62646B;--panel:#F1F0EC;--acc:#EE8155;--hl:#FFD9C4;--hover:#B4441C;--field:#FFFFFF;--line:rgba(27,27,31,0.35);--tick:rgba(27,27,31,0.28);--hair:rgba(27,27,31,0.14)}
+.th.dark{--tab:#3A3733;--bg:#161514;--ink:#ECEAE6;--muted:#A8A6A0;--panel:#211F1D;--acc:#F0946C;--hl:#5C3626;--hover:#F6B195;--field:#1D1C1A;--line:rgba(236,234,230,0.32);--tick:rgba(236,234,230,0.3);--hair:rgba(236,234,230,0.14)}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:hover{color:var(--hover)}
+.lab{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;line-height:18px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hl{color:inherit;padding:1px 4px;border-radius:4px;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-size:100% 100%;animation:sweep .8s ease .2s both}
+@keyframes sweep{from{background-size:0% 100%}to{background-size:100% 100%}}
+.ck{flex:0 0 14px;height:14px;margin-top:5px;border-radius:4px;background:var(--ink)}
+.ck::after{content:"";display:block;width:4px;height:7.5px;margin:1.5px 0 0 4.5px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.eq span{display:block;width:2px;height:14px;background:var(--acc);transform-origin:50% 100%;transform:scaleY(.2)}
+.eq.on span{animation:eq .9s ease-in-out infinite}
+.eq.on span:nth-child(2){animation-delay:.15s}
+.eq.on span:nth-child(3){animation-delay:.3s}
+.eq.on span:nth-child(4){animation-delay:.45s}
+.eq.on span:nth-child(5){animation-delay:.6s}
+@keyframes eq{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion: reduce){.hl{animation:none}}
+</style>
+</helmet>
+<div class="th {{th}}" style="container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; padding: 32px 0 112px; box-sizing: border-box">
+<div style="max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5cqw, 72px); display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-size: 16px">
+<a href="Main.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Shakirul Hasan Khan</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="E2-Projects.dc.html" style="text-decoration: none; padding: 10px 0">Projects</a>
+<a href="E2-Work.dc.html" style="text-decoration: none; padding: 10px 0">Work</a>
+<a href="Writing.dc.html" style="text-decoration: none; padding: 10px 0">Writing</a>
+<a href="E2-About.dc.html" style="text-decoration: none; padding: 10px 0">About</a>
+<a href="https://shakirul.com/resume" style="text-decoration: none; padding: 10px 0">Resume</a>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{themeLabel}}" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M9 2.75a6.25 6.25 0 010 12.5z" fill="currentColor"></path></svg></button>
+</nav>
+</header>
+
+<p class="lab" style="margin-top: 96px">States</p>
+<h1 style="margin: 12px 0 0; max-width: 760px; font-size: clamp(30px, 3.6cqw, 48px); line-height: 1.12; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance">The small moments.</h1>
+<p style="margin: 20px 0 0; max-width: 620px; font-size: 19px; line-height: 1.55; color: var(--muted); text-wrap: pretty">How the Ask box and the opening of the home page look in each state.</p>
+
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 40px">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px)"></div>
+<div style="position: absolute; left: 0; bottom: 0; width: 2px; height: 22px; background: var(--acc)"></div>
+</div>
+
+<h2 class="lab" style="margin-top: 56px">The Ask box</h2>
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 48px 56px; align-items: flex-start">
+<div style="flex: 1 1 320px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">Resting</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><input id="s-ask-1" type="text" aria-label="Your question" value="{{ empty }}" onChange="{{ noop }}" placeholder="What do you want to know?" style="flex: 1 1 200px; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-family: inherit; font-size: 17px"><button type="button" style="height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Ask</button></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; cursor: pointer">What do you teach?</button></div>
+</div>
+<div style="flex: 1 1 320px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">Thinking</p>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">What do you teach?</p><p style="margin: 0; font-size: 19px; line-height: 1.6; opacity: 0.6; filter: blur(3.5px)">Python and system design at Interactive Cares, guest talks and workshops at SUST.</p><div style="display: flex; flex-wrap: wrap; gap: 10px"><input id="s-ask-2" type="text" aria-label="Your question" value="{{ empty }}" onChange="{{ noop }}" placeholder="What do you want to know?" style="flex: 1 1 200px; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-family: inherit; font-size: 17px"><button type="button" style="height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Ask</button></div>
+</div>
+<div style="flex: 1 1 320px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">Failed</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><input id="s-ask-3" type="text" aria-label="Your question" value="{{ asked }}" onChange="{{ noop }}" placeholder="What do you want to know?" style="flex: 1 1 200px; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-family: inherit; font-size: 17px"><button type="button" style="height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Ask</button></div><p role="alert" style="margin: 0; font-size: 15px; line-height: 1.5"><strong style="font-weight: 600">Not sent.</strong> I couldn't reach the agent just now. Your question is still in the box. Try again, or write to <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.</p>
+</div>
+</div>
+<div style="margin-top: 40px; display: flex; flex-wrap: wrap; gap: 48px 56px; align-items: flex-start">
+<div style="flex: 1 1 320px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">Outside what the site knows</p>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">What is your favourite film?</p><p style="margin: 0; font-size: 19px; line-height: 1.6">I can only answer from what's on this site. Try one of the questions below, or write to <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.</p>
+</div>
+</div>
+
+<h2 class="lab" style="margin-top: 72px">Opening the home page</h2>
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 48px 56px; align-items: flex-start">
+<div style="flex: 1 1 320px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">First visit: the conversation plays</p>
+<div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)"><div class="eq on" aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px"><span></span><span></span><span></span><span></span><span></span></div><span>Listening</span></div><div style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Listen</button><button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Skip to notes</button></div>
+</div>
+<div style="flex: 1 1 320px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">Return visit: already finished</p>
+<div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)"><div class="eq off" aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px"><span></span><span></span><span></span><span></span><span></span></div><span>Noted</span></div><div style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Listen</button><button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Replay</button></div>
+</div>
+<div style="flex: 1 1 320px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">Voice playing</p>
+<div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)"><div class="eq on" aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px"><span></span><span></span><span></span><span></span><span></span></div><span>Speaking</span></div><div style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Pause</button><button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Skip to notes</button></div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+theme() {
+if (this.userTheme) return this.userTheme;
+var p = this.props.theme;
+if (p === 'dark' || p === 'light') return p;
+return 'light';
+}
+flipTheme() {
+this.userTheme = this.theme() === 'dark' ? 'light' : 'dark';
+this.forceUpdate();
+}
+renderVals() {
+var self = this;
+var vals = {};
+var th0 = this.theme();
+vals.th = th0;
+vals.themeLabel = th0 === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme';
+vals.toggleTheme = function () { self.flipTheme(); };
+vals.empty = '';
+vals.asked = 'What was hard about Peaches?';
+vals.noop = function () {};
+return vals;
+}
+}
+</script>
+</body>
+</html>

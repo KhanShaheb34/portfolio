@@ -1,69 +1,125 @@
 import Link from 'next/link';
-import InnerPage from '@/components/InnerPage';
-import SectionLabel from '@/components/SectionLabel';
-import type { BlogPost } from '@/lib/blog';
-import { formatPostDate } from '@/lib/dates';
+import CheckLine from '@/components/transcript/CheckLine';
+import ExternalLink from '@/components/transcript/ExternalLink';
+import NoteGroup from '@/components/transcript/NoteGroup';
+import NotesPanel from '@/components/transcript/NotesPanel';
+import PageFoot from '@/components/transcript/PageFoot';
+import PageShell from '@/components/transcript/PageShell';
+import Transcript from '@/components/transcript/Transcript';
+import { type BlogPostMeta, getNextPost } from '@/lib/blog';
+import { formatLongDate } from '@/lib/dates';
+import { getProjectBySlug } from '@/lib/projects';
 
 type BlogLayoutProps = {
-  post: BlogPost;
+  post: BlogPostMeta;
   children: React.ReactNode;
 };
 
+function listWords(items: string[]): string {
+  if (items.length <= 1) {
+    return items.join('');
+  }
+  return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
+
 export default function BlogLayout({ post, children }: BlogLayoutProps) {
   const postUrl = `https://shakirul.com/posts/${post.slug}`;
+  const next = getNextPost(post.slug);
+  const montu = getProjectBySlug('montu-mia');
+  const published = formatLongDate(post.date);
 
   return (
-    <InnerPage backHref="/posts" backLabel="← Posts">
-      <header className="space-y-4">
-        <SectionLabel as="h1" title="Posts" />
-        <p className="text-md">{post.title}</p>
-        <p className="text-muted text-sm">
-          <time dateTime={post.date}>{formatPostDate(post.date)}</time>
-          {' · '}
-          {post.readingTime}
+    <PageShell
+      current="writing"
+      foot={
+        <PageFoot
+          aside={
+            <Link href="/posts" prefetch>
+              All writing
+            </Link>
+          }
+          next={
+            next
+              ? { label: next.title, href: `/posts/${next.slug}` }
+              : undefined
+          }
+        />
+      }
+      label={
+        <>
+          <Link className="text-muted" href="/posts" prefetch>
+            Writing
+          </Link>{' '}
+          / <time dateTime={post.date}>{published}</time>
+        </>
+      }
+      lede={post.excerpt}
+      title={post.title}
+    >
+      <Transcript>
+        <article className="prose">{children}</article>
+
+        <p className="m-0 text-base text-muted">
+          Share on{' '}
+          <a
+            href={`https://x.com/intent/post?text=${encodeURIComponent(
+              post.title
+            )}&url=${encodeURIComponent(postUrl)}&via=shaakirul`}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            X
+          </a>
+          ,{' '}
+          <a
+            href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
+              postUrl
+            )}`}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            LinkedIn
+          </a>
+          {' or '}
+          <a
+            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+              postUrl
+            )}`}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Facebook
+          </a>
         </p>
-      </header>
+      </Transcript>
 
-      <article className="prose prose-invert prose-lg max-w-none">
-        {children}
-      </article>
-
-      <p className="text-muted text-sm">
-        Share on{' '}
-        <a
-          href={`https://x.com/intent/post?text=${encodeURIComponent(
-            post.title
-          )}&url=${encodeURIComponent(postUrl)}&via=shaakirul`}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          X
-        </a>
-        ,{' '}
-        <a
-          href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
-            postUrl
-          )}`}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          LinkedIn
-        </a>
-        {' or '}
-        <a
-          href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-            postUrl
-          )}`}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Facebook
-        </a>
-      </p>
-
-      <Link className="text-sm" href="/" prefetch={true}>
-        Home
-      </Link>
-    </InnerPage>
+      <NotesPanel>
+        {post.summary?.length ? (
+          <NoteGroup label="The short version">
+            {post.summary.map((line) => (
+              <CheckLine done key={line}>
+                {line}
+              </CheckLine>
+            ))}
+          </NoteGroup>
+        ) : null}
+        {post.analogy ? (
+          <NoteGroup label="The analogy">
+            <p className="m-0">{post.analogy}</p>
+          </NoteGroup>
+        ) : null}
+        <NoteGroup label="Published">
+          <p className="m-0">
+            {published}. {post.readingTime}.
+            {post.alsoOn?.length ? ` Also on ${listWords(post.alsoOn)}.` : ''}
+          </p>
+        </NoteGroup>
+        {montu?.live ? (
+          <NoteGroup label="More like this">
+            <ExternalLink href={montu.live}>{montu.title}</ExternalLink>
+          </NoteGroup>
+        ) : null}
+      </NotesPanel>
+    </PageShell>
   );
 }

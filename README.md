@@ -2,53 +2,56 @@
 
 [![Live Demo](https://img.shields.io/badge/demo-live-brightgreen.svg)](https://shakirul.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Next.js](https://img.shields.io/badge/Next.js-15.4.6-black)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.1.0-blue)](https://reactjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-blue)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)](https://www.typescriptlang.org/)
 
-A modern, performant personal portfolio website showcasing my work, experience, and blog posts. Built with Next.js 15, React 19, TypeScript, and Tailwind CSS 4.
+My personal site. Every page is a short conversation on the left that becomes notes on the right, the way a meeting agent turns talk into notes. Built with Next.js 16, React 19, TypeScript, and Tailwind CSS 4.
 
 🔗 **Live Demo:** [https://shakirul.com/](https://shakirul.com/)
 
 ## ✨ Features
 
-- **Unique Horizontal Scroll Design** - Desktop view with smooth horizontal scrolling, vertical on mobile
+- **Transcript and Notes Layout** - Two columns on desktop, one column (two tabs on the home page) below 760px
+- **A Home Page That Plays** - Sentences arrive one at a time and drop lines into the notes; Listen plays a voice-over that the page follows. Audio never starts on its own
+- **Nothing Behind Interaction** - With scripts off or reduced motion, every page shows its full text and notes
+- **Four Looks: Morning, Day, Evening, Night** - Follows the clock (night when the system is dark) until a look is picked, then remembers the choice
+- **Tea Hills Footer** - A canvas painting of about 50,000 dots that grows when the footer scrolls into view
 - **MDX Blog** - Write blog posts with MDX for rich, interactive content
 - **Type-Safe** - Full TypeScript implementation with strict type checking
 - **SEO Optimized** - Built-in sitemap, robots.txt, and structured data
 - **Performance First** - Optimized for Core Web Vitals with Vercel Analytics
 - **Code Quality** - Enforced with Ultracite (Biome) for formatting and linting
 - **Accessibility** - WCAG compliant with semantic HTML and ARIA attributes
-- **Modern Stack** - Next.js 15 with App Router, React 19, and Tailwind CSS 4
+- **Modern Stack** - Next.js 16 with App Router, React 19, and Tailwind CSS 4
 - **Responsive Design** - Mobile-first approach with adaptive layouts
-- **Syntax Highlighting** - Beautiful code blocks with rehype-highlight
+- **Syntax Highlighting** - Code blocks coloured by highlight.js, downloaded only on posts that have code
 
 ## 🛠️ Tech Stack
 
 ### Core
 
-- **[Next.js 15.4.6](https://nextjs.org/)** - React framework with App Router
-- **[React 19.1.0](https://reactjs.org/)** - UI library
+- **[Next.js 16](https://nextjs.org/)** - React framework with App Router
+- **[React 19](https://reactjs.org/)** - UI library
 - **[TypeScript 5](https://www.typescriptlang.org/)** - Type safety
 - **[Tailwind CSS 4](https://tailwindcss.com/)** - Utility-first styling
 
 ### Content & Data
 
 - **[MDX](https://mdxjs.com/)** - Markdown with JSX support
-- **[next-mdx-remote](https://github.com/hashicorp/next-mdx-remote)** - Load MDX content
-- **[gray-matter](https://github.com/jonschlinkert/gray-matter)** - Parse frontmatter
-- **[reading-time](https://github.com/ngryman/reading-time)** - Estimate reading time
-- **[rehype-highlight](https://github.com/rehypejs/rehype-highlight)** - Syntax highlighting
+- **[Mermaid](https://mermaid.js.org/)** - Diagrams in posts
+- **[highlight.js](https://highlightjs.org/)** - Syntax highlighting
 
 ### UI & Icons
 
-- **[@phosphor-icons/react](https://phosphoricons.com/)** - Icon library
-- **[@tailwindcss/typography](https://tailwindcss.com/docs/typography-plugin)** - Prose styling
+- **Instrument Sans and JetBrains Mono** - Loaded through `next/font`
+- **Canvas** - The footer picture, no dependencies
 
 ### Developer Experience
 
 - **[Ultracite](https://github.com/biomejs/biome)** - Fast code formatter and linter
 - **[Vercel Analytics](https://vercel.com/analytics)** - Performance monitoring
+- **[Playwright](https://playwright.dev/)** - End-to-end tests
 - **[Bun](https://bun.sh/)** - Fast package manager and runtime
 
 ## 🚀 Getting Started
@@ -124,37 +127,38 @@ A modern, performant personal portfolio website showcasing my work, experience, 
 │   │   └── opengraph-image.tsx # OG image generator
 │   │
 │   ├── components/            # React components
-│   │   ├── BlogLayout.tsx     # Blog post layout
+│   │   ├── home/              # Home conversation: playback, listen mode, notes
+│   │   ├── site/              # Header, theme toggle, footer, tea hills
+│   │   ├── transcript/        # Shared page pieces: QA, notes panel, ruler, lists
+│   │   ├── BlogLayout.tsx     # Article layout (MDX on the left, notes on the right)
+│   │   ├── PostShell.tsx      # Shell around an article
 │   │   ├── CodeHighlight.tsx  # Code syntax highlighting
-│   │   ├── Column.tsx         # Layout column component
-│   │   ├── ExperienceCard.tsx # Work experience card
-│   │   ├── InterestCard.tsx   # Interest/hobby card
-│   │   ├── PostCard.tsx       # Blog post card
-│   │   ├── ProjectCard.tsx    # Project card
-│   │   ├── ScrollArrows.tsx   # Navigation arrows
-│   │   ├── Section.tsx        # Content section
-│   │   └── SocialLink.tsx     # Social media link
+│   │   └── Mermaid.tsx        # Mermaid diagrams, themed from the CSS variables
 │   │
 │   ├── data/                  # JSON data files
+│   │   ├── conversation.json  # Home page conversation, notes and timings
 │   │   ├── experiences.json   # Work experience data
 │   │   ├── portfolio.json     # Personal info, intro, interests
 │   │   └── projects.json      # Project showcase data
 │   │
-│   ├── hooks/                 # Custom React hooks
-│   │   └── useColumnVisibility.ts
-│   │
 │   ├── lib/                   # Utility functions
-│   │   ├── blog.ts           # Blog post utilities
-│   │   └── projects.ts       # Project utilities
+│   │   ├── blog.ts            # Blog post list, summaries, reading time
+│   │   ├── conversation.ts    # What the home page shows at a given moment
+│   │   ├── projects.ts        # Project utilities
+│   │   ├── experiences.ts     # Work utilities
+│   │   ├── tea-hills.ts       # The footer drawing
+│   │   └── theme.ts           # Theme storage and events
 │   │
 │   └── mdx-components.tsx     # Custom MDX components
 │
 ├── public/                    # Static assets
+│   ├── audio/                # The home page voice-over
 │   └── icons/                # Favicon and app icons
+│
+├── e2e/                       # Playwright tests
 │
 ├── biome.jsonc               # Biome (Ultracite) configuration
 ├── next.config.ts            # Next.js configuration
-├── tailwind.config.ts        # Tailwind CSS configuration
 ├── tsconfig.json             # TypeScript configuration
 └── package.json              # Dependencies and scripts
 ```
@@ -168,48 +172,32 @@ Update your personal information in the JSON files located in `src/data/`:
 - **`portfolio.json`** - Intro, social links, interests, academic info, hobbies
 - **`projects.json`** - Project showcase with descriptions, tech stack, and links
 - **`experiences.json`** - Work experience with responsibilities and achievements
+- **`conversation.json`** - The home page: questions, answers split into sentences, highlighted phrases, notes, and the timings for silent playback and for the voice-over
+
+Projects and roles take two optional fields: `highlight` (a phrase from `description` to mark in peach) and `pending` (unticked lines under "What happened").
 
 ### Blog Posts
 
-Create new blog posts in `src/app/posts/[slug]/` directory:
-
-```tsx
-// src/app/posts/my-new-post/page.mdx
-import BlogLayout from '@/components/BlogLayout';
-
-export const metadata = {
-  title: 'My New Post',
-  description: 'A brief description of my post',
-  date: '2025-10-17',
-  author: 'Your Name',
-};
-
-# My New Post
-
-Your content here...
-
-export default ({ children }) => (
-  <BlogLayout metadata={metadata}>{children}</BlogLayout>
-);
-```
+Each post is a folder in `src/app/posts/<slug>/` with a `page.mdx` and a `layout.tsx` that wraps it in `PostShell`. Copy an existing post to start. The post's title, date and the optional notes ("The short version", "The analogy") live in `src/lib/blog.ts`; a post without them simply hides those blocks.
 
 ### Styling
 
-Customize colors and fonts in `src/app/globals.css`:
+Colours are CSS variables in `src/app/globals.css`, switched by a `dark` class on `<html>`:
 
 ```css
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #737373;
+  --bg: #fbfbfa; /* page */
+  --ink: #1b1b1f; /* text */
+  --muted: #62646b; /* questions, labels */
+  --panel: #f1f0ec; /* notes panel */
+  --acc: #ee8155; /* link underline, playhead, sun */
+  --hl: #ffd9c4; /* highlight behind a phrase */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #a3a3a3;
-  }
+.dark {
+  --bg: #161514;
+  --ink: #eceae6;
+  /* ... */
 }
 ```
 
@@ -218,9 +206,8 @@ Customize colors and fonts in `src/app/globals.css`:
 Create a `.env.local` file for environment-specific configuration:
 
 ```bash
-# Add any API keys or environment-specific variables here
-# Example:
-# NEXT_PUBLIC_ANALYTICS_ID=your_analytics_id
+# Optional. Without it the analytics library is never downloaded.
+# NEXT_PUBLIC_POSTHOG_KEY=your_posthog_key
 ```
 
 ## 🧪 Development
@@ -240,11 +227,14 @@ bun start
 # Run linter
 bun run lint
 
-# Format and fix code with Ultracite
-bunx ultracite format
+# Unit tests
+bun test src
 
-# Check for issues without fixing
-bunx ultracite lint
+# End-to-end tests (builds and serves the site on port 3001)
+bun run test:e2e
+
+# Format code
+bun run format
 ```
 
 ### Code Quality
@@ -315,24 +305,14 @@ This is a standard Next.js application and can be deployed to:
 
 ### Design Customization
 
-The design uses CSS custom properties for easy theming:
-
-```css
-/* src/app/globals.css */
-:root {
-  --background: #ffffff; /* Main background color */
-  --foreground: #171717; /* Main text color */
-  --muted: #737373; /* Muted text color */
-}
-```
+The design uses the CSS variables above for theming; change them in `src/app/globals.css`.
 
 ### Component Customization
 
-All components are modular and can be easily customized:
-
-- **Layout**: Modify `Column.tsx` and `Section.tsx`
-- **Cards**: Customize card components in `src/components/`
-- **Navigation**: Update `ScrollArrows.tsx` for different navigation
+- **Page layout**: `src/components/transcript/PageShell.tsx` and `Frame.tsx`
+- **Questions, answers and notes**: `QA.tsx`, `NotesPanel.tsx`, `NoteGroup.tsx` in `src/components/transcript/`
+- **Home conversation**: `src/components/home/` and `src/data/conversation.json`
+- **Footer**: `src/components/site/SiteFooter.tsx` and `src/lib/tea-hills.ts`
 
 ## 📝 License
 
@@ -374,7 +354,6 @@ If you have any questions or need help with customization:
 
 - Built with [Next.js](https://nextjs.org/)
 - Styled with [Tailwind CSS](https://tailwindcss.com/)
-- Icons by [Phosphor Icons](https://phosphoricons.com/)
 - Code quality by [Ultracite](https://github.com/KhanShaheb34/ultracite)
 - Hosted on [Vercel](https://vercel.com)
 

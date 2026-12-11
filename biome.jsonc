@@ -1,6 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.2.0/schema.json",
   "extends": ["ultracite"],
+  "files": {
+    // .claude/worktrees holds whole checkouts of this repo, each with its own config.
+    "includes": ["**", "!design", "!.claude/worktrees"]
+  },
   "linter": {
     "rules": {
       "suspicious": {
@@ -10,5 +14,53 @@
         "useFilenamingConvention": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      // Tests state exact expected values; naming each one hides the case.
+      "includes": ["**/*.test.ts", "e2e/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noMagicNumbers": "off"
+          }
+        }
+      }
+    },
+    {
+      // The skies drawn round the footer picture and the home title, and the
+      // hours each time of day runs: their numbers are the design itself.
+      "includes": [
+        "src/lib/sky.ts",
+        "src/lib/time-of-day.ts",
+        "src/lib/hero-sky.ts",
+        "src/components/home/HeroSky.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noMagicNumbers": "off"
+          }
+        }
+      }
+    },
+    {
+      // The footer picture, lifted from the design canvas. Its numbers are the
+      // painting, its random generator is bitwise, and its scene is one long function.
+      "includes": ["src/lib/tea-hills.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noMagicNumbers": "off"
+          },
+          "suspicious": {
+            "noBitwiseOperators": "off"
+          },
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
+          }
+        }
+      }
+    }
+  ]
 }

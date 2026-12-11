@@ -1,0 +1,207 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { TWO_COLUMNS } from '@/components/transcript/columns';
+import RichText from '@/components/transcript/RichText';
+import type { AskReply } from '@/lib/ask/schema';
+import type { Conversation as Data } from '@/lib/conversation';
+import AskBox from './AskBox';
+import AskedPair, { AskFallback } from './AskedPair';
+import ConvoControls from './ConvoControls';
+import ConvoNotes from './ConvoNotes';
+import ConvoTranscript from './ConvoTranscript';
+import { useNoteLinks } from './useNoteLinks';
+import { usePlayback } from './usePlayback';
+
+type Tab = 'transcript' | 'notes';
+
+type Asked = { id: string; question: string; answer: string };
+type AskedNote = { id: string; text: string };
+
+/** The fixed out-of-scope line names the address; link it wherever an answer does. */
+const EMAIL = [{ phrase: 'hi@shakirul.com', href: 'mailto:hi@shakirul.com' }];
+
+type ConversationProps = {
+  data: Data;
+  projectCount: number;
+  askEnabled: boolean;
+};
+
+/** The home page: a transcript that plays and the notes it turns into. */
+export default function Conversation({
+  data,
+  projectCount,
+  askEnabled,
+}: ConversationProps) {
+  const {
+    live,
+    snap,
+    status,
+    moving,
+    actLabel,
+    onAct,
+    listenLabel,
+    onListen,
+    listening,
+    position,
+    onSeek,
+    finish,
+    blockRefs,
+    audioRef,
+    onAudioError,
+    onAudioPause,
+    onAudioPlay,
+  } = usePlayback(data);
+  const [tab, setTab] = useState<Tab>('transcript');
+  const columns = useRef<HTMLDivElement>(null);
+  useNoteLinks(columns);
+  const [asked, setAsked] = useState<Asked[]>([]);
+  const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
+  const noteCount = snap.notes.filter(Boolean).length + askedNotes.length;
+
+  // An answered question joins the transcript; its facts join the notes.
+  const onAsked = (question: string, reply: AskReply) => {
+    const id = `${Date.now()}-${question}`;
+    setAsked((before) => [...before, { id, question, answer: reply.answer }]);
+    setAskedNotes((before) => [
+      ...before,
+      ...[...new Set(reply.notes)].map((text) => ({
+        id: `${id}-${text}`,
+        text,
+      })),
+    ]);
+  };
+
+  // On a phone the notes tab has nothing to show mid-playback, so opening it
+  // finishes the conversation.
+  const openNotes = () => {
+    setTab('notes');
+    if (!(listening || snap.done)) {
+      finish();
+    }
+  };
+
+  // On a phone only one column shows: Skip lands on the notes it promises,
+  // and Replay goes back to the transcript that is about to play.
+  const act = () => {
+    setTab(snap.done ? 'transcript' : 'notes');
+    onAct();
+  };
+
+  return (
+    <div data-convo-live={live ? '' : undefined} data-convo-root>
+      <ConvoControls
+        actLabel={actLabel}
+        data={data}
+        listenLabel={listenLabel}
+        moving={moving}
+        onAct={act}
+        onListen={onListen}
+        onSeek={onSeek}
+        percent={snap.percent}
+        position={position}
+        status={status}
+      />
+
+      {/* biome-ignore lint/a11y/useMediaCaption: the transcript on this page is the caption, and it follows the voice */}
+      <audio
+        onError={onAudioError}
+        onPause={onAudioPause}
+        onPlay={onAudioPlay}
+        preload="none"
+        ref={audioRef}
+        src="/audio/conversation-mix.mp3"
+      />
+
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to two view buttons */}
+      <div
+        aria-label="Show the transcript or the notes"
+        className="convo-tabs sticky top-2 z-[2] mt-8 gap-1.5 rounded-[14px] bg-panel p-1"
+        role="group"
+      >
+        <TabButton
+          label="Transcript"
+          onSelect={() => setTab('transcript')}
+          selected={tab === 'transcript'}
+        />
+        <TabButton
+          label={`Notes · ${noteCount}`}
+          onSelect={openNotes}
+          selected={tab === 'notes'}
+        />
+      </div>
+
+      <div className={`mt-14 gap-y-14 ${TWO_COLUMNS}`} data-cols ref={columns}>
+        <ConvoTranscript
+          blockRefs={blockRefs}
+          blocks={data.blocks}
+          off={tab === 'notes'}
+          questions={snap.questions}
+          sentences={snap.sentences}
+        >
+          {askEnabled ? (
+            <>
+              <div aria-live="polite" className="contents">
+                {asked.map((pair) => (
+                  <AskedPair key={pair.id} question={pair.question}>
+                    <p className="ask-in m-0 text-pretty phone:text-[1.1875rem] text-[1.3125rem] leading-[1.6]">
+                      <RichText links={EMAIL} text={pair.answer} />
+                    </p>
+                  </AskedPair>
+                ))}
+              </div>
+              <AskBox onAsked={onAsked} />
+              <AskFallback className="ask-fallback" />
+            </>
+          ) : (
+            <AskFallback />
+          )}
+        </ConvoTranscript>
+        <ConvoNotes
+          notes={data.notes}
+          off={tab === 'transcript'}
+          projectCount={projectCount}
+          shown={snap.notes}
+        >
+          {askedNotes.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <h3 className="lab">You asked</h3>
+              {askedNotes.map((note) => (
+                <div className="note-in flex gap-2.5" key={note.id}>
+                  <span aria-hidden="true" className="ck" />
+                  <span>
+                    <span className="sr-only">Done: </span>
+                    {note.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </ConvoNotes>
+      </div>
+    </div>
+  );
+}
+
+function TabButton({
+  label,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      aria-pressed={selected}
+      className={`h-11 flex-1 cursor-pointer rounded-[10px] border-0 font-medium text-[0.9375rem] text-ink ${
+        selected ? 'bg-tab' : 'bg-transparent'
+      }`}
+      onClick={onSelect}
+      type="button"
+    >
+      {label}
+    </button>
+  );
+}

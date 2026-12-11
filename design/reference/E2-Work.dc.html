@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Work page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBFBFA}
+.th{--tab:#FFFFFF;--bg:#FBFBFA;--ink:#1B1B1F;--muted:#62646B;--panel:#F1F0EC;--acc:#EE8155;--hl:#FFD9C4;--hover:#B4441C;--field:#FFFFFF;--line:rgba(27,27,31,0.35);--tick:rgba(27,27,31,0.28);--hair:rgba(27,27,31,0.14)}
+.th.dark{--tab:#3A3733;--bg:#161514;--ink:#ECEAE6;--muted:#A8A6A0;--panel:#211F1D;--acc:#F0946C;--hl:#5C3626;--hover:#F6B195;--field:#1D1C1A;--line:rgba(236,234,230,0.32);--tick:rgba(236,234,230,0.3);--hair:rgba(236,234,230,0.14)}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:hover{color:var(--hover)}
+.lab{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;line-height:18px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hl{color:inherit;padding:1px 4px;border-radius:4px;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-size:100% 100%;animation:sweep .8s ease .2s both}
+@keyframes sweep{from{background-size:0% 100%}to{background-size:100% 100%}}
+.ck{flex:0 0 14px;height:14px;margin-top:5px;border-radius:4px;background:var(--ink)}
+.ck::after{content:"";display:block;width:4px;height:7.5px;margin:1.5px 0 0 4.5px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.bx{flex:0 0 14px;height:14px;margin-top:5px;border:1.5px solid var(--muted);border-radius:4px;box-sizing:border-box}
+@media (prefers-reduced-motion: reduce){.hl{animation:none}}
+</style>
+</helmet>
+<div class="th {{th}}" style="container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; padding: 32px 0 112px; box-sizing: border-box">
+<div style="max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5cqw, 72px); display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-size: 16px">
+<a href="Main.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Shakirul Hasan Khan</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="E2-Projects.dc.html" style="text-decoration: none; padding: 10px 0">Projects</a>
+<a href="E2-Work.dc.html" aria-current="page" style="padding: 10px 0">Work</a>
+<a href="Writing.dc.html" style="text-decoration: none; padding: 10px 0">Writing</a>
+<a href="E2-About.dc.html" style="text-decoration: none; padding: 10px 0">About</a>
+<a href="https://shakirul.com/resume" style="text-decoration: none; padding: 10px 0">Resume</a>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{themeLabel}}" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M9 2.75a6.25 6.25 0 010 12.5z" fill="currentColor"></path></svg></button>
+</nav>
+</header>
+
+<p class="lab" style="margin-top: 96px">Work</p>
+<h1 style="margin: 12px 0 0; max-width: 760px; font-size: clamp(30px, 3.6cqw, 48px); line-height: 1.12; font-weight: 500; letter-spacing: -0.02em">Where have you worked?</h1>
+<p style="margin: 20px 0 0; max-width: 620px; font-size: 19px; line-height: 1.55; color: var(--muted); text-wrap: pretty">Eight roles since 2020. Each one in a sentence or two on the left, with what I shipped noted on the right.</p>
+
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 40px">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px)"></div>
+<div style="position: absolute; left: 0; bottom: 0; width: 2px; height: 22px; background: var(--acc)"></div>
+</div>
+
+<div style="margin-top: 56px; display: flex; flex-direction: column; gap: 48px">
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2023 to now</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Software Engineer, Ramble</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">I own <mark class="hl">Peaches, the meeting agent</mark> inside Ramble. Python on the server, TypeScript and React on the web, Swift on Mac and iPhone. Internal beta. No outside users yet.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Owns the meeting agent, server to native apps</span></div>
+<div style="display: flex; gap: 10px"><span class="bx" aria-hidden="true"></span><span>Internal beta. No outside users yet.</span></div>
+<a href="E2-Project.dc.html" style="margin-left: 24px">The Peaches write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2026 to now</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Founding Engineer, Thinking Lab</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">A software company I'm starting in Sylhet with friends. First product is <mark class="hl">HealthERP</mark>, still being built.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Company started in Sylhet, with friends</span></div>
+<div style="display: flex; gap: 10px"><span class="bx" aria-hidden="true"></span><span>HealthERP, still being built</span></div>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2025 to 2026</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Founding Engineer, Ponno</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">Founding engineer on a three-person team. <mark class="hl">RAG over product and order data</mark>, tool-calling agents, the first architecture. Work finished in 2026.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>RAG over product and order data</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Tool-calling agents</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>The first architecture, three-person team</span></div>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2024 to 2025</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Guest Instructor, Enhancing Digital Government &amp; Economy Project</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">Taught Python and a bit of machine learning to <mark class="hl">more than 100 students</mark> at three universities.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>100+ students</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Three universities</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Python and machine learning</span></div>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2023 to 2024</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Contract iOS Developer, Traders Connect</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">Native Swift talking to gRPC, a React Native component library, and <mark class="hl">a 20+ screen trading app</mark>.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>20+ screen trading app</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>React Native component library</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Native Swift over gRPC</span></div>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2022 to 2023</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Software Engineer, Re:cruit</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty"><mark class="hl">The job that turned into Ramble.</mark> I built the AI resume product, the tests, and the login.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>AI resume product</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>The tests</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>The login</span></div>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2021 to 2022</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Associate Software Engineer, Kaz Software</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">40+ pages, two UIs, a React 16 to 18 upgrade, and <mark class="hl">four apps mashed into Single-SPA</mark>.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>40+ pages, two UIs</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>React 16 to 18 upgrade</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Four apps into Single-SPA</span></div>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 20px">
+<span class="lab" style="flex: 0 0 100px; padding-top: 6px">2020 to 2021</span>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600">Contract Software Engineer, Bengali.AI</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">A React dashboard for <mark class="hl">comparing Bengali text-to-speech models</mark>, wired to Python over WebSocket.</p>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55">
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Dashboard comparing text-to-speech models</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>React, Python, WebSocket</span></div>
+</div>
+</article>
+
+</div>
+
+<footer style="margin-top: 88px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 16px; line-height: 1.5">
+<span>Next: <a href="E2-About.dc.html">Tell me about yourself.</a></span>
+<a href="https://shakirul.com/resume">Resume</a>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2060}}'>
+class Component extends DCLogic {
+theme() {
+if (this.userTheme) return this.userTheme;
+var p = this.props.theme;
+if (p === 'dark' || p === 'light') return p;
+return 'light';
+}
+flipTheme() {
+this.userTheme = this.theme() === 'dark' ? 'light' : 'dark';
+this.forceUpdate();
+}
+renderVals() {
+var self = this;
+var vals = {};
+var th0 = this.theme();
+vals.th = th0;
+vals.themeLabel = th0 === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme';
+vals.toggleTheme = function () { self.flipTheme(); };
+return vals;
+}
+}
+</script>
+</body>
+</html>

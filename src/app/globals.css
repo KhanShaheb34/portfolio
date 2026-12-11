@@ -1,317 +1,799 @@
 @import "tailwindcss";
 @import "highlight.js/styles/atom-one-dark.min.css";
 
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind v4 variant bound to the .dark class */
+@custom-variant dark (&:where(.dark, .dark *));
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind v4 variant for the single 760px breakpoint */
+@custom-variant phone (@media (max-width: 760px));
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind v4 variant for widths between the phone layout and the full two columns */
+@custom-variant tablet (@media (min-width: 761px) and (max-width: 1031px));
+
 :root {
-  --white: #fff;
-  --background: #141210;
-  --foreground: #efefef;
-  --muted: #b4b4b4;
-  --border: #201e18;
-  --accent: #ffe0c2;
+  color-scheme: light;
+  --bg: #fbfbfa;
+  --ink: #1b1b1f;
+  --muted: #62646b;
+  --panel: #f1f0ec;
+  --acc: #ee8155;
+  --hl: #ffd9c4;
+  --hover: #b4441c;
+  /* Peach itself is too pale to ring a control on a light page (3 to 1). */
+  --focus: #b4441c;
+  --field: #ffffff;
+  --tab: #ffffff;
+  --line: rgba(27, 27, 31, 0.35);
+  --tick: rgba(27, 27, 31, 0.28);
+  --hair: rgba(27, 27, 31, 0.14);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #161514;
+  --ink: #eceae6;
+  --muted: #a8a6a0;
+  --panel: #211f1d;
+  --acc: #f0946c;
+  --hl: #5c3626;
+  --hover: #f6b195;
+  --focus: #f0946c;
+  --field: #1d1c1a;
+  --tab: #3a3733;
+  --line: rgba(236, 234, 230, 0.32);
+  --tick: rgba(236, 234, 230, 0.3);
+  --hair: rgba(236, 234, 230, 0.14);
+}
+
+/* Morning and evening are the light theme with a warmer page: rose early,
+   amber late, far enough apart to be told from each other at a glance. Day is the plain light theme
+   above and night is .dark. The time is set on <html> before the first paint. */
+[data-time="morning"] {
+  --bg: #fbf4f2;
+  --panel: #f4e9e6;
+  --field: #fffcfb;
+}
+
+[data-time="evening"] {
+  --bg: #faf2e2;
+  --panel: #f3e8d3;
+  --field: #fffbf1;
 }
 
 /* biome-ignore lint/suspicious/noUnknownAtRules: Required to map Tailwind theme tokens */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --font-mono: var(--font-fira-mono);
+  --color-panel: var(--panel);
+  --color-acc: var(--acc);
+  --color-hl: var(--hl);
+  --color-hover: var(--hover);
+  --color-field: var(--field);
+  --color-tab: var(--tab);
+  --color-line: var(--line);
+  --color-tick: var(--tick);
+  --color-hair: var(--hair);
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-* {
-  box-sizing: border-box;
+/* Base and component rules sit in layers so Tailwind utilities can override them. */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: var(--bg);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-instrument), system-ui, sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  a {
+    color: var(--ink);
+    text-decoration-line: underline;
+    text-decoration-color: var(--acc);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  a:hover {
+    color: var(--hover);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
-html {
-  scroll-behavior: smooth;
+@layer components {
+  /* Small uppercase mono label: section names, timestamps, badges */
+  .lab {
+    margin: 0;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Peach highlight behind a phrase, swept in once */
+  .hl {
+    color: inherit;
+    /* The negative margin keeps a following comma or full stop close to the phrase. */
+    padding: 1px 4px;
+    margin: 0 -2px;
+    border-radius: 4px;
+    /* <mark> is yellow by default; only the peach sweep should show. */
+    background-color: transparent;
+    background-image: linear-gradient(var(--hl), var(--hl));
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    animation: sweep 0.8s ease 0.2s both;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  @keyframes sweep {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+
+  /* Ticked and empty boxes for note lines */
+  .ck {
+    flex: 0 0 14px;
+    height: 14px;
+    margin-top: 5px;
+    border-radius: 4px;
+    background: var(--ink);
+  }
+
+  .ck::after {
+    content: "";
+    display: block;
+    width: 4px;
+    height: 7.5px;
+    margin: 1.5px 0 0 4.5px;
+    border: solid var(--bg);
+    border-width: 0 1.6px 1.6px 0;
+    transform: rotate(45deg);
+  }
+
+  .bx {
+    flex: 0 0 14px;
+    height: 14px;
+    margin-top: 5px;
+    border: 1.5px solid var(--muted);
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hl {
+      animation: none;
+    }
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-fira-mono), monospace;
-  line-height: 1.7;
-  letter-spacing: 0.02em;
-  overflow-x: hidden;
+/* Article body (MDX). */
+@layer components {
+  .prose {
+    max-width: none;
+    color: var(--ink);
+    font-size: 1.1875rem;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  .prose > :first-child {
+    margin-top: 0;
+  }
+
+  .prose > :last-child {
+    margin-bottom: 0;
+  }
+
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    margin: 44px 0 0;
+  }
+
+  .prose h1 {
+    font-size: 1.75rem;
+  }
+
+  .prose h2 {
+    font-size: 1.5rem;
+  }
+
+  .prose h3 {
+    font-size: 1.3125rem;
+  }
+
+  .prose h4 {
+    font-size: 1.1875rem;
+  }
+
+  .prose p,
+  .prose ul,
+  .prose ol,
+  .prose blockquote,
+  .prose table,
+  .prose pre,
+  .prose img {
+    margin: 18px 0 0;
+  }
+
+  .prose ul,
+  .prose ol {
+    padding-left: 22px;
+  }
+
+  .prose ul {
+    list-style: disc;
+  }
+
+  .prose ol {
+    list-style: decimal;
+  }
+
+  .prose li {
+    margin-top: 8px;
+  }
+
+  .prose li > p {
+    margin-top: 8px;
+  }
+
+  .prose strong {
+    font-weight: 600;
+  }
+
+  .prose blockquote {
+    border-left: 2px solid var(--hair);
+    padding-left: 18px;
+    color: var(--muted);
+  }
+
+  .prose hr {
+    border: none;
+    border-top: 1px solid var(--hair);
+    margin: 44px 0 0;
+  }
+
+  .prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid var(--hair);
+  }
+
+  /* Inline code sits on the panel colour. */
+  .prose :not(pre) > code {
+    background: var(--panel);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 0.82em;
+  }
+
+  /* Code blocks stay dark in both themes, to match the syntax colours. */
+  .prose pre {
+    background: #282c34;
+    color: #abb2bf;
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .prose pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  /* A diagram is not code: it sits on the page, not on the dark block. */
+  .prose pre:has(.mermaid-container) {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    font-family: inherit;
+  }
+
+  .prose .mermaid-container svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .prose th,
+  .prose td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .prose th {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
 }
 
-/* Typography */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--white);
+@layer components {
+  /* The look button carries all four icons; the page's time of day picks one,
+     before any script runs. With no time set yet, the day sun. */
+  [data-time-icon] {
+    display: none;
+  }
+
+  [data-time="morning"] [data-time-icon="morning"],
+  [data-time="day"] [data-time-icon="day"],
+  [data-time="evening"] [data-time-icon="evening"],
+  [data-time="night"] [data-time-icon="night"] {
+    display: inline;
+  }
+
+  :root:not([data-time]) [data-time-icon="day"] {
+    display: inline;
+  }
+
+  /* The slider over the ruler is see-through, so its focus ring goes on the
+     ruler it controls. */
+  .seek:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 6px;
+  }
+
+  /* The look picker. The hidden attribute has to win over display: flex. */
+  .look-picker {
+    display: flex;
+    box-shadow: 0 10px 30px -12px rgba(27, 27, 31, 0.28);
+  }
+
+  .look-picker[hidden] {
+    display: none;
+  }
+
+  /* The dot marks the option in force. */
+  .look-picker .look-dot {
+    opacity: 0;
+  }
+
+  .look-picker label:has(:checked) .look-dot {
+    opacity: 1;
+  }
+
+  /* The sentence a note was taken from, while that note is pointed at or
+     focused: a quiet peach underline. Always there but see-through, so it
+     fades in without the line moving. */
+  [data-sent] {
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 0.28em;
+    transition: text-decoration-color 0.2s ease;
+  }
+
+  [data-sent][data-linked] {
+    text-decoration-color: var(--acc);
+  }
+
+  /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
+  /* Only the opacity is animated. Animating the blur as well made the browser
+     re-blur every line on every frame, which is slow on a phone. */
+  [data-seg] {
+    transition: opacity 0.45s ease;
+  }
+
+  [data-seg][data-state="w"] {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  [data-seg][data-state="s"] {
+    opacity: 0.6;
+    filter: blur(3.5px);
+  }
+
+  /* Inside the conversation the highlight sweeps in when its sentence is final. */
+  [data-seg] .hl {
+    animation: none;
+    background-size: 0% 100%;
+    transition: background-size 0.6s ease 0.1s;
+  }
+
+  [data-seg][data-state="f"] .hl {
+    background-size: 100% 100%;
+  }
+
+  [data-note] {
+    transition:
+      opacity 0.5s ease,
+      transform 0.5s ease;
+  }
+
+  [data-note][data-state="w"] {
+    opacity: 0;
+    transform: translateY(6px);
+    visibility: hidden;
+  }
+
+  .nbox-open {
+    stroke: var(--muted);
+  }
+
+  .nbox {
+    stroke: var(--ink);
+    fill: transparent;
+    transition: fill 0.25s ease 0.15s;
+  }
+
+  [data-note][data-state="f"] .nbox {
+    fill: var(--ink);
+  }
+
+  .ntick {
+    stroke: var(--bg);
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    transition: stroke-dashoffset 0.35s ease 0.3s;
+  }
+
+  [data-note][data-state="f"] .ntick {
+    stroke-dashoffset: 0;
+  }
+
+  /* Equaliser bars beside the status text. */
+  .eq span {
+    display: block;
+    width: 2px;
+    height: 14px;
+    background: var(--acc);
+    transform-origin: 50% 100%;
+    transform: scaleY(0.2);
+  }
+
+  .eq[data-on] span {
+    animation: eq 0.9s ease-in-out infinite;
+  }
+
+  .eq[data-on] span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .eq[data-on] span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  .eq[data-on] span:nth-child(4) {
+    animation-delay: 0.45s;
+  }
+
+  .eq[data-on] span:nth-child(5) {
+    animation-delay: 0.6s;
+  }
+
+  @keyframes eq {
+    0%,
+    100% {
+      transform: scaleY(0.2);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  /*
+   * A load that will play: the script in <head> marks <html data-convo="play">
+   * so the conversation starts hidden instead of flashing finished. Once the
+   * page's own scripts are running (data-convo-live) the states above take over.
+   */
+  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
+    :is([data-seg], [data-note]) {
+    opacity: 0;
+  }
+
+  /* The playhead waits at the start too, or it would be seen sliding back
+     from the end as the page takes over. */
+  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
+    [data-playhead] {
+    left: 0 !important;
+  }
+
+  /* Phone: two tabs instead of two columns, but only once scripts run. */
+  .convo-tabs {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    [data-convo-live] .convo-tabs {
+      display: flex;
+    }
+
+    /* !important: the columns carry a display utility, and utilities outrank this layer. */
+    [data-convo-live] [data-col][data-off] {
+      display: none !important;
+    }
+  }
+
+  /* An answer to the visitor's own question settles in like a spoken sentence. */
+  .ask-in {
+    animation: ask-in 1s ease both;
+  }
+
+  @keyframes ask-in {
+    from {
+      opacity: 0.6;
+      filter: blur(3.5px);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  /* Its notes land once the answer has settled. */
+  .note-in {
+    animation: note-in 0.5s ease 1s both;
+  }
+
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /*
+   * The Ask box needs scripts. Until they run, the email line stands in for it.
+   * !important: both carry utilities, and utilities outrank this layer.
+   */
+  [data-convo-root]:not([data-convo-live]) .askpad {
+    display: none !important;
+  }
+
+  [data-convo-live] .ask-fallback {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-seg],
+    [data-seg] .hl,
+    [data-note],
+    .nbox,
+    .ntick {
+      transition: none;
+    }
+
+    .ask-in,
+    .note-in {
+      animation: none;
+    }
+
+    .eq[data-on] span {
+      animation: none;
+    }
+  }
 }
 
-/* Links */
-a {
-  color: var(--white);
-  transition: color 0.2s ease;
-  text-decoration: underline;
-  text-decoration-style: wavy;
-  text-decoration-thickness: 0.5px;
-  text-underline-offset: 2px;
+/* The little sky beside the home title. Wide screens only: below this width
+   there is no empty space to the right of the title. */
+@layer components {
+  .hero-sky {
+    display: none;
+  }
+
+  @media (min-width: 1080px) {
+    .hero-sky {
+      display: block;
+      position: absolute;
+      /* Starts a small gap after the words of the title and intro (measured
+         by HeroSky; until then, past the title's widest possible line) and
+         runs towards the window edge, never wider than 600px. Above the
+         title it uses some of the gap under the header; it stops where the
+         intro stops, above the buttons. */
+      --sky-left: 780px;
+      top: -56px;
+      bottom: 0;
+      left: var(--sky-left);
+      width: min(
+        600px,
+        calc(
+          100% -
+          var(--sky-left) +
+          max(
+            clamp(20px, 5vw, 72px),
+            (100vw - 1180px) /
+            2 +
+            clamp(20px, 5vw, 72px)
+          )
+        )
+      );
+      /* Clouds and birds fade in and out at the sides instead of being cut. */
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 7%,
+        #000 84%,
+        transparent
+      );
+    }
+  }
+
+  /* The sky over the footer hills, on every page and at every width. It
+     covers the part of the picture above the far ridge (the hills are 240
+     scene units tall and the scene scales with the window between 0.62 and
+     1), and lies behind the hills canvas, whose sky is see-through: the sun,
+     the moon and the hills are drawn over the clouds, never under them. */
+  .footer-sky {
+    position: absolute;
+    z-index: 0;
+    inset: 0 0 auto;
+    height: calc(100% - clamp(149px, 20vw, 240px) - 12px);
+    --birds-top: 0px;
+    --birds-wait: 0.8s;
+    --birds-time: 54s;
+    --birds-rest: 30cqw;
+    --birds-from-y: 8px;
+    --birds-to-y: -6px;
+  }
+
+  /* Shared by both skies. */
+  .dotted-sky {
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+  }
+
+  .sky-cloud,
+  .sky-birds {
+    position: absolute;
+    left: 0;
+  }
+
+  /* Where things rest when nothing moves (reduced motion). */
+  .sky-cloud {
+    transform: translateX(calc(var(--start) * 100cqw));
+  }
+
+  .sky-birds {
+    top: var(--birds-top, 12%);
+    transform: translateX(var(--birds-rest, 42cqw));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sky-cloud {
+      animation: cloud-drift var(--drift) linear var(--head-start) infinite;
+    }
+
+    /* The flock waits out of sight until the sky is first seen, crosses
+       once, ends out of sight and stays there. */
+    .sky-birds {
+      visibility: hidden;
+    }
+
+    .dotted-sky[data-seen] .sky-birds {
+      visibility: visible;
+      animation: birds-cross var(--birds-time, 26s) linear
+        var(--birds-wait, 1.6s) 1 both;
+    }
+
+    .dotted-sky[data-paused] > * {
+      animation-play-state: paused;
+    }
+
+    /* Over the footer hills the clouds hold still until they have grown in. */
+    .dotted-sky[data-clouds="waiting"] > .sky-cloud,
+    .dotted-sky[data-clouds="growing"] > .sky-cloud {
+      animation-play-state: paused;
+    }
+  }
+
+  /* One shooting star over the night hills (ShootingStar.tsx): a short trail
+     of dots, bright at the head, that crosses once and is gone. */
+  .shooting-star {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .shooting-star {
+      display: block;
+      position: absolute;
+      width: 84px;
+      height: 3px;
+      pointer-events: none;
+      opacity: 0;
+      background-image: radial-gradient(
+        circle,
+        rgb(236, 234, 230) 0.9px,
+        transparent 1.3px
+      );
+      background-size: 5px 3px;
+      mask-image: linear-gradient(90deg, transparent, #000);
+      transform: rotate(16deg) translateX(-120px);
+    }
+
+    .shooting-star[data-fly] {
+      animation: star-cross 0.9s ease-out 1;
+    }
+  }
+
+  @keyframes star-cross {
+    0% {
+      opacity: 0;
+      transform: rotate(16deg) translateX(-120px);
+    }
+    18% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(16deg) translateX(190px);
+    }
+  }
+
+  @keyframes cloud-drift {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100cqw);
+    }
+  }
+
+  @keyframes birds-cross {
+    from {
+      transform: translate(100cqw, var(--birds-from-y, 18cqh));
+    }
+    to {
+      transform: translate(-100%, var(--birds-to-y, -22cqh));
+    }
+  }
 }
 
-a:hover {
-  color: var(--accent);
+/* The theme's grey comments and red names are too dim on the dark block for
+   small text (4.5 to 1); these are the same hues, lighter. Outside any layer,
+   like the theme itself, or the theme would win. */
+.prose pre .hljs-comment,
+.prose pre .hljs-quote {
+  color: #9aa2b1;
 }
 
-/* Focus states for accessibility */
-*:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 2px;
-}
-
-/* Hide scrollbars while keeping functionality */
-.scrollbar-hide {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* Internet Explorer 10+ */
-}
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none; /* Safari and Chrome */
-}
-
-.wavy-line {
-  --s: 8px; /* size of the wave */
-  --b: 1px; /* thickness of the line */
-  --m: 1; /* curvature of the wave [0 2] */
-
-  background: var(--foreground);
-  opacity: 0.3;
-  --R: calc(var(--s) * sqrt(var(--m) * var(--m) + 1) + var(--b) / 2);
-  height: calc(2 * var(--R));
-  width: 100%;
-  --_g: #0000 calc(99% - var(--b)), #000 calc(101% - var(--b)) 99%, #0000 101%;
-  mask:
-    radial-gradient(
-      var(--R) at left 50% bottom calc(-1 * var(--m) * var(--s)),
-      var(--_g)
-    )
-    calc(50% - 2 * var(--s)) calc(50% - var(--s) / 2 - var(--b) / 2) /
-    calc(4 * var(--s)) calc(var(--s) + var(--b)) repeat-x,
-    radial-gradient(
-      var(--R) at left 50% top calc(-1 * var(--m) * var(--s)),
-      var(--_g)
-    )
-    50% calc(50% + var(--s) / 2 + var(--b) / 2) / calc(4 * var(--s))
-    calc(var(--s) + var(--b)) repeat-x;
-}
-
-.zig-zag-line {
-  --a: 90deg; /* control the angle */
-  --s: 20px; /* size of the zig-zag */
-  --b: 1px; /* control the thickness */
-
-  background: var(--foreground);
-  opacity: 0.3;
-  height: calc(var(--b) + var(--s) / (2 * tan(var(--a) / 2)));
-  width: 100%;
-  --_g: var(--s) repeat-x
-    conic-gradient(
-      from calc(var(--a) / -2) at bottom,
-      #0000,
-      #000 1deg calc(var(--a) - 1deg),
-      #0000 var(--a)
-    );
-  mask:
-    50% calc(-1 * var(--b)) / var(--_g) exclude,
-    50% / var(--_g);
-}
-
-/* Blog Content Styling */
-.prose {
-  max-width: none;
-  color: var(--foreground);
-  letter-spacing: 0.01em;
-  word-spacing: 0.02em;
-}
-
-.prose h1,
-.prose h2,
-.prose h3,
-.prose h4,
-.prose h5,
-.prose h6 {
-  color: var(--white);
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: normal;
-  margin-top: 2rem;
-  margin-bottom: 1rem;
-  line-height: 1.3;
-}
-
-.prose h1 {
-  font-size: 2.5rem;
-  margin-top: 0;
-  margin-bottom: 2rem;
-  border-bottom: 1px solid var(--muted);
-  padding-bottom: 1rem;
-}
-
-.prose h2 {
-  font-size: 1.875rem;
-  margin-top: 3rem;
-  margin-bottom: 1.5rem;
-}
-
-.prose h3 {
-  font-size: 1.5rem;
-  margin-top: 2.5rem;
-  margin-bottom: 1rem;
-}
-
-.prose h4 {
-  font-size: 1.25rem;
-  margin-top: 2rem;
-  margin-bottom: 0.75rem;
-}
-
-.prose p {
-  margin-top: 1.5rem;
-  margin-bottom: 1.5rem;
-  line-height: 1.7;
-  color: var(--foreground);
-}
-
-.prose strong {
-  color: var(--foreground);
-  font-weight: 600;
-}
-
-.prose em {
-  color: var(--foreground);
-  font-style: italic;
-}
-
-.prose code {
-  background: var(--foreground);
-  color: var(--background);
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
-  font-size: 0.875em;
-  font-family: var(--font-fira-mono), monospace;
-}
-
-.prose pre {
-  background: #151515;
-  border: 1px solid var(--muted);
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  margin: 2rem 0;
-  overflow-x: auto;
-  font-family: var(--font-fira-mono), monospace;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.prose pre code {
-  background: transparent;
-  color: var(--foreground);
-  padding: 0;
-  border-radius: 0;
-  font-size: inherit;
-}
-
-.prose blockquote {
-  border-left: 4px solid var(--muted);
-  padding-left: 1.5rem;
-  margin: 2rem 0;
-  font-style: italic;
-  color: var(--muted);
-}
-
-.prose ul,
-.prose ol {
-  margin: 1.5rem 0;
-  padding-left: 1.5rem;
-  color: var(--muted);
-}
-
-.prose li {
-  margin: 0.5rem 0;
-  line-height: 1.7;
-}
-
-.prose li > p {
-  margin: 0.5rem 0;
-}
-
-.prose a {
-  color: var(--white);
-  transition: color 0.2s ease;
-  text-decoration: underline;
-  text-decoration-style: wavy;
-  text-decoration-thickness: 0.5px;
-  text-underline-offset: 2px;
-}
-
-.prose a:hover {
-  color: var(--accent);
-}
-
-.prose table {
-  width: 100%;
-  margin: 2rem 0;
-  border-collapse: collapse;
-  border: 1px solid var(--muted);
-}
-
-.prose th,
-.prose td {
-  padding: 0.75rem 1rem;
-  text-align: left;
-  border-bottom: 1px solid var(--muted);
-}
-
-.prose th {
-  background: var(--foreground);
-  color: var(--background);
-  font-weight: 600;
-}
-
-.prose td {
-  color: var(--muted);
-}
-
-.prose hr {
-  border: none;
-  border-top: 1px solid var(--muted);
-  margin: 3rem 0;
-}
-
-.prose img {
-  max-width: 100%;
-  height: auto;
-  margin: 2rem 0;
-  border-radius: 0.5rem;
-}
-
-/* Code syntax highlighting improvements */
-.prose pre[class*="language-"] {
-  background: #0d1117;
-  border: 1px solid #30363d;
-}
-
-.prose code[class*="language-"] {
-  background: transparent;
-}
-
-/* Improve readability for inline code in paragraphs */
-.prose p code,
-.prose li code {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--foreground);
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
-  font-size: 0.9em;
+.prose pre .hljs-section,
+.prose pre .hljs-name,
+.prose pre .hljs-selector-tag,
+.prose pre .hljs-deletion,
+.prose pre .hljs-subst {
+  color: #e5808a;
 }

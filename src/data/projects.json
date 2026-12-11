@@ -5,6 +5,7 @@
     "badge": "BOOK",
     "featured": true,
     "description": "System design as a story, in Bengali first, English second. 3,000+ subscribers, 30,000+ visitors, 125,000+ page views, 147 GitHub stars.",
+    "highlight": "System design as a story",
     "longDescription": "Montu Mia is trying to keep a video site alive. Each chapter is a problem he hits, load balancers, caches, CDNs, the trade-off that didn't fit on the first slide. I publish it as a site and a LinkedIn newsletter. Bengali is the default. English lives under /en. Email goes out through AWS SES. The site list has 1,100+ subscribers. LinkedIn has 2,600+. OG images are generated per chapter. The reading UI is Fumadocs and MDX.",
     "technologies": [
       "Next.js",
@@ -43,13 +44,13 @@
     ],
     "status": "active"
   },
-
   "trak": {
     "title": "trak.sh",
     "slug": "trak",
     "badge": "ANALYTICS",
     "featured": true,
     "description": "Link analytics for a newsletter issue. Which story got clicks, grouped, plus file drops with expiring links.",
+    "highlight": "Which story got clicks",
     "longDescription": "I write a newsletter. After I send an issue I want to know which story got clicks, as a group, not a pile of naked URLs. No shortener did that, so I built one. trak.sh tags links to an issue, has a free tier, a REST API, and Drops for private files with an expiry. I run Montu Mia through it every week.",
     "technologies": ["Next.js", "TypeScript", "REST API"],
     "features": [
@@ -74,13 +75,13 @@
     ],
     "status": "active"
   },
-
   "type-win": {
     "title": "type.win",
     "slug": "type-win",
     "badge": "GAME",
     "featured": true,
     "description": "A typing arcade. Word Fall, Type Race, a daily quote. Best on a keyboard.",
+    "highlight": "A typing arcade",
     "longDescription": "Most typing tests look like forms. type.win is an arcade instead. Word Fall drops words from the sky. Type Race is a live WPM race. There is one daily quote, same run for everyone that UTC day. Keyboard first. Desktop is the point.",
     "technologies": ["TanStack Start", "TypeScript"],
     "features": [
@@ -100,13 +101,13 @@
     "impact": ["Live at type.win"],
     "status": "active"
   },
-
   "ramble": {
     "title": "Ramble",
     "slug": "ramble",
     "badge": "AI",
     "featured": true,
     "description": "Peaches is the meeting agent inside Ramble. I own that feature. Python, TypeScript, React, Swift. Internal beta. No outside users yet.",
+    "highlight": "the meeting agent inside Ramble",
     "longDescription": "Peaches sits in the meeting. Wake it, join from the calendar, keep a session, write notes and checklists. It lives inside Ramble. I own that feature. Python services, the web client, native Swift on macOS and iPhone. Other engineers review and test.",
     "technologies": ["Python", "TypeScript", "React", "Swift", "SwiftUI"],
     "features": [
@@ -130,15 +131,16 @@
       "No outside users yet",
       "One session model across native apps, web, and backend"
     ],
-    "status": "active"
+    "status": "active",
+    "pending": ["No outside users yet"]
   },
-
   "claudebar": {
     "title": "ClaudeBar",
     "slug": "claudebar",
     "badge": "MACOS APP",
     "featured": true,
     "description": "Mac menu bar. Claude Code usage, stats, which model you burned.",
+    "highlight": "Claude Code usage",
     "longDescription": "ClaudeBar sits in the Mac menu bar and shows how I've been using Claude Code. Usage, stats, model split. I also published the skill I used to build it, a Claude Code skill for single-file SwiftUI menubar apps.",
     "technologies": ["Swift", "SwiftUI", "macOS"],
     "features": [
@@ -161,13 +163,13 @@
     "impact": ["I glance at it while I work", "The menubar skill is public"],
     "status": "active"
   },
-
   "gg": {
     "title": "gg",
     "slug": "gg",
     "badge": "DESKTOP APP",
     "featured": true,
     "description": "A small, fast desktop Git client. Commit graph, worktrees, pull requests. No editor needed.",
+    "highlight": "A small, fast desktop Git client",
     "longDescription": "I kept opening VS Code just to look at the commit graph, merge a branch and push. gg does that on its own. It wraps the git you already have, opens in under a second on a 20,000-commit repo, and uses no CPU while it sits there. Every worktree of a repo stays in view with what changed in each, which helps when several branches, or several agents, are at work at once.",
     "technologies": ["Rust", "Tauri", "Svelte", "TypeScript", "git"],
     "features": [
@@ -196,13 +198,13 @@
     ],
     "status": "active"
   },
-
   "avro-silicon": {
     "title": "Avro Silicon",
     "slug": "avro-silicon",
     "badge": "MACOS APP",
     "featured": true,
     "description": "Avro phonetic keyboard, rebuilt for Apple Silicon after macOS said the old one would die.",
+    "highlight": "rebuilt for Apple Silicon",
     "longDescription": "I type Bengali in Avro every day. The Mac build had not been touched in years, no Apple Silicon, and macOS started warning it would break. I don't write Objective-C or InputMethodKit for a living. I sat down with Claude Code, rebuilt it for arm64, ripped out CocoaPods and a couple of dead libraries, and fixed a suggestion bug that made typing lag. I did not open a PR on the original repo. Dumping a pile of AI code on a maintainer I can't help later is rude. The fork builds from source.",
     "technologies": ["Swift", "Objective-C", "macOS", "Input Method Kit"],
     "features": [
@@ -224,15 +226,18 @@
       "Bengali phonetic typing still works on M-series Macs",
       "Build from source. Signing and notarization still need someone with a paid Apple account."
     ],
-    "status": "active"
+    "status": "active",
+    "pending": [
+      "Build from source. Signing and notarization still need someone with a paid Apple account."
+    ]
   },
-
   "vocables": {
     "title": "Vocables",
     "slug": "vocables",
     "badge": "AI TOOL",
     "featured": true,
     "description": "Vocab practice for IELTS, GRE, TOEFL, SAT. Suggestions, quizzes, a list you review.",
+    "highlight": "a list you review",
     "longDescription": "I wanted exam vocab that was not a flashcard dump. Vocables suggests words for a level and a test, quizzes you, and keeps a list to review. Next.js, Clerk, Polar, Vercel AI SDK. Mostly vibe-coded.",
     "technologies": [
       "Next.js",
@@ -258,13 +263,13 @@
     "impact": ["Live at vocables.xyz"],
     "status": "active"
   },
-
   "profreach": {
     "title": "Profreach",
     "slug": "profreach",
     "badge": "WEB APP",
     "featured": true,
     "description": "Track which professors you emailed, so the spreadsheet doesn't rot.",
+    "highlight": "so the spreadsheet doesn't rot",
     "longDescription": "Finding professors, writing to them, then forgetting who got the email three weeks ago. The spreadsheet version of this always dies. Profreach is a small tracker for that process.",
     "technologies": ["Next.js", "TypeScript", "React"],
     "features": [
@@ -283,13 +288,13 @@
     "impact": ["Live at profreach.shakirul.dev"],
     "status": "active"
   },
-
   "coterm": {
     "title": "Coterm",
     "slug": "coterm",
     "badge": "CLI TOOL",
     "featured": false,
     "description": "English in, CLI command out. Rust, a Vercel edge function, OpenAI. Asks before it runs something dumb.",
+    "highlight": "English in, CLI command out",
     "longDescription": "I know what I want. I forget the flags. Coterm takes English, gives a command, lets you edit it, then runs it on a keypress. Rust client, OpenAI behind a Vercel edge function, and a check for commands that can wreck a disk.",
     "technologies": ["Rust", "OpenAI API", "Vercel Edge Functions", "CLI"],
     "features": [
@@ -314,13 +319,13 @@
     ],
     "status": "completed"
   },
-
   "resume": {
     "title": "Re:sume",
     "slug": "resume",
     "badge": "AI TOOL",
     "featured": false,
     "description": "Resume builder. GPT for the writing, PDF out the other end.",
+    "highlight": "PDF out the other end",
     "longDescription": "Re:sume was the resume product at Re:cruit. Create a resume, keep versions in Postgres, ask GPT to punch up the writing, export a PDF. Next.js, Prisma, React PDF.",
     "technologies": [
       "Next.js",
@@ -348,13 +353,13 @@
     "impact": ["People left with a PDF"],
     "status": "completed"
   },
-
   "bochon": {
     "title": "Bochon",
     "slug": "bochon",
     "badge": "WEB APP",
     "featured": false,
     "description": "Click a Bengali speech-to-text model, hear it, compare the scores. Built for Bengali.AI.",
+    "highlight": "compare the scores",
     "longDescription": "Bochon is a dashboard for Bengali.AI. Pick a Bengali ASR model, run a clip, see the numbers next to the others. TypeScript, React, Chakra, Python, Docker, Nginx.",
     "technologies": [
       "TypeScript",
