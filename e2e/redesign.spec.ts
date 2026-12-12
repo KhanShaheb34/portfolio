@@ -1743,7 +1743,7 @@ test.describe('listen mode', () => {
     await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
   });
 
-  test('leaving mid-Listen and coming back restarts the silent transcript', async ({
+  test('leaving mid-Listen and coming back shows the recording paused', async ({
     page,
   }) => {
     await page.goto('/');
@@ -1756,18 +1756,11 @@ test.describe('listen mode', () => {
     ).toBeVisible();
     // The voice must not carry on over another page.
     await expect.poll(() => voicePaused(page)).toBe(true);
+    // Back returns to the recording where it stopped, ready to resume.
     await page.goBack();
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-journey',
-      'playing'
-    );
-    expect(await voicePaused(page)).toBe(true);
-    await expect(
-      page.getByRole('button', { name: 'Listen', exact: true })
-    ).toBeVisible();
-    await expect(page.locator('[data-sent]').first()).toBeVisible({
-      timeout: 7000,
-    });
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(page.getByTestId('status')).toHaveText('Paused');
+    await expect(page.locator('html[data-journey]')).toHaveCount(0);
     expect(await voicePaused(page)).toBe(true);
   });
 });

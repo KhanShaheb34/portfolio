@@ -91,8 +91,10 @@ test('the nav can open another page during the introduction', async ({
   await opening(page);
   await page.getByRole('banner').getByText('Projects').click({ timeout: 1000 });
   await expect(page).toHaveURL('/projects');
+  // Back returns to the page as it was left, without the opening again.
   await page.goBack();
-  await expect(page.locator('html')).toHaveAttribute('data-journey', 'playing');
+  await expect(page.locator('.home-hero h1')).toBeVisible();
+  await expect(page.locator('html[data-journey]')).toHaveCount(0);
   await settled(page);
 });
 test('reduced motion and hash links bypass the opening', async ({ page }) => {
@@ -220,3 +222,127 @@ for (const width of [390, 1440]) {
     expect(end.hash).toBe(intro.hash);
   });
 }
+
+const NEAR_THE_END = 0.95;
+const DEEP_IN_THE_PAGE = 400;
+const CLOSE_ENOUGH = 60;
+
+/** Record every position the playhead is seen at and whether the opening ran. */
+async function watchArrival(page: Page) {
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    Object.assign(window, { playheadSeen: seen, openingSeen: false });
+    const sample = () => {
+      const head = document.querySelector<HTMLElement>('[data-playhead]');
+      const track = head?.parentElement;
+      if (head && track && head.offsetParent) {
+        seen.push(
+          Number.parseFloat(getComputedStyle(head).left) / track.clientWidth
+        );
+      }
+      if (document.documentElement.dataset.journey) {
+        Object.assign(window, { openingSeen: true });
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+}
+
+async function arrival(page: Page) {
+  return await page.evaluate(() => {
+    const w = window as unknown as {
+      playheadSeen: number[];
+      openingSeen: boolean;
+    };
+    return { lowest: Math.min(...w.playheadSeen), opening: w.openingSeen };
+  });
+}
+
+async function finishedHome(page: Page) {
+  await page.goto('/');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Skip to notes' }).click();
+  await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+}
+
+test('a link to a section opens with the playhead already at the end', async ({
+  page,
+}) => {
+  await watchArrival(page);
+  await page.goto('/#notes');
+  await expect(page.locator('[data-convo-live]')).toBeAttached();
+  await page.waitForTimeout(600);
+  expect((await arrival(page)).lowest).toBeGreaterThan(NEAR_THE_END);
+});
+
+test.describe('coming back', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('Back from another page skips the opening and keeps the place', async ({
+    page,
+  }) => {
+    await finishedHome(page);
+    // A project link far enough down that following it does not scroll.
+    const link = page.locator(
+      '[data-convo-root] a[href="/projects/gg"]:visible'
+    );
+    await link.first().scrollIntoViewIfNeeded();
+    const place = await page.evaluate(() => scrollY);
+    expect(place).toBeGreaterThan(DEEP_IN_THE_PAGE);
+    await link.first().click();
+    await page.waitForURL('**/projects/gg');
+    await page.evaluate(() => {
+      Object.assign(window, { openingSeen: false });
+      new MutationObserver(() => {
+        if (document.documentElement.dataset.journey) {
+          Object.assign(window, { openingSeen: true });
+        }
+      }).observe(document.documentElement, { attributes: true });
+    });
+    await page.goBack();
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => scrollY))
+      .toBeGreaterThan(place - CLOSE_ENOUGH);
+    expect(await page.evaluate(() => scrollY)).toBeLessThan(
+      place + CLOSE_ENOUGH
+    );
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { openingSeen: boolean }).openingSeen
+      )
+    ).toBe(false);
+    await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
+
+    // Arriving by a link is a new visit and plays the opening again.
+    await page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Projects' })
+      .click();
+    await page.waitForURL('**/projects');
+    await page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Shakirul Hasan Khan' })
+      .click();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-journey',
+      'playing'
+    );
+  });
+
+  test('Back across a full page load shows the finished page', async ({
+    page,
+  }) => {
+    await watchArrival(page);
+    await finishedHome(page);
+    await page.goto('/about');
+    await page.goBack();
+    await expect(page.locator('[data-convo-live]')).toBeAttached();
+    await page.waitForTimeout(600);
+    const seen = await arrival(page);
+    expect(seen.opening).toBe(false);
+    expect(seen.lowest).toBeGreaterThan(NEAR_THE_END);
+    await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
+  });
+});

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import { cameBack } from '@/lib/arrival';
 import {
   birdSpecks,
   cloudSpecks,
@@ -96,7 +97,12 @@ export function useJourney() {
   useLayoutEffect(() => {
     const html = document.documentElement;
     const root = stage.current;
-    if (!root || location.hash || html.hasAttribute('data-journey-skipped')) {
+    if (
+      !root ||
+      location.hash ||
+      cameBack() ||
+      html.hasAttribute('data-journey-skipped')
+    ) {
       delete html.dataset.journeySkipped;
       delete html.dataset.journey;
       setArriving(false);

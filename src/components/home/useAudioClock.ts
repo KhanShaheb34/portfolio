@@ -35,6 +35,8 @@ export type AudioClock = {
   length: () => number;
   /** Where the voice is now, in seconds. */
   time: (playing: boolean) => number;
+  /** Where it was last paused. */
+  pausedAt: () => number;
   /** Play from the beginning. */
   begin: () => void;
   /** Pause and return the position. */
@@ -202,6 +204,8 @@ export function useAudioClock(fallback: number): AudioClock {
     return state.current.base;
   }, [time]);
 
+  const pausedAt = useCallback(() => state.current.base, []);
+
   const follow = useCallback(() => {
     const s = state.current;
     const now = clock();
@@ -248,6 +252,7 @@ export function useAudioClock(fallback: number): AudioClock {
     usingTimer,
     length,
     time,
+    pausedAt,
     begin,
     pause,
     resume,

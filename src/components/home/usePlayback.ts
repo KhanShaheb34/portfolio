@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { cameBack, leftHome } from '@/lib/arrival';
 import {
   type Clock,
   type Conversation,
@@ -239,20 +240,39 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
   );
 
   // Next reconnects layout effects when a cached homepage becomes visible.
-  // Each visit starts silent, even after Skip or a completed recording.
+  // A new visit starts silent, even after Skip or a completed recording.
+  // Back or Forward returns to the page as it was left: a voice that was
+  // playing shows as paused, and a page loaded afresh that way is finished.
+  const shown = useRef(false);
   useLayoutEffect(() => {
     const el = audio.audioRef.current;
+    const at = audio.pausedAt();
     setLive(true);
     setNow(clock());
-    setPlay(
-      prefersCalm() || location.hash
-        ? { mode: 'done' }
-        : { mode: 'silent', starts: data.blocks.map(() => null) }
-    );
+    if (!cameBack()) {
+      setPlay(
+        prefersCalm() || location.hash
+          ? { mode: 'done' }
+          : { mode: 'silent', starts: data.blocks.map(() => null) }
+      );
+    } else if (shown.current) {
+      setPlay((prev) =>
+        prev.mode === 'listen' && prev.playing
+          ? { mode: 'listen', playing: false, time: at }
+          : prev
+      );
+    }
+    shown.current = true;
     return () => {
+      // The element was captured above: by now React has emptied the ref.
+      const was = current.current;
+      if (was.mode === 'listen' && was.playing) {
+        audio.pause();
+      }
       el?.pause();
+      leftHome();
     };
-  }, [data, audio.audioRef]);
+  }, [data, audio.audioRef, audio.pausedAt, audio.pause]);
 
   /** Keep started blocks on their clock and queue the rest in order. */
   const sequence = useCallback(

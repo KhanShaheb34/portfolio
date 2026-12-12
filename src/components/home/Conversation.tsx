@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { TWO_COLUMNS } from '@/components/transcript/columns';
 import RichText from '@/components/transcript/RichText';
+import { cameBack } from '@/lib/arrival';
 import type { AskReply } from '@/lib/ask/schema';
 import type { Conversation as Data } from '@/lib/conversation';
 import AskBox from './AskBox';
@@ -88,6 +89,9 @@ function ConversationBody({
   // visitor switched deep in the text, never on initial mount or navigation.
   const previousTab = useRef(tab);
   useLayoutEffect(() => {
+    if (cameBack()) {
+      return;
+    }
     previousTab.current = 'transcript';
     setTab('transcript');
   }, []);

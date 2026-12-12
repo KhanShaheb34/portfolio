@@ -3,6 +3,7 @@ export const JOURNEY_SCRIPT = `;(() => {
   try {
     const root = document.documentElement;
     if (location.pathname !== '/' || location.hash ||
+        (performance.getEntriesByType('navigation')[0]||{}).type==='back_forward' ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const guard = new AbortController();
     const release = () => {
