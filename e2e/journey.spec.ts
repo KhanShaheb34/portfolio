@@ -1,0 +1,94 @@
+import { expect, type Page, test } from '@playwright/test';
+
+async function opening(page: Page) {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-journey', 'playing');
+  await expect(page.locator('.journey-hills')).toBeInViewport();
+}
+async function settled(page: Page) {
+  await expect(page.locator('[data-convo-live]')).toBeAttached();
+  await expect(page.locator('html[data-journey]')).toHaveCount(0);
+  await expect(page.locator('.journey')).toBeHidden();
+  await expect(page.locator('.home-hero h1')).toHaveCSS('opacity', '1');
+}
+test('the hills grow before playback, with the page at the top and nav available', async ({
+  page,
+}) => {
+  await opening(page);
+  await expect(page.getByRole('banner')).toBeInViewport();
+  await expect(page.locator('.journey-hills')).toHaveAttribute(
+    'data-hills',
+    'grown'
+  );
+  await expect(page.locator('[data-seg][data-state="f"]')).toHaveCount(0);
+  await settled(page);
+  await expect(page.getByText('Who are you?')).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.reload();
+  await expect(page.locator('[data-convo-live]')).toBeAttached();
+  await expect(page.locator('.journey')).toBeHidden();
+  await page.goto('/?intro=1');
+  await expect(page.locator('.journey')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
+});
+test('a wheel gesture exits the opening and keeps its scroll', async ({
+  page,
+}) => {
+  await opening(page);
+  await page.mouse.wheel(0, 690);
+  await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await expect(page.getByText('What are you working on?')).toBeInViewport({
+    timeout: 1000,
+  });
+  await settled(page);
+});
+test('the nav can open another page during the introduction', async ({
+  page,
+}) => {
+  await opening(page);
+  await page.getByRole('banner').getByText('Projects').click({ timeout: 1000 });
+  await expect(page).toHaveURL('/projects');
+  await page.goBack();
+  await settled(page);
+});
+test('reduced motion and hash links bypass even a requested replay', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?intro=1');
+  await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
+  await settled(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?intro=1#notes');
+  await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
+});
+test('changing motion preference closes an opening already underway', async ({
+  page,
+}) => {
+  await opening(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
+  await settled(page);
+});
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+  test('a tap on the hills cannot activate a hidden link or start audio', async ({
+    page,
+  }) => {
+    await opening(page);
+    await page.touchscreen.tap(233, 335);
+    await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
+    await settled(page);
+    await expect(
+      page.getByRole('button', { name: 'Listen', exact: true })
+    ).toBeVisible();
+    expect(
+      await page.locator('audio').evaluate((a: HTMLAudioElement) => a.paused)
+    ).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(375);
+  });
+});

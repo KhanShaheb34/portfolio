@@ -23,3 +23,31 @@ const LOOK: SkyLook = {
 export default function HeroSky() {
   return <DottedSky className="hero-sky" look={LOOK} testId="hero-sky" />;
 }
+
+const EDGE: SkyLook = {
+  clouds: [
+    { seed: 14, width: 134, height: 44, top: '34%', start: 0.36, speed: 3 },
+    { seed: 62, width: 96, height: 32, top: '70%', start: 0.59, speed: 4 },
+  ],
+  stars: false,
+  nightBirds: false,
+  nightClouds: 0.18,
+};
+
+/** A pair of small, clipped windows onto the sky outside the reading column. */
+export function MarginSky() {
+  return (
+    <>
+      <DottedSky
+        className="margin-sky margin-west"
+        look={EDGE}
+        testId="west-sky"
+      />
+      <DottedSky
+        className="margin-sky margin-east"
+        look={EDGE}
+        testId="east-sky"
+      />
+    </>
+  );
+}

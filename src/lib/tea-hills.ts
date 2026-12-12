@@ -408,8 +408,16 @@ export function hillDots(
   bg: RGB,
   sky?: Sky
 ): Dot[] {
+  return paintLandscape({ width, height }, bg, sky);
+}
+
+function paintLandscape(
+  { width, height }: { width: number; height: number },
+  bg: RGB,
+  sky?: Sky,
+  scale = clamp(width / 1200, 0.62, 1)
+): Dot[] {
   const rnd = seeded(SEED);
-  const scale = clamp(width / 1200, 0.62, 1);
   const sceneWidth = width / scale;
   const light = sky?.palette ?? AFTERNOON;
   const forest: Forest = { trees: plantTrees(rnd, sceneWidth), bg, light };
@@ -510,6 +518,9 @@ export function mountTeaHills(
   opts: {
     background: string;
     sky?: Sky;
+    /** The opening paints a closer view, on its own shorter clock. */
+    growthMs?: number;
+    sceneScale?: number;
     /** Told each time the picture starts growing or finishes. */
     onPhase?: (phase: HillsPhase) => void;
   }
@@ -564,12 +575,14 @@ export function mountTeaHills(
     if (!(w && h)) {
       return false;
     }
-    dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+    dpr = opts.sceneScale
+      ? MAX_DPR
+      : Math.min(MAX_DPR, window.devicePixelRatio || 1);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     width = w;
     height = h;
-    dots = hillDots(w, h, bg, sky);
+    dots = paintLandscape({ width: w, height: h }, bg, sky, opts.sceneScale);
     drawn = 0;
     return true;
   };
@@ -617,7 +630,7 @@ export function mountTeaHills(
     let began = 0;
     const step = (now: number) => {
       began ||= now;
-      const u = Math.min(1, (now - began) / GROW_MS);
+      const u = Math.min(1, (now - began) / (opts.growthMs ?? GROW_MS));
       // Ease out: quick at the bottom, slow at the top.
       grow(u < 1 ? 1 - (1 - u) * (1 - u) : ALL);
       frame = u < 1 ? requestAnimationFrame(step) : null;

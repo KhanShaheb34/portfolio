@@ -3,6 +3,7 @@ import { Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
 import SiteFooter from '@/components/site/SiteFooter';
+import { JOURNEY_SCRIPT } from '@/lib/journey';
 import { SITE_NAME, SITE_URL, shareMeta } from '@/lib/share';
 import { PRE_PAINT_SCRIPT } from '@/lib/theme';
 import PosthogProvider from './posthog-provider';
@@ -82,7 +83,9 @@ export default function RootLayout({
       <head>
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: Fixed string that sets the theme before the first paint
-          dangerouslySetInnerHTML={{ __html: PRE_PAINT_SCRIPT }}
+          dangerouslySetInnerHTML={{
+            __html: PRE_PAINT_SCRIPT + JOURNEY_SCRIPT,
+          }}
         />
       </head>
       <body

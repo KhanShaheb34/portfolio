@@ -84,11 +84,23 @@ function queueBlock(
   lengths: number[],
   firstVisible: number
 ): (number | null)[] {
-  // Blocks the visitor scrolled past without seeing are simply finished.
-  const next = starts.map((start, j) =>
-    j < firstVisible || (j < index && start === null) ? FINISHED : start
-  );
+  // Once the reader has scrolled past a question, finish its answer and
+  // bring the remaining queue forward. Otherwise an offscreen answer can
+  // leave the viewport blank for several seconds after skipping the hills.
   let begin = clock();
+  const delay =
+    firstVisible > 0
+      ? Math.max(0, (starts.at(firstVisible) ?? begin) - begin)
+      : 0;
+  const next = starts.map((start, j) => {
+    if (j < firstVisible || (j < index && start === null)) {
+      return FINISHED;
+    }
+    return start === null ? null : start - delay;
+  });
+  if (next.at(index) !== null) {
+    return next;
+  }
   for (const [j, start] of next.entries()) {
     if (j !== index && start !== null && Number.isFinite(start)) {
       begin = Math.max(begin, start + (lengths.at(j) ?? 0));
@@ -193,14 +205,18 @@ function useBlocksInView(
           .map((entry) => blocks.indexOf(entry.target as HTMLDivElement))
           .filter((index) => index >= 0)
           .sort((a, b) => a - b);
-        const firstVisible = blocks.findIndex(
-          (el) => el && el.getBoundingClientRect().bottom > 0
-        );
+        const firstVisible = blocks.findIndex((el) => {
+          if (!el) {
+            return false;
+          }
+          const rect = el.getBoundingClientRect();
+          return rect.top >= -rect.height * IN_VIEW;
+        });
         for (const index of hits) {
           onBlock(index, firstVisible);
         }
       },
-      { threshold: IN_VIEW }
+      { threshold: [IN_VIEW, 1 - IN_VIEW] }
     );
     for (const el of blocks) {
       if (el) {
@@ -222,7 +238,7 @@ function useBlocksInView(
   );
 }
 
-export function usePlayback(data: Conversation): Playback {
+export function usePlayback(data: Conversation, arriving: boolean): Playback {
   const [live, setLive] = useState(false);
   const [play, setPlay] = useState<Play>({ mode: 'done' });
   const [now, setNow] = useState(0);
@@ -292,7 +308,8 @@ export function usePlayback(data: Conversation): Playback {
     (index: number, firstVisible: number) => {
       setNow(clock());
       setPlay((prev) =>
-        prev.mode === 'silent' && prev.starts.at(index) === null
+        prev.mode === 'silent' &&
+        (prev.starts.at(index) === null || firstVisible > 0)
           ? {
               mode: 'silent',
               starts: queueBlock(prev.starts, index, lengths, firstVisible),
@@ -313,7 +330,7 @@ export function usePlayback(data: Conversation): Playback {
   }, [sequence]);
 
   const blockRefs = useBlocksInView(
-    play.mode === 'silent',
+    play.mode === 'silent' && !arriving,
     data.blocks.length,
     startBlock,
     playIfIdle

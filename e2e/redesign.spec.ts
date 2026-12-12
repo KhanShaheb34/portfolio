@@ -1433,6 +1433,7 @@ test.describe('home playback', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
+    await expect(page.locator('html[data-journey]')).toHaveCount(0);
     await expect(page.locator('[data-convo-live]')).toBeAttached();
     const first = page.locator('#notes [data-entry]').first();
     await expect(first).toBeHidden();
@@ -1449,6 +1450,7 @@ test.describe('home playback', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 3000 });
     await page.goto('/');
+    await expect(page.locator('html[data-journey]')).toHaveCount(0);
     const samples = await page.evaluate(async () => {
       const head = document.querySelector('[data-playhead]');
       const seen: { x: number; at: number }[] = [];
@@ -1494,6 +1496,7 @@ test.describe('home playback', () => {
     page,
   }) => {
     await page.goto('/');
+    await expect(page.locator('html[data-journey]')).toHaveCount(0);
     await expect(page.locator('[data-convo-live]')).toBeAttached();
     const sentence = page.locator('[data-sent]').last();
     await expect(sentence).toBeHidden();
@@ -1578,6 +1581,7 @@ test.describe('home playback', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    await expect(page.locator('html[data-journey]')).toHaveCount(0);
     const inline = page.locator('.inline-note').first();
     await expect(page.locator('[data-convo-live]')).toBeAttached();
     await expect(inline).toBeHidden();
