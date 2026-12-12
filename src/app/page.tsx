@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Conversation from '@/components/home/Conversation';
 import HeroSky from '@/components/home/HeroSky';
 import SiteHeader from '@/components/site/SiteHeader';
@@ -66,14 +67,15 @@ export default function Home() {
         <SiteHeader />
         <main className="flex flex-col" data-testid="home-shell">
           {/* The title and intro keep to the left; the little sky sits in the space beside them. */}
-          <div className="relative mt-24 phone:mt-14">
+          <div className="relative mt-16 phone:mt-8">
             <h1 className="m-0 max-w-[760px] text-balance font-medium text-[clamp(1.875rem,3.6vw,3rem)] leading-[1.12] tracking-[-0.02em]">
-              A short conversation with Shakirul Hasan Khan.
+              A short conversation with Shakirul
+              <span className="phone:hidden"> Hasan Khan</span>.
             </h1>
-            <p className="mt-5 mb-0 max-w-[620px] text-pretty text-[1.1875rem] text-muted leading-[1.55]">
-              I build a meeting agent that turns a conversation into notes and
-              checklists. So here is mine: the conversation on the left, the
-              notes on the right.
+            <p className="mt-5 phone:mt-3 mb-0 max-w-[580px] text-pretty phone:text-[1.0625rem] text-[1.1875rem] text-muted leading-[1.55]">
+              I build <Link href="/projects/ramble">Peaches</Link> at Ramble. It
+              turns conversations into notes and checklists. I gave my portfolio
+              the same job.
             </p>
             <HeroSky />
           </div>

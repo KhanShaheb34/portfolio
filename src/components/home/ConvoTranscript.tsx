@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import RichText from '@/components/transcript/RichText';
-import type { Block, SegState } from '@/lib/conversation';
+import type { Block, Note, SegState } from '@/lib/conversation';
+import { NoteLine } from './ConvoNotes';
 
 type ConvoTranscriptProps = {
   blocks: Block[];
+  notes: Note[];
+  shown: boolean[];
   questions: SegState[];
   sentences: SegState[][];
   /** Hidden on a phone while the Notes tab is open. */
@@ -17,6 +20,8 @@ type ConvoTranscriptProps = {
 /** The left column: six questions and their answers, sentence by sentence. */
 export default function ConvoTranscript({
   blocks,
+  notes,
+  shown,
   questions,
   sentences,
   off,
@@ -25,12 +30,16 @@ export default function ConvoTranscript({
 }: ConvoTranscriptProps) {
   return (
     <section
-      className="flex min-w-0 max-w-[660px] flex-[1_1_520px] flex-col gap-11"
+      className="flex min-w-0 max-w-[660px] flex-[1_1_520px] flex-col gap-9"
       data-col="transcript"
       data-off={off ? '' : undefined}
     >
-      <h2 className="lab -mb-4">Transcript</h2>
+      <h2 className="lab -mb-4 phone:hidden">Transcript</h2>
       {blocks.map((block, b) => {
+        const index = notes.findIndex(
+          (candidate) => candidate.after.block === b
+        );
+        const note = notes.at(index);
         const asked = questions.at(b) ?? 'f';
         return (
           <div className="flex gap-5" key={block.time} ref={blockRefs.at(b)}>
@@ -43,13 +52,13 @@ export default function ConvoTranscript({
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <p
-                className="m-0 text-[0.9375rem] text-muted leading-[1.375rem]"
+                className="m-0 font-medium text-[1.0625rem] text-muted leading-[1.375rem]"
                 data-seg
                 data-state={asked}
               >
                 {block.question}
               </p>
-              <p className="m-0 text-pretty phone:text-[1.1875rem] text-[1.3125rem] leading-[1.6]">
+              <p className="m-0 text-pretty phone:text-[1.125rem] text-[1.3125rem] leading-[1.6] phone:leading-[1.5]">
                 {block.sentences.map((sentence, s) => (
                   <span key={sentence.text}>
                     {s > 0 ? ' ' : null}
@@ -67,6 +76,16 @@ export default function ConvoTranscript({
                   </span>
                 ))}
               </p>
+              {index >= 0 && note ? (
+                <div className="inline-note mt-2 phone:flex hidden items-start gap-3 rounded-[10px] bg-panel px-4 py-3 text-[0.9375rem] leading-6">
+                  <span className="lab pt-1">Note</span>
+                  <NoteLine
+                    index={index}
+                    note={note}
+                    shown={shown.at(index) ?? true}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         );

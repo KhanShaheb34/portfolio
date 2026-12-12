@@ -12,7 +12,7 @@ const GROUPS: NoteGroupName[] = [
   'Reach',
 ];
 
-type Shown = { note: Note; shown: boolean };
+type Shown = { index: number; note: Note; shown: boolean };
 
 const stateOf = (shown: boolean) => (shown ? 'f' : 'w');
 
@@ -50,15 +50,13 @@ function Box({ open }: { open: boolean }) {
   );
 }
 
-function NoteLine({ note, shown }: Shown) {
+export function NoteLine({ note, shown, index }: Shown) {
   const state = stateOf(shown);
-  // The sentence this note was taken from; see useNoteLinks.
-  const from = `${note.after.block}-${note.after.sentence}`;
   if (note.kind === 'link' && note.href) {
     return (
       <p
         className="m-0 ml-[26px]"
-        data-from={from}
+        data-entry={index}
         data-note
         data-state={state}
       >
@@ -68,14 +66,19 @@ function NoteLine({ note, shown }: Shown) {
   }
   if (note.kind === 'text') {
     return (
-      <p className="m-0" data-from={from} data-note data-state={state}>
+      <p className="m-0" data-entry={index} data-note data-state={state}>
         <RichText links={note.links} text={note.text} />
       </p>
     );
   }
   const open = note.kind === 'open';
   return (
-    <div className="flex gap-2.5" data-from={from} data-note data-state={state}>
+    <div
+      className="flex gap-2.5"
+      data-entry={index}
+      data-note
+      data-state={state}
+    >
       <Box open={open} />
       <span>
         <span className="sr-only">{open ? 'In progress: ' : 'Done: '}</span>
@@ -89,6 +92,7 @@ type ConvoNotesProps = {
   notes: Note[];
   /** One flag per note: has it landed yet? */
   shown: boolean[];
+  paused: boolean;
   projectCount: number;
   /** Hidden on a phone while the Transcript tab is open. */
   off: boolean;
@@ -100,18 +104,20 @@ type ConvoNotesProps = {
 export default function ConvoNotes({
   notes,
   shown,
+  paused,
   projectCount,
   off,
   children,
 }: ConvoNotesProps) {
   const lines: Shown[] = notes.map((note, i) => ({
     note,
+    index: i,
     shown: shown.at(i) ?? true,
   }));
 
   return (
     <section
-      className="flex min-w-0 max-w-[400px] flex-[1_1_320px] flex-col gap-[26px] rounded-[14px] bg-panel p-8 phone:p-6 text-[0.9688rem] leading-[1.55]"
+      className="flex min-w-0 max-w-[400px] flex-[1_1_320px] flex-col gap-5 rounded-[14px] bg-panel p-8 phone:p-6 text-[0.9688rem] leading-[1.55]"
       data-col="notes"
       data-off={off ? '' : undefined}
       id="notes"
@@ -125,7 +131,14 @@ export default function ConvoNotes({
           return null;
         }
         return (
-          <div className="flex flex-col gap-2" key={group}>
+          <div className="relative flex flex-col gap-2" key={group}>
+            {group === 'Who' && !first.shown && !off ? (
+              <output className="absolute inset-x-0 top-0 phone:block hidden text-muted">
+                {paused
+                  ? 'Resume or skip to see the notes.'
+                  : 'Notes will appear as the conversation plays.'}
+              </output>
+            ) : null}
             <h3 className="lab" data-note data-state={stateOf(first.shown)}>
               {group}
             </h3>

@@ -30,7 +30,7 @@ export default function SiteHeader({ current }: { current?: NavKey }) {
       </Link>
       <nav
         aria-label="Site"
-        className="order-2 phone:order-3 flex phone:w-full flex-wrap items-center gap-x-7 phone:gap-x-5 gap-y-1"
+        className="order-2 phone:order-3 flex phone:w-full flex-wrap items-center phone:justify-between gap-x-7 phone:gap-x-1 gap-y-1 phone:text-[clamp(0.8125rem,4vw,0.9375rem)]"
       >
         {NAV_ITEMS.map((item) =>
           item.key === 'resume' ? (

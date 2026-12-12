@@ -392,17 +392,15 @@
     opacity: 1;
   }
 
-  /* The sentence a note was taken from, while that note is pointed at or
-     focused: a quiet peach underline. Always there but see-through, so it
-     fades in without the line moving. */
-  [data-sent] {
-    text-decoration: underline 2px transparent;
-    text-underline-offset: 0.28em;
-    transition: text-decoration-color 0.2s ease;
+  /* Reserve the controls' space during hydration without hiding any copy. */
+  [data-convo-root]:not([data-convo-live]) :is(.controls, .seek, .convo-tabs) {
+    visibility: hidden;
   }
 
-  [data-sent][data-linked] {
-    text-decoration-color: var(--acc);
+  @media (scripting: none) {
+    [data-convo-root] :is(.controls, .seek, .convo-tabs, .inline-note) {
+      display: none !important;
+    }
   }
 
   /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
@@ -510,30 +508,32 @@
     }
   }
 
-  /*
-   * A load that will play: the script in <head> marks <html data-convo="play">
-   * so the conversation starts hidden instead of flashing finished. Once the
-   * page's own scripts are running (data-convo-live) the states above take over.
-   */
-  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
-    :is([data-seg], [data-note]) {
+  /* Hold the phone card and its label until the note itself lands. */
+  .inline-note:has([data-state="w"]) {
+    visibility: hidden;
+  }
+
+  html[data-convo="play"]
+    [data-convo-root]:not([data-convo-live])
+    :is([data-seg], [data-note], .inline-note) {
     opacity: 0;
   }
 
-  /* The playhead waits at the start too, or it would be seen sliding back
-     from the end as the page takes over. */
+  /* A load that will play: the playhead waits at the start, or it would be
+     seen sliding back from the end as the page takes over. A finished visit
+     has no such mark, so its playhead is at the end from the first frame. */
   html[data-convo="play"] [data-convo-root]:not([data-convo-live])
     [data-playhead] {
     left: 0 !important;
   }
 
-  /* Phone: two tabs instead of two columns, but only once scripts run. */
+  /* Without hydration both columns stay readable, one after another. */
   .convo-tabs {
     display: none;
   }
 
   @media (max-width: 760px) {
-    [data-convo-live] .convo-tabs {
+    [data-convo-root] .convo-tabs {
       display: flex;
     }
 
