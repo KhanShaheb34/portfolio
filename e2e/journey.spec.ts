@@ -25,10 +25,7 @@ test('the hills grow before playback, with the page at the top and nav available
   await expect(page.getByText('Who are you?')).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.reload();
-  await expect(page.locator('[data-convo-live]')).toBeAttached();
-  await expect(page.locator('.journey')).toBeHidden();
-  await page.goto('/?intro=1');
-  await expect(page.locator('.journey')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-journey', 'playing');
   await page.keyboard.press('Escape');
   await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
 });
@@ -51,17 +48,16 @@ test('the nav can open another page during the introduction', async ({
   await page.getByRole('banner').getByText('Projects').click({ timeout: 1000 });
   await expect(page).toHaveURL('/projects');
   await page.goBack();
+  await expect(page.locator('html')).toHaveAttribute('data-journey', 'playing');
   await settled(page);
 });
-test('reduced motion and hash links bypass even a requested replay', async ({
-  page,
-}) => {
+test('reduced motion and hash links bypass the opening', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?intro=1');
+  await page.goto('/');
   await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
   await settled(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/?intro=1#notes');
+  await page.goto('/#notes');
   await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
 });
 test('changing motion preference closes an opening already underway', async ({
@@ -92,3 +88,42 @@ test.describe('on a phone', () => {
     ).toBe(375);
   });
 });
+
+for (const width of [390, 1440]) {
+  test(`opening and footer draw identical hills at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.clock.setFixedTime(new Date('2026-12-12T12:10:00Z'));
+    await opening(page);
+    const scene = page.locator('.journey-hills');
+    const footer = page.locator('footer canvas[data-sky]');
+    await expect(scene).toHaveAttribute('data-hills', 'grown');
+    const picture = (canvas: HTMLCanvasElement) => {
+      const { width: w, height: h } = canvas.getBoundingClientRect();
+      const data = canvas
+        .getContext('2d')
+        ?.getImageData(0, 0, canvas.width, canvas.height).data;
+      if (!data) {
+        throw new Error('Canvas missing');
+      }
+      let hash = 0;
+      for (const value of data) {
+        hash = (hash * 31 + value) % 1_000_000_007;
+      }
+      return { w, h, hash };
+    };
+    const intro = await scene.evaluate(picture);
+    expect(intro.hash).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toHaveAttribute('data-hills', 'grown', {
+      timeout: 7500,
+    });
+    const end = await footer.evaluate(picture);
+    // A moving layer can round its position by a fraction of a CSS pixel.
+    expect(end.w).toBeCloseTo(intro.w, 2);
+    expect(end.h).toBeCloseTo(intro.h, 2);
+    expect(end.hash).toBe(intro.hash);
+  });
+}

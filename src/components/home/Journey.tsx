@@ -40,19 +40,12 @@ function paintView(root: HTMLDivElement, duration: number) {
   const sky = skyAt(skyMinuteFor(time, minutesOf(new Date())), night);
   const width = root.clientWidth;
   const height = root.clientHeight;
-  const phone = width <= 760;
-  const zoom = Math.max(0.82, Math.min(2.4, height / (phone ? 540 : 480)));
-  hills.style.width = `${Math.ceil(width / zoom)}px`;
-  hills.style.transform = `scale(${zoom})`;
-  // Keep the disc in frame at sunrise and sunset on very narrow screens.
-  const inset = Math.min(0.45, (46 * zoom) / width);
   const landscape = mountTeaHills(hills, {
     background: getComputedStyle(root).getPropertyValue('--bg'),
-    sky: { ...sky, x: Math.max(inset, Math.min(1 - inset, sky.x)) },
+    sky,
     onPhase: (phase) => {
       hills.dataset.hills = phase;
     },
-    sceneScale: 1,
     growthMs: duration * 0.34,
   });
   if (night) {
@@ -104,7 +97,9 @@ export function useJourney() {
   useLayoutEffect(() => {
     const html = document.documentElement;
     const root = stage.current;
-    if (!root || html.dataset.journey !== 'waiting') {
+    if (!root || location.hash || html.hasAttribute('data-journey-skipped')) {
+      delete html.dataset.journeySkipped;
+      delete html.dataset.journey;
       setArriving(false);
       return;
     }
@@ -126,14 +121,17 @@ export function useJourney() {
       delete html.dataset.journey;
       setArriving(false);
     };
-    if (scrollY || calm.matches) {
+    if (calm.matches) {
       finish();
       return;
     }
+    if (window.scrollY) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    html.dataset.journey = 'waiting';
     setArriving(true);
     for (const type of [
       'wheel',
-      'scroll',
       'click',
       'keydown',
       'focusin',
@@ -143,6 +141,15 @@ export function useJourney() {
     ]) {
       window.addEventListener(type, finish, options);
     }
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (window.scrollY) {
+          finish();
+        }
+      },
+      options
+    );
     // A tap must end on the illustration. Removing it on pointerdown
     // lets a synthetic click hit the Listen button underneath on iOS.
     root.addEventListener(
@@ -162,7 +169,7 @@ export function useJourney() {
         finish();
         return;
       }
-      const duration = root.clientWidth <= 760 ? 1900 : 2450;
+      const duration = root.clientWidth <= 760 ? 2600 : 3250;
       timeout = window.setTimeout(finish, duration);
       html.style.setProperty('--journey-duration', `${duration}ms`);
       html.dataset.journey = 'playing';
@@ -170,9 +177,7 @@ export function useJourney() {
     });
     return () => {
       clear();
-      if (html.dataset.journey === 'playing') {
-        delete html.dataset.journey;
-      }
+      delete html.dataset.journey;
     };
   }, []);
   return { stage, arriving };
@@ -193,7 +198,7 @@ export function Journey() {
         ))}
       </div>
       <div className="journey-ridge">
-        <canvas className="journey-hills" />
+        <canvas className="journey-hills tea-hills" />
       </div>
       <canvas className="journey-flock" />
     </>

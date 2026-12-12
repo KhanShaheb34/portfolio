@@ -88,6 +88,10 @@ function ConversationBody({
   // visitor switched deep in the text, never on initial mount or navigation.
   const previousTab = useRef(tab);
   useLayoutEffect(() => {
+    previousTab.current = 'transcript';
+    setTab('transcript');
+  }, []);
+  useLayoutEffect(() => {
     if (previousTab.current === tab) {
       return;
     }

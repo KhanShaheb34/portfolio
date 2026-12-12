@@ -17,8 +17,6 @@ const WORK_URL = /\/work$/;
 const ABOUT_URL = /\/about$/;
 /** How many times the steady speed the playhead may reach between two samples. */
 const BURST = 2.5;
-const SETTLE_MS = 600;
-const NEAR_THE_END = 0.95;
 const MIN_CARD_BYTES = 10_000;
 const MAX_CARD_BYTES = 300_000;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
@@ -1386,46 +1384,34 @@ test.describe('home', () => {
 });
 
 test.describe('home playback', () => {
-  test('a finished visit stays finished until Replay', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Skip to notes' }).click();
-    await page.reload();
-    await expect(page.locator('[data-convo-live]')).toBeAttached();
-    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
-    await expect(page.locator('[data-seg][data-state="w"]')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Replay' }).click();
-    await expect(page.locator('[data-sent]').last()).toBeHidden();
-    await expect(page.locator('#notes [data-entry]').last()).toBeHidden();
-  });
-
-  test('a finished visit opens with the playhead already at the end', async ({
+  test('a completed transcript starts over on refresh, even with old visit flags', async ({
     page,
   }) => {
     await page.addInitScript(() => {
       localStorage.setItem('transcript-complete', '1');
-      // Every position the playhead is seen at, from the first frame on.
-      const seen: number[] = [];
-      Object.assign(window, { playheadSeen: seen });
-      const watch = () => {
-        const head = document.querySelector<HTMLElement>('[data-playhead]');
-        const track = head?.parentElement;
-        if (head && track && getComputedStyle(head).visibility === 'visible') {
-          const at = head.getBoundingClientRect().left;
-          const box = track.getBoundingClientRect();
-          seen.push((at - box.left) / box.width);
-        }
-        requestAnimationFrame(watch);
-      };
-      requestAnimationFrame(watch);
+      localStorage.setItem('sylhet-intro-seen', '1');
     });
     await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
-    await page.waitForTimeout(SETTLE_MS);
-    const seen = await page.evaluate(
-      () => (window as unknown as { playheadSeen: number[] }).playheadSeen
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-journey',
+      'playing'
     );
-    expect(seen.length).toBeGreaterThan(0);
-    expect(Math.min(...seen)).toBeGreaterThan(NEAR_THE_END);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    await page.mouse.wheel(0, 1300);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-journey',
+      'playing'
+    );
+    await expect(page.locator('[data-playhead]')).toHaveCSS('left', '0px');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(page.locator('[data-sent]').first()).toBeHidden();
+    await expect(page.locator('[data-sent]').first()).toBeVisible();
+    await expect(page.locator('[data-sent]').last()).toBeHidden();
+    await expect(page.locator('#notes [data-entry]').last()).toBeHidden();
   });
 
   test('the first note arrives after the answer, without showing later notes', async ({
@@ -1566,11 +1552,15 @@ test.describe('home playback', () => {
     await expect(line).toBeVisible();
   });
 
-  test('a first visit that arrives from another page still plays', async ({
+  test('arriving from another page plays the hills and transcript', async ({
     page,
   }) => {
     await page.goto('/about');
     await page.getByRole('link', { name: 'Shakirul Hasan Khan' }).click();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-journey',
+      'playing'
+    );
     await expect(
       page.getByRole('button', { name: 'Skip to notes' })
     ).toBeVisible();
@@ -1734,7 +1724,7 @@ test.describe('listen mode', () => {
     await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
   });
 
-  test('leaving mid-Listen and coming back shows it paused', async ({
+  test('leaving mid-Listen and coming back restarts the silent transcript', async ({
     page,
   }) => {
     await page.goto('/');
@@ -1748,11 +1738,16 @@ test.describe('listen mode', () => {
     // The voice must not carry on over another page.
     await expect.poll(() => voicePaused(page)).toBe(true);
     await page.goBack();
-    await expect(page.getByTestId('status')).toHaveText('Paused');
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-journey',
+      'playing'
+    );
     expect(await voicePaused(page)).toBe(true);
-    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
-    await page.getByRole('button', { name: 'Resume' }).click();
-    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await expect(
+      page.getByRole('button', { name: 'Listen', exact: true })
+    ).toBeVisible();
+    await expect(page.locator('[data-sent]').first()).toBeVisible();
+    expect(await voicePaused(page)).toBe(true);
   });
 });
 

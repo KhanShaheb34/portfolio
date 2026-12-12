@@ -651,6 +651,12 @@
     }
   }
 
+  /* The opening and the footer use identical landscape dimensions. */
+  .tea-hills {
+    width: 100%;
+    height: clamp(280px, 27vw, 400px);
+  }
+
   /* The sky over the footer hills, on every page and at every width. It
      covers the part of the picture above the far ridge (the hills are 240
      scene units tall and the scene scales with the window between 0.62 and

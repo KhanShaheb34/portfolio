@@ -16,7 +16,6 @@ import {
   type Snapshot,
   snapshot,
 } from '@/lib/conversation';
-import { VISIT_KEY } from '@/lib/theme';
 import { clock, useAudioClock } from './useAudioClock';
 
 /**
@@ -29,22 +28,6 @@ type Play =
   | { mode: 'done' }
   | { mode: 'silent'; starts: (number | null)[] }
   | { mode: 'listen'; playing: boolean; time: number };
-
-function hasRead() {
-  try {
-    return localStorage.getItem(VISIT_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function rememberRead() {
-  try {
-    localStorage.setItem(VISIT_KEY, '1');
-  } catch {
-    // Storage is optional.
-  }
-}
 
 /** A start so far in the past that the block is simply finished. */
 const FINISHED = Number.NEGATIVE_INFINITY;
@@ -252,21 +235,21 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
     [data]
   );
 
-  // Decide whether to animate on the first client render.
-  // Decided once: Next keeps this page alive while the visitor is on another
-  // one, and coming back must not restart what they were in the middle of.
-  const decided = useRef(false);
+  // Next reconnects layout effects when a cached homepage becomes visible.
+  // Each visit starts silent, even after Skip or a completed recording.
   useLayoutEffect(() => {
+    const el = audio.audioRef.current;
     setLive(true);
-    if (decided.current) {
-      return;
-    }
-    decided.current = true;
-    if (!(prefersCalm() || hasRead())) {
-      setNow(clock());
-      setPlay({ mode: 'silent', starts: data.blocks.map(() => null) });
-    }
-  }, [data]);
+    setNow(clock());
+    setPlay(
+      prefersCalm() || location.hash
+        ? { mode: 'done' }
+        : { mode: 'silent', starts: data.blocks.map(() => null) }
+    );
+    return () => {
+      el?.pause();
+    };
+  }, [data, audio.audioRef]);
 
   /** Keep started blocks on their clock and queue the rest in order. */
   const sequence = useCallback(
@@ -300,7 +283,6 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
 
   const finish = useCallback(() => {
     audio.stop();
-    rememberRead();
     setPlay({ mode: 'done' });
   }, [audio.stop]);
 
@@ -404,27 +386,6 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
     setPlay({ mode: 'listen', playing: true, time: audio.follow() });
   }, [audio.usingTimer, audio.follow]);
 
-  // Leaving the page stops the voice. Next may keep the page alive while it
-  // is hidden, so on the way back it shows as paused, ready to resume.
-  // A layout effect, with the element captured now: by the time an ordinary
-  // effect cleans up, React has already emptied the ref of a hidden page.
-  useLayoutEffect(() => {
-    const el = audio.audioRef.current;
-    const at = audio.pausedAt();
-    setPlay((prev) =>
-      prev.mode === 'listen' && prev.playing
-        ? { mode: 'listen', playing: false, time: at }
-        : prev
-    );
-    return () => {
-      const was = current.current;
-      if (was.mode === 'listen' && was.playing) {
-        audio.pause();
-      }
-      el?.pause();
-    };
-  }, [audio.pausedAt, audio.pause, audio.audioRef]);
-
   const busy = isBusy(play, now, lengths);
   const speaking = play.mode === 'listen' && play.playing;
 
@@ -461,12 +422,6 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
 
   // Silent playback reached the end: the page is finished from here on.
   const played = play.mode === 'silent' && snap.done;
-  const heard = play.mode === 'listen' && snap.done;
-  useEffect(() => {
-    if (heard) {
-      rememberRead();
-    }
-  }, [heard]);
   useEffect(() => {
     if (played) {
       finish();

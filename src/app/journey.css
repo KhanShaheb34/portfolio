@@ -48,7 +48,6 @@ html[data-time="night"] .journey {
     var(--bg) 55%
   );
 }
-.journey-ridge,
 .journey-distance,
 .journey-stars {
   position: absolute;
@@ -56,13 +55,12 @@ html[data-time="night"] .journey {
   width: 100%;
   height: 100%;
 }
-.journey-hills {
+.journey-ridge {
   position: absolute;
-  bottom: -1px;
-  left: 0;
-  height: 390px;
-  transform-origin: bottom left;
-  max-width: none;
+  inset: auto 0 0;
+}
+.journey-hills {
+  display: block;
 }
 .journey-cloud {
   position: absolute;
@@ -70,8 +68,8 @@ html[data-time="night"] .journey {
 }
 .journey-flock {
   position: absolute;
-  width: 145px;
-  height: 97px;
+  width: 96px;
+  height: 64px;
   left: 0;
   top: 0;
 }
@@ -79,10 +77,6 @@ html[data-time="night"] .journey {
   .journey-cloud {
     scale: 0.52;
     transform-origin: left;
-  }
-  .journey-flock {
-    width: 98px;
-    height: 65px;
   }
 }
 
@@ -132,7 +126,7 @@ html[data-journey="playing"] [data-convo-root] {
 }
 @keyframes sky-rise {
   0%,
-  36% {
+  40% {
     transform: translateY(0);
     animation-timing-function: cubic-bezier(0.56, 0.04, 0.36, 1);
   }
@@ -171,7 +165,7 @@ html[data-journey="playing"] [data-convo-root] {
   82%,
   100% {
     opacity: 0;
-    transform: translateY(61%);
+    transform: translateY(43%);
   }
 }
 @keyframes sky-flight {
