@@ -53,6 +53,8 @@ export default function Gallery({
                 alt={`${title} ${caption(src)}`}
                 className="object-contain"
                 fill
+                // The first one is the largest thing above the fold.
+                preload={index === 0}
                 sizes={
                   images.length === 1
                     ? '(max-width:760px) 95vw, 660px'

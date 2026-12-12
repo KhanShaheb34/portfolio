@@ -114,7 +114,7 @@ export default function Conversation({
           onListen();
         }}
         onSeek={onSeek}
-        percent={live ? snap.percent : 0}
+        percent={snap.percent}
         position={position}
         status={status}
       />

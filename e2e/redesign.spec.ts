@@ -17,6 +17,8 @@ const WORK_URL = /\/work$/;
 const ABOUT_URL = /\/about$/;
 /** How many times the steady speed the playhead may reach between two samples. */
 const BURST = 2.5;
+const SETTLE_MS = 600;
+const NEAR_THE_END = 0.95;
 const MIN_CARD_BYTES = 10_000;
 const MAX_CARD_BYTES = 300_000;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
@@ -1394,6 +1396,36 @@ test.describe('home playback', () => {
     await page.getByRole('button', { name: 'Replay' }).click();
     await expect(page.locator('[data-sent]').last()).toBeHidden();
     await expect(page.locator('#notes [data-entry]').last()).toBeHidden();
+  });
+
+  test('a finished visit opens with the playhead already at the end', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('transcript-complete', '1');
+      // Every position the playhead is seen at, from the first frame on.
+      const seen: number[] = [];
+      Object.assign(window, { playheadSeen: seen });
+      const watch = () => {
+        const head = document.querySelector<HTMLElement>('[data-playhead]');
+        const track = head?.parentElement;
+        if (head && track && getComputedStyle(head).visibility === 'visible') {
+          const at = head.getBoundingClientRect().left;
+          const box = track.getBoundingClientRect();
+          seen.push((at - box.left) / box.width);
+        }
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    await page.waitForTimeout(SETTLE_MS);
+    const seen = await page.evaluate(
+      () => (window as unknown as { playheadSeen: number[] }).playheadSeen
+    );
+    expect(seen.length).toBeGreaterThan(0);
+    expect(Math.min(...seen)).toBeGreaterThan(NEAR_THE_END);
   });
 
   test('the first note arrives after the answer, without showing later notes', async ({

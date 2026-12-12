@@ -16,6 +16,19 @@ async function openDemo(page: Page, slug: string) {
   return demo;
 }
 
+test('the first screenshot of a project is fetched at once, the rest when needed', async ({
+  page,
+}) => {
+  await page.goto('/projects/claudebar');
+  const shots = page.locator('main a[aria-label^="Enlarge"] img');
+  await expect(shots.first()).not.toHaveAttribute('loading', 'lazy');
+  // Asked for in the page's head, before the scripts that draw it have run.
+  await expect(
+    page.locator('link[rel="preload"][as="image"][imagesrcset*="claudebar"]')
+  ).toHaveCount(1);
+  await expect(shots.nth(1)).toHaveAttribute('loading', 'lazy');
+});
+
 test('a phone can switch panels deep down and seek through notes while paused', async ({
   page,
 }) => {

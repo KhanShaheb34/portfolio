@@ -519,6 +519,14 @@
     opacity: 0;
   }
 
+  /* A load that will play: the playhead waits at the start, or it would be
+     seen sliding back from the end as the page takes over. A finished visit
+     has no such mark, so its playhead is at the end from the first frame. */
+  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
+    [data-playhead] {
+    left: 0 !important;
+  }
+
   /* Without hydration both columns stay readable, one after another. */
   .convo-tabs {
     display: none;
