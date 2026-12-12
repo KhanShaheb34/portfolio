@@ -59,6 +59,20 @@ test('the hills grow before playback, with the page at the top and nav available
   await page.keyboard.press('Escape');
   await expect(page.locator('.journey')).toBeHidden({ timeout: 500 });
 });
+test('on a short phone the visible question starts without scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  const question = page.getByText('Who are you?');
+  await expect(question).toBeInViewport({ ratio: 1 });
+  await expect(question).toBeVisible();
+  await expect(page.locator('[data-sent="0-0"]')).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 test('a wheel gesture exits the opening and keeps its scroll', async ({
   page,
 }) => {

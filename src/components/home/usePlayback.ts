@@ -38,7 +38,10 @@ const START_DELAY = 0.2;
 /** Without a scroll observer, play the blocks in order after this long. */
 const FALLBACK_MS = 1500;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-const IN_VIEW = 0.2;
+// On narrow phones a question can be fully visible with only a tenth of
+// its answer block on screen. Keep the separate scroll-past threshold.
+const START_VISIBLE = 0.1;
+const SCROLLED_PAST = 0.2;
 /** Within this many seconds of the end counts as the end. */
 const END_EPS = 0.05;
 
@@ -193,13 +196,13 @@ function useBlocksInView(
             return false;
           }
           const rect = el.getBoundingClientRect();
-          return rect.top >= -rect.height * IN_VIEW;
+          return rect.top >= -rect.height * SCROLLED_PAST;
         });
         for (const index of hits) {
           onBlock(index, firstVisible);
         }
       },
-      { threshold: [IN_VIEW, 1 - IN_VIEW] }
+      { threshold: [START_VISIBLE, 1 - SCROLLED_PAST] }
     );
     for (const el of blocks) {
       if (el) {
