@@ -1,0 +1,265 @@
+/* The navigation stays usable while the landscape drops away below it. */
+.journey {
+  display: none;
+}
+
+html[data-journey] .home-hero > *,
+html[data-journey] [data-convo-root] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-journey] header {
+  position: relative;
+  z-index: 6;
+}
+
+html[data-journey] .journey {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  --haze: #b0d1ee;
+  --glow: #ffdab3;
+}
+
+html[data-time="morning"] .journey {
+  --haze: #dbccde;
+  --glow: #ffd5c4;
+}
+html[data-time="evening"] .journey {
+  --haze: #efcabe;
+  --glow: #ffbd82;
+}
+html[data-time="night"] .journey {
+  --haze: #172744;
+  --glow: #343451;
+}
+
+.journey::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--haze) 54%, var(--bg)),
+    color-mix(in srgb, var(--glow) 17%, var(--bg)) 42%,
+    var(--bg) 55%
+  );
+}
+.journey-distance,
+.journey-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.journey-ridge {
+  position: absolute;
+  inset: auto 0 0;
+  /* Keep the horizon near mid-screen by adding closer rows below the
+     footer view. The extra canvas overlaps the hills by 170px. */
+  --extension: clamp(0px, 49svh - clamp(149px, 20vw, 240px), 270px);
+  padding-bottom: var(--extension);
+}
+.journey-front {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: calc(170px + var(--extension));
+}
+.journey-hills {
+  display: block;
+}
+.journey-cloud {
+  position: absolute;
+  max-width: none;
+}
+.journey-flock {
+  position: absolute;
+  width: 96px;
+  height: 64px;
+  left: 0;
+  top: 0;
+}
+@media (max-width: 760px) {
+  .journey-cloud {
+    scale: 0.52;
+    transform-origin: left;
+  }
+}
+
+html[data-journey="playing"] .journey-distance,
+html[data-journey="playing"] .journey-stars {
+  animation: sky-in 1s ease-out both;
+}
+.journey-stars {
+  mask-image: linear-gradient(
+    transparent 58px,
+    #000 max(100px, 22%),
+    transparent 49%
+  );
+}
+.journey-flock {
+  animation: sky-flight 4.7s linear both;
+}
+html[data-panning] .journey {
+  mask-image: linear-gradient(transparent 45%, #000 55%);
+  mask-size: 100% 225%;
+  mask-repeat: no-repeat;
+  animation: sky-release var(--journey-duration) linear both;
+}
+html[data-panning] .journey-ridge,
+html[data-panning] .journey-front {
+  animation: sky-rise var(--journey-duration) cubic-bezier(0.46, 0.02, 0.61, 1)
+    both;
+}
+html[data-panning] .journey-front {
+  /* Slide the near ridge down a little faster, within its overlap. */
+  --drop: clamp(19px, 2.6vw, 31px);
+  animation-timing-function: cubic-bezier(0.18, 0.4, 0.29, 1);
+}
+html[data-panning] .journey-distance,
+html[data-panning] .journey-stars {
+  animation: sky-depth var(--journey-duration) ease-in-out both;
+}
+
+html[data-panning] .home-hero > *,
+html[data-panning] [data-convo-root] {
+  animation: sky-arrive calc(var(--journey-duration) * 0.36)
+    cubic-bezier(0.16, 0.72, 0.34, 1) calc(var(--journey-duration) * 0.19) both;
+}
+html[data-panning] .home-hero > p {
+  animation-delay: calc(var(--journey-duration) * 0.29);
+}
+html[data-panning] [data-convo-root] {
+  animation-delay: calc(var(--journey-duration) * 0.47);
+}
+
+@keyframes sky-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sky-rise {
+  to {
+    transform: translateY(var(--drop, 102%));
+  }
+}
+@keyframes sky-depth {
+  to {
+    opacity: 0;
+    transform: translateY(32%);
+  }
+}
+@keyframes sky-flight {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translate(74vw, 26vh) scale(0.75);
+  }
+  32% {
+    opacity: 0.88;
+    transform: translate(69vw, 22vh) scale(0.8);
+  }
+  57% {
+    opacity: 0.88;
+    transform: translate(62vw, 20vh) scale(0.87);
+  }
+  81%,
+  100% {
+    opacity: 0;
+    transform: translate(55vw, 24vh) scale(0.92);
+  }
+}
+@keyframes sky-release {
+  0% {
+    mask-position: 0 100%;
+    pointer-events: auto;
+  }
+  46% {
+    mask-position: 0 43%;
+    pointer-events: auto;
+  }
+  53% {
+    pointer-events: none;
+  }
+  100% {
+    mask-position: 0 0;
+    pointer-events: none;
+  }
+}
+@keyframes sky-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .home-hero {
+    --sky-height: clamp(80px, 12svh, 122px);
+    padding-top: calc(var(--sky-height) + 12px);
+  }
+  .hero-sky {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--sky-height);
+    --birds-top: 2%;
+    --birds-time: 22s;
+    --birds-wait: -4s;
+    --birds-rest: 53cqw;
+    --birds-from-y: 6px;
+    --birds-to-y: -6px;
+    mask-image: linear-gradient(90deg, transparent, #000 8% 92%, transparent);
+  }
+  :where(.hero-sky) .sky-cloud {
+    --drift-end: 156.25cqw;
+    scale: 0.64;
+    transform-origin: 0 0;
+  }
+  .hero-sky [data-part="cloud-11"],
+  .hero-sky [data-part="cloud-43"] {
+    display: none;
+  }
+}
+.home-main {
+  position: relative;
+}
+.margin-sky {
+  display: none;
+}
+@media (min-width: 1360px) {
+  .margin-sky {
+    display: block;
+    position: absolute;
+    width: min(310px, calc((100vw - 1180px) / 2));
+    height: 230px;
+    opacity: 0.58;
+    mask-image: linear-gradient(90deg, transparent, #000 24% 76%, transparent);
+    --birds-time: 22s;
+  }
+  .margin-west {
+    right: calc(100% + 44px);
+    top: 29%;
+  }
+  .margin-east {
+    left: calc(100% + 44px);
+    top: 69%;
+    scale: -1 1;
+  }
+  .margin-east [data-part="birds"] {
+    display: none;
+  }
+  html[data-journey] .margin-sky {
+    visibility: hidden;
+  }
+}

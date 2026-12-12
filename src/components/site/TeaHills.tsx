@@ -80,7 +80,7 @@ export default function TeaHills() {
     <>
       <canvas
         aria-label={LABEL[body]}
-        className="relative z-[1] block h-[clamp(280px,27vw,400px)] w-full cursor-pointer"
+        className="tea-hills relative z-[1] block cursor-pointer"
         data-sky={body}
         ref={ref}
         role="img"

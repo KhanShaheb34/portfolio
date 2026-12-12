@@ -607,8 +607,7 @@
   }
 }
 
-/* The little sky beside the home title. Wide screens only: below this width
-   there is no empty space to the right of the title. */
+/* A slim strip of sky above the title on phones, beside it on wide screens. */
 @layer components {
   .hero-sky {
     display: none;
@@ -649,6 +648,12 @@
         transparent
       );
     }
+  }
+
+  /* The opening and the footer use identical landscape dimensions. */
+  .tea-hills {
+    width: 100%;
+    height: clamp(280px, 27vw, 400px);
   }
 
   /* The sky over the footer hills, on every page and at every width. It
@@ -768,7 +773,7 @@
       transform: translateX(-100%);
     }
     to {
-      transform: translateX(100cqw);
+      transform: translateX(var(--drift-end, 100cqw));
     }
   }
 

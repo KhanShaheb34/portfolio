@@ -10,6 +10,7 @@ import AskedPair, { AskFallback } from './AskedPair';
 import ConvoControls from './ConvoControls';
 import ConvoNotes from './ConvoNotes';
 import ConvoTranscript from './ConvoTranscript';
+import { Journey, useJourney } from './Journey';
 import { usePlayback } from './usePlayback';
 
 type Tab = 'transcript' | 'notes';
@@ -27,11 +28,24 @@ type ConversationProps = {
 };
 
 /** The home page: a transcript that plays and the notes it turns into. */
-export default function Conversation({
+export default function Conversation(props: ConversationProps) {
+  const { stage, arriving } = useJourney();
+  return (
+    <>
+      <div aria-hidden="true" className="journey" ref={stage}>
+        {arriving ? <Journey /> : null}
+      </div>
+      <ConversationBody {...props} arriving={arriving} />
+    </>
+  );
+}
+
+function ConversationBody({
   data,
   projectCount,
   askEnabled,
-}: ConversationProps) {
+  arriving,
+}: ConversationProps & { arriving: boolean }) {
   const {
     live,
     snap,
@@ -50,7 +64,7 @@ export default function Conversation({
     onAudioError,
     onAudioPause,
     onAudioPlay,
-  } = usePlayback(data);
+  } = usePlayback(data, arriving);
   const [tab, setTab] = useState<Tab>('transcript');
   const columns = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<Asked[]>([]);
@@ -73,6 +87,10 @@ export default function Conversation({
   // A sticky switch stays put when its panel shrinks. Only scroll if the
   // visitor switched deep in the text, never on initial mount or navigation.
   const previousTab = useRef(tab);
+  useLayoutEffect(() => {
+    previousTab.current = 'transcript';
+    setTab('transcript');
+  }, []);
   useLayoutEffect(() => {
     if (previousTab.current === tab) {
       return;

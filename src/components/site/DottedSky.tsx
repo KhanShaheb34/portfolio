@@ -157,7 +157,7 @@ function paintClouds(root: HTMLElement, look: SkyLook, share: number) {
 
 /**
  * Draw every canvas for the time of day shown. Where the sky is not
- * displayed (the home one on a phone) nothing is drawn.
+ * displayed nothing is drawn.
  */
 function paintSky(root: HTMLElement, look: SkyLook, share: number) {
   const block = root.parentElement;

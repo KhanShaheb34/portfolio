@@ -33,11 +33,14 @@ test('a phone can switch panels deep down and seek through notes while paused', 
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByText('Who are you?')).toBeInViewport();
-  const links = await page
-    .locator('header nav a')
-    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
-  expect(new Set(links).size).toBe(1);
+  await expect(page.getByText('Who are you?')).toBeInViewport({
+    timeout: 7000,
+  });
+  await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute(
+    'aria-expanded',
+    'false'
+  );
+  await expect(page.locator('header nav a').first()).toBeHidden();
   await page.evaluate(() => window.scrollTo(0, 1800));
   const notes = page.getByRole('button', { name: 'Notes · 16' });
   await notes.click();
