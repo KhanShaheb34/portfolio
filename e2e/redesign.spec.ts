@@ -23,6 +23,7 @@ const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
 const IDLE = '6 questions · 1:26 · AI voice';
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
+const NIGHT_SKY = /night-sky/;
 const TOGGLE = /^Look of the site/;
 const LOOK_NAME = {
   morning: 'Morning',
@@ -844,7 +845,7 @@ test.describe('layout', () => {
     }
   });
 
-  test('on a phone, Tab reaches the look button before the links below it', async ({
+  test('on a phone, Tab reaches the look and menu buttons, then the open links', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -862,7 +863,15 @@ test.describe('layout', () => {
     await page.keyboard.press('Tab');
     expect(await focused()).toMatch(TOGGLE);
     await page.keyboard.press('Tab');
+    const menu = page.getByRole('button', { name: 'Menu' });
+    await expect(menu).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Tab');
     expect(await focused()).toBe('Projects');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
@@ -2313,7 +2322,7 @@ test.describe('home sky', () => {
         return seen;
       });
 
-  test('a phone gets no clouds, birds or stars beside the title', async ({
+  test('on phones the sky fits between the header and title, with stars down the page at night', async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -2323,10 +2332,25 @@ test.describe('home sky', () => {
     await openWithChoice(page, 'night', '/');
     await expect(page.locator('html')).toHaveClass(DARK);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByTestId('hero-sky')).toBeHidden();
-    // Nothing is even drawn: the canvases keep their untouched default size.
-    expect((await painted(page, 'stars')).count).toBe(0);
-    expect((await painted(page, 'cloud-11')).count).toBe(0);
+    const sky = page.getByTestId('hero-sky');
+    await expect(sky).toHaveAttribute('data-painted', 'night');
+    const strip = await boxOf(sky);
+    const header = await boxOf(page.getByRole('banner'));
+    const title = await boxOf(page.locator('h1'));
+    expect(strip.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(strip.y + strip.height).toBeLessThan(title.y);
+    expect((await painted(page, 'stars')).count).toBeGreaterThan(0);
+    expect((await painted(page, 'cloud-27')).count).toBeGreaterThan(0);
+    expect((await painted(page, 'birds')).count).toBeGreaterThan(0);
+    await expect(page.locator('.site-frame')).toHaveCSS(
+      'background-image',
+      NIGHT_SKY
+    );
+    await switchTo(page, 'day');
+    await expect(page.locator('.site-frame')).toHaveCSS(
+      'background-image',
+      'none'
+    );
     await context.close();
   });
 

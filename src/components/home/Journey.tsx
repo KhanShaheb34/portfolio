@@ -28,11 +28,12 @@ const CLOUD_INK = {
   night: '185,197,223',
 };
 
-function paintView(root: HTMLDivElement, duration: number) {
+function paintView(root: HTMLDivElement, onGrown: () => void) {
   const hills = root.querySelector<HTMLCanvasElement>('.journey-hills');
+  const front = root.querySelector<HTMLCanvasElement>('.journey-front');
   const flock = root.querySelector<HTMLCanvasElement>('.journey-flock');
   const stars = root.querySelector<HTMLCanvasElement>('.journey-stars');
-  if (!(hills && flock && stars)) {
+  if (!(hills && front && flock && stars)) {
     return;
   }
   const time = shownTime();
@@ -40,13 +41,26 @@ function paintView(root: HTMLDivElement, duration: number) {
   const sky = skyAt(skyMinuteFor(time, minutesOf(new Date())), night);
   const width = root.clientWidth;
   const height = root.clientHeight;
-  const landscape = mountTeaHills(hills, {
+  const paint = {
     background: getComputedStyle(root).getPropertyValue('--bg'),
     sky,
+  };
+  const growthMs = width <= 760 ? 900 : 1050;
+  const foreground = mountTeaHills(front, {
+    ...paint,
+    foreground: true,
+    growthMs: growthMs * 0.78,
+  });
+  const landscape = mountTeaHills(hills, {
+    ...paint,
+    growthDelayMs: growthMs * 0.28,
+    growthMs: growthMs * 0.72,
     onPhase: (phase) => {
       hills.dataset.hills = phase;
+      if (phase === 'grown') {
+        onGrown();
+      }
     },
-    growthMs: duration * 0.34,
   });
   if (night) {
     paintSpecks(stars, { width, height }, starSpecks(63, width, height), {
@@ -85,6 +99,7 @@ function paintView(root: HTMLDivElement, duration: number) {
   }
   return () => {
     cancelAnimationFrame(frame);
+    foreground.destroy();
     landscape.destroy();
   };
 }
@@ -114,6 +129,7 @@ export function useJourney() {
       cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
       stop?.();
+      delete html.dataset.panning;
       html.style.removeProperty('--journey-duration');
     };
     const finish = () => {
@@ -169,11 +185,18 @@ export function useJourney() {
         finish();
         return;
       }
-      const duration = root.clientWidth <= 760 ? 2600 : 3250;
-      timeout = window.setTimeout(finish, duration);
+      const duration = root.clientWidth <= 760 ? 2150 : 2350;
       html.style.setProperty('--journey-duration', `${duration}ms`);
       html.dataset.journey = 'playing';
-      stop = paintView(root, duration);
+      // A stalled canvas must never block the conversation.
+      timeout = window.setTimeout(finish, 6000);
+      stop = paintView(root, () => {
+        window.clearTimeout(timeout);
+        timeout = window.setTimeout(() => {
+          html.dataset.panning = '';
+          timeout = window.setTimeout(finish, duration);
+        }, 1000);
+      });
     });
     return () => {
       clear();
@@ -199,6 +222,7 @@ export function Journey() {
       </div>
       <div className="journey-ridge">
         <canvas className="journey-hills tea-hills" />
+        <canvas className="journey-front" />
       </div>
       <canvas className="journey-flock" />
     </>

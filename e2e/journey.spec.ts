@@ -70,6 +70,26 @@ test('changing motion preference closes an opening already underway', async ({
 });
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+  test('the menu opens during the intro, dismisses outside and follows a link', async ({
+    page,
+  }) => {
+    await opening(page);
+    const menu = page.getByRole('button', { name: 'Menu' });
+    const projects = page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Projects' });
+    await expect(projects).toBeHidden();
+    await menu.tap();
+    await expect(projects).toBeInViewport();
+    await expect(page.locator('.journey')).toBeHidden();
+    await page.touchscreen.tap(45, 230);
+    await expect(projects).toBeHidden();
+    await menu.tap();
+    await projects.tap();
+    await expect(page).toHaveURL('/projects');
+    await page.goBack();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  });
   test('a tap on the hills cannot activate a hidden link or start audio', async ({
     page,
   }) => {
@@ -114,6 +134,23 @@ for (const width of [390, 1440]) {
       return { w, h, hash };
     };
     const intro = await scene.evaluate(picture);
+    const ridge = page.locator('.journey-ridge');
+    const near = page.locator('.journey-front');
+    const topOf = (target: typeof near) =>
+      target.evaluate((el) => el.getBoundingClientRect().top);
+    const farStart = await topOf(ridge);
+    const nearStart = await topOf(near);
+    // At this height the extra terraces should lift the landscape well clear of the bottom.
+    expect(farStart + intro.h).toBeLessThan(850 - 120);
+    await page.waitForTimeout(500);
+    expect(await topOf(ridge)).toBeCloseTo(farStart);
+    expect(await topOf(near)).toBeCloseTo(nearStart);
+    await expect
+      .poll(
+        async () =>
+          (await topOf(near)) - nearStart - ((await topOf(ridge)) - farStart)
+      )
+      .toBeGreaterThan(4);
     expect(intro.hash).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
     await footer.scrollIntoViewIfNeeded();

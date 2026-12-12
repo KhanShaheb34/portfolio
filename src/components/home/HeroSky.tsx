@@ -15,8 +15,8 @@ const LOOK: SkyLook = {
 };
 
 /**
- * A little sky in the empty space right of the home title, on wide screens
- * only: four faint clouds, a flock that crosses once after load, and stars at
+ * A little sky above the home title on phones and to its right on wide
+ * screens: four faint clouds, a flock that crosses once after load, and stars at
  * night. It starts a small gap after the words, and the .hero-sky rules in
  * globals.css keep it clear of the title and the controls.
  */

@@ -58,6 +58,16 @@ html[data-time="night"] .journey {
 .journey-ridge {
   position: absolute;
   inset: auto 0 0;
+  /* Keep the horizon near mid-screen by adding closer rows below the
+     footer view. The extra canvas overlaps the hills by 170px. */
+  --extension: clamp(0px, 49svh - clamp(149px, 20vw, 240px), 270px);
+  padding-bottom: var(--extension);
+}
+.journey-front {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: calc(170px + var(--extension));
 }
 .journey-hills {
   display: block;
@@ -80,131 +90,103 @@ html[data-time="night"] .journey {
   }
 }
 
-html[data-journey="playing"] .journey {
-  /* Let the headline come through the sky before the hills leave. */
-  mask-image: linear-gradient(transparent 45%, #000 55%);
-  mask-size: 100% 200%;
-  animation: sky-release var(--journey-duration) linear both;
-}
-html[data-journey="playing"] .journey::before {
-  animation: sky-light var(--journey-duration) ease-in-out both;
-}
-.journey-ridge {
-  animation: sky-rise var(--journey-duration) both;
+html[data-journey="playing"] .journey-distance,
+html[data-journey="playing"] .journey-stars {
+  animation: sky-in 1s ease-out both;
 }
 .journey-stars {
-  animation: sky-stars var(--journey-duration) both;
-}
-.journey-distance {
-  animation: sky-depth var(--journey-duration) both;
+  mask-image: linear-gradient(
+    transparent 58px,
+    #000 max(100px, 22%),
+    transparent 49%
+  );
 }
 .journey-flock {
-  animation: sky-flight var(--journey-duration) linear both;
+  animation: sky-flight 3.6s linear both;
+}
+html[data-panning] .journey {
+  mask-image: linear-gradient(transparent 45%, #000 55%);
+  mask-size: 100% 225%;
+  mask-repeat: no-repeat;
+  animation: sky-release var(--journey-duration) linear both;
+}
+html[data-panning] .journey-ridge,
+html[data-panning] .journey-front {
+  animation: sky-rise var(--journey-duration) cubic-bezier(0.46, 0.02, 0.61, 1)
+    both;
+}
+html[data-panning] .journey-front {
+  /* Slide the near ridge down a little faster, within its overlap. */
+  --drop: clamp(19px, 2.6vw, 31px);
+  animation-timing-function: cubic-bezier(0.18, 0.4, 0.29, 1);
+}
+html[data-panning] .journey-distance,
+html[data-panning] .journey-stars {
+  animation: sky-depth var(--journey-duration) ease-in-out both;
 }
 
-html[data-journey="playing"] .home-hero > *,
-html[data-journey="playing"] [data-convo-root] {
-  animation: sky-arrive calc(var(--journey-duration) * 0.22)
-    cubic-bezier(0.16, 0.72, 0.34, 1) calc(var(--journey-duration) * 0.52) both;
+html[data-panning] .home-hero > *,
+html[data-panning] [data-convo-root] {
+  animation: sky-arrive calc(var(--journey-duration) * 0.36)
+    cubic-bezier(0.16, 0.72, 0.34, 1) calc(var(--journey-duration) * 0.19) both;
 }
-html[data-journey="playing"] .home-hero > p {
-  animation-delay: calc(var(--journey-duration) * 0.59);
+html[data-panning] .home-hero > p {
+  animation-delay: calc(var(--journey-duration) * 0.29);
 }
-html[data-journey="playing"] [data-convo-root] {
-  animation-delay: calc(var(--journey-duration) * 0.67);
+html[data-panning] [data-convo-root] {
+  animation-delay: calc(var(--journey-duration) * 0.47);
 }
 
-@keyframes sky-light {
-  0%,
-  32% {
-    opacity: 1;
-  }
-  65%,
-  100% {
+@keyframes sky-in {
+  from {
     opacity: 0;
   }
 }
 @keyframes sky-rise {
-  0%,
-  40% {
-    transform: translateY(0);
-    animation-timing-function: cubic-bezier(0.56, 0.04, 0.36, 1);
-  }
-  100% {
-    transform: translateY(102%);
-  }
-}
-@keyframes sky-stars {
-  0% {
-    opacity: 0;
-  }
-  22%,
-  37% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  57%,
-  100% {
-    opacity: 0;
-    transform: translateY(28%);
+  to {
+    transform: translateY(var(--drop, 102%));
   }
 }
 @keyframes sky-depth {
-  0%,
-  5% {
+  to {
     opacity: 0;
-  }
-  35% {
-    opacity: 1;
-    transform: translateY(0);
-    animation-timing-function: cubic-bezier(0.52, 0.02, 0.42, 1);
-  }
-  54% {
-    opacity: 1;
-  }
-  82%,
-  100% {
-    opacity: 0;
-    transform: translateY(43%);
+    transform: translateY(32%);
   }
 }
 @keyframes sky-flight {
   0%,
-  20% {
+  10% {
     opacity: 0;
-    transform: translate(81vw, 36vh) scale(0.62);
+    transform: translate(84vw, 30vh) scale(0.62);
   }
-  35% {
+  32% {
     opacity: 1;
-    transform: translate(70vw, 26vh) scale(0.8);
+    transform: translate(73vw, 20vh) scale(0.8);
   }
-  48% {
-    transform: translate(64vw, 23vh) scale(0.94);
-  }
-  57% {
+  55% {
     opacity: 1;
-    transform: translate(58vw, 39vh);
+    transform: translate(60vw, 24vh);
   }
-  70%,
+  80%,
   100% {
     opacity: 0;
-    transform: translate(52vw, 70vh) scale(1.14);
+    transform: translate(46vw, 54vh);
   }
 }
 @keyframes sky-release {
-  0%,
-  40% {
+  0% {
     mask-position: 0 100%;
     pointer-events: auto;
   }
-  56%,
-  64% {
-    mask-position: 0 48%;
+  46% {
+    mask-position: 0 43%;
     pointer-events: auto;
   }
-  65%,
+  53% {
+    pointer-events: none;
+  }
   100% {
-    mask-position: 0 48%;
+    mask-position: 0 0;
     pointer-events: none;
   }
 }

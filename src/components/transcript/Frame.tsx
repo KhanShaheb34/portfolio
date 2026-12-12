@@ -10,7 +10,7 @@ export default function Frame({
 }) {
   return (
     <div
-      className="min-h-screen bg-bg phone:pt-3 pt-8 pb-28 text-ink"
+      className="site-frame min-h-screen bg-bg phone:pt-3 pt-8 pb-28 text-ink"
       data-testid={testId}
     >
       <div className="mx-auto flex max-w-[1180px] flex-col px-[clamp(20px,5vw,72px)]">

@@ -117,6 +117,20 @@ const LAYERS: Layer[] = [
 ];
 const FRONT = LAYERS.length - 1;
 
+// The opening looks farther down the slopes. A separate foreground overlaps
+// the bottom of the footer picture, leaving room to slide past it.
+const TERRACES: Layer[] = [
+  { y: -56, a: 15, w: 510, p: 2, c: [65, 116, 71], hz: 0.06, row: 13, d: 1 },
+  { y: 12, a: 25, w: 630, p: 4, c: [57, 106, 68], hz: 0.03, row: 16, d: 1 },
+  { y: 94, a: 32, w: 580, p: 0, c: [48, 96, 61], hz: 0, row: 19, d: 1 },
+  { y: 190, a: 39, w: 760, p: 3, c: [45, 88, 58], hz: 0, row: 24, d: 1 },
+  { y: 310, a: 48, w: 890, p: 5, c: [37, 80, 53], hz: 0, row: 27, d: 1 },
+];
+const NEAR = FRONT + 1;
+const CLOSEST = FRONT + TERRACES.length;
+const OVERLAP = 170;
+const sceneScale = (width: number) => clamp(width / 1200, 0.62, 1);
+
 const TRUNK: RGB = [58, 50, 42];
 const CROWN: RGB = [28, 62, 44];
 const CROWN_LIT: RGB = [96, 140, 82];
@@ -160,7 +174,7 @@ const toned = (c: RGB, light: Palette): RGB => {
 const moonlight = (light: Palette) => clamp((0.78 - light.light) / 0.2, 0, 1);
 
 function layerAt(index: number): Layer {
-  const layer = LAYERS.at(index);
+  const layer = LAYERS.at(index) ?? TERRACES.at(index - NEAR);
   if (!layer) {
     throw new Error(`No hill layer ${index}`);
   }
@@ -191,7 +205,11 @@ export function seeded(seed: number): () => number {
   };
 }
 
-function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
+function plantTrees(
+  rnd: () => number,
+  sceneWidth: number,
+  near = false
+): Tree[] {
   const trees: Tree[] = [];
   let x = 40 + rnd() * 90;
   while (x < sceneWidth - 20) {
@@ -204,6 +222,10 @@ function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
     } else if (pick < 0.82) {
       l = 3;
       sc = 0.72;
+    }
+    if (near) {
+      l = NEAR + Math.floor(pick * 4);
+      sc = 1 + (l - NEAR) * 0.23;
     }
     const room =
       l < FRONT ? Math.max(0, ridge(l + 1, x) - ridge(l, x) - 10) : 30;
@@ -218,7 +240,7 @@ function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
       blobs.push([bx, by, br]);
     }
     trees.push({ x, l, base, top: base - height, sc, blobs });
-    x += 70 + rnd() * 170;
+    x += (70 + rnd() * 170) * (near ? 1.45 : 1);
   }
   // Nearest hills first, so the search below can stop early.
   return trees.sort((a, b) => b.l - a.l);
@@ -244,7 +266,11 @@ function treeAt(
       break;
     }
     const dx = x - tree.x;
-    if (dx < -40 || dx > 40 || y < tree.top - 26 || y > tree.base) {
+    if (
+      Math.abs(dx) > 40 * Math.max(1, tree.sc) ||
+      y < tree.top - 26 * Math.max(1, tree.sc) ||
+      y > tree.base
+    ) {
       continue;
     }
     const haze = layerAt(tree.l).hz * 0.8;
@@ -314,14 +340,15 @@ function hillAt(layer: number, x: number, y: number, air: Air): Sample {
   const { bg, light } = air;
   const l = layerAt(layer);
   const top = ridge(layer, x);
-  const bottom = layer < FRONT ? ridge(layer + 1, x) : SCENE_HEIGHT;
+  const last = layer > FRONT ? CLOSEST : FRONT;
+  const bottom = layer < last ? ridge(layer + 1, x) : SCENE_HEIGHT;
   const depth = clamp((y - top) / Math.max(14, bottom - top), 0, 1);
   const slope = (ridge(layer, x + 3) - ridge(layer, x - 3)) / 6;
   const slopeLight = clamp(0.5 + slope * 1.5, 0, 1);
   let c: RGB = toned(l.c, light);
   if (l.row) {
     let phase = (y - top) / l.row;
-    if (layer === FRONT) {
+    if (layer >= FRONT) {
       phase += 0.12 * Math.sin(x / 7 + Math.floor(phase) * 2.1);
     }
     const stripe = smooth(0.5 + 0.5 * Math.sin(phase * TURN - 1.4));
@@ -336,7 +363,7 @@ function hillAt(layer: number, x: number, y: number, air: Air): Sample {
     c = mix(c, light.lit, Math.min(0.9, edge + 0.5 * moon));
   }
   let mist = 0;
-  if (layer < FRONT) {
+  if (layer < last) {
     const m = (depth - 0.45) / 0.55;
     mist = m > 0 ? smooth(m) * 0.62 : 0;
   }
@@ -408,16 +435,29 @@ export function hillDots(
   bg: RGB,
   sky?: Sky
 ): Dot[] {
-  const rnd = seeded(SEED);
-  const scale = clamp(width / 1200, 0.62, 1);
+  return landscapeDots({ width, height }, bg, sky, false);
+}
+
+function landscapeDots(
+  { width, height }: { width: number; height: number },
+  bg: RGB,
+  sky: Sky | undefined,
+  near: boolean
+): Dot[] {
+  const rnd = seeded(near ? SEED + 1 : SEED);
+  const scale = sceneScale(width);
   const sceneWidth = width / scale;
   const light = sky?.palette ?? AFTERNOON;
-  const forest: Forest = { trees: plantTrees(rnd, sceneWidth), bg, light };
+  const forest: Forest = {
+    trees: plantTrees(rnd, sceneWidth, near),
+    bg,
+    light,
+  };
   const disc = discFor(sky, sceneWidth, SCENE_HEIGHT - height / scale);
 
-  const scene = (x: number, y: number): Sample => {
+  const scene = (x: number, y: number): Sample | null => {
     let layer = -1;
-    for (let i = FRONT; i >= 0; i -= 1) {
+    for (let i = near ? CLOSEST : FRONT; i >= (near ? NEAR : 0); i -= 1) {
       if (y >= ridge(i, x)) {
         layer = i;
         break;
@@ -426,6 +466,9 @@ export function hillDots(
     const tree = treeAt(forest, layer, x, y);
     if (tree) {
       return tree;
+    }
+    if (near && layer < 0) {
+      return null;
     }
     return layer < 0 ? skyAt(x, y, disc, forest) : hillAt(layer, x, y, forest);
   };
@@ -439,8 +482,11 @@ export function hillDots(
       const r2 = rnd();
       const r3 = rnd();
       const r4 = rnd();
-      const sample = scene(px / scale, SCENE_HEIGHT - (height - py) / scale);
-      if (r1 >= sample.density) {
+      const y = near
+        ? (py - OVERLAP) / scale
+        : SCENE_HEIGHT - (height - py) / scale;
+      const sample = scene(px / scale, y);
+      if (!sample || r1 >= sample.density) {
         continue;
       }
       const fleck = r2 > 0.93 && sample.kind !== 'sun' ? 30 : 0;
@@ -465,7 +511,7 @@ export function hillDots(
     }
   }
 
-  if (sky?.stars) {
+  if (!near && sky?.stars) {
     // Clear sky fades out over the last stretch above the ridge and round the moon.
     const open = (x: number, y: number) => {
       if (treeAt(forest, -1, x, y)) {
@@ -512,6 +558,8 @@ export function mountTeaHills(
     sky?: Sky;
     /** The opening grows the same scene on its own clock. */
     growthMs?: number;
+    growthDelayMs?: number;
+    foreground?: boolean;
     /** Told each time the picture starts growing or finishes. */
     onPhase?: (phase: HillsPhase) => void;
   }
@@ -571,7 +619,7 @@ export function mountTeaHills(
     canvas.height = Math.round(h * dpr);
     width = w;
     height = h;
-    dots = hillDots(w, h, bg, sky);
+    dots = landscapeDots({ width: w, height: h }, bg, sky, !!opts.foreground);
     drawn = 0;
     return true;
   };
@@ -607,6 +655,18 @@ export function mountTeaHills(
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
+    if (opts.foreground) {
+      // Occlude the far rows along the exact crest, even as the planes move.
+      const scale = sceneScale(width);
+      ctx.fillStyle = opts.background;
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      for (let x = 0; x <= width; x += 1) {
+        ctx.lineTo(x, OVERLAP + ridge(NEAR, x / scale) * scale);
+      }
+      ctx.lineTo(width, height);
+      ctx.fill();
+    }
     drawn = 0;
     grow(p);
   };
@@ -619,7 +679,8 @@ export function mountTeaHills(
     let began = 0;
     const step = (now: number) => {
       began ||= now;
-      const u = Math.min(1, (now - began) / (opts.growthMs ?? GROW_MS));
+      const elapsed = now - began - (opts.growthDelayMs ?? 0);
+      const u = clamp(elapsed / (opts.growthMs ?? GROW_MS), 0, 1);
       // Ease out: quick at the bottom, slow at the top.
       grow(u < 1 ? 1 - (1 - u) * (1 - u) : ALL);
       frame = u < 1 ? requestAnimationFrame(step) : null;

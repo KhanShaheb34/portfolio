@@ -67,8 +67,8 @@ export default function Home() {
       <Frame>
         <SiteHeader />
         <main className="home-main flex flex-col" data-testid="home-shell">
-          {/* The title and intro keep to the left; the little sky sits in the space beside them. */}
-          <div className="home-hero relative mt-16 phone:mt-8">
+          {/* The title and intro keep to the left; the sky sits above them on phones. */}
+          <div className="home-hero relative mt-16 phone:mt-2">
             <h1 className="m-0 max-w-[760px] text-balance font-medium text-[clamp(1.875rem,3.6vw,3rem)] leading-[1.12] tracking-[-0.02em]">
               A short conversation with Shakirul
               <span className="phone:hidden"> Hasan Khan</span>.
