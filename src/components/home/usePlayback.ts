@@ -29,6 +29,23 @@ type Play =
   | { mode: 'silent'; starts: (number | null)[] }
   | { mode: 'listen'; playing: boolean; time: number };
 
+const VISIT_KEY = 'transcript-complete';
+function hasRead() {
+  try {
+    return localStorage.getItem(VISIT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberRead() {
+  try {
+    localStorage.setItem(VISIT_KEY, '1');
+  } catch {
+    // Storage is optional.
+  }
+}
+
 /** A start so far in the past that the block is simply finished. */
 const FINISHED = Number.NEGATIVE_INFINITY;
 const TICK_MS = 100;
@@ -64,11 +81,12 @@ function calmed(c: Conversation, timed: Snapshot): Snapshot {
 function queueBlock(
   starts: (number | null)[],
   index: number,
-  lengths: number[]
+  lengths: number[],
+  firstVisible: number
 ): (number | null)[] {
   // Blocks the visitor scrolled past without seeing are simply finished.
   const next = starts.map((start, j) =>
-    j < index && start === null ? FINISHED : start
+    j < firstVisible || (j < index && start === null) ? FINISHED : start
   );
   let begin = clock();
   for (const [j, start] of next.entries()) {
@@ -107,23 +125,7 @@ function isBusy(play: Play, now: number, lengths: number[]): boolean {
   );
 }
 
-function statusOf(play: Play, done: boolean, busy: boolean): string {
-  if (play.mode === 'listen' && play.playing) {
-    return 'Speaking';
-  }
-  if (done) {
-    return 'Noted';
-  }
-  // Silent and nothing started yet: the first block is about to.
-  const waiting =
-    play.mode === 'silent' && play.starts.every((start) => start === null);
-  return busy || waiting ? 'Listening' : 'Paused';
-}
-
-/**
- * `ended` is the recording's own end, not the last note: the notes are all
- * down a few seconds before the voice stops, and a pause in between resumes.
- */
+/** The recording ends a few seconds after the final note lands. */
 function listenLabelOf(play: Play, ended: boolean): string {
   if (play.mode !== 'listen') {
     return 'Listen';
@@ -167,7 +169,7 @@ export type Playback = {
 function useBlocksInView(
   active: boolean,
   count: number,
-  onBlock: (index: number) => void,
+  onBlock: (index: number, firstVisible: number) => void,
   onNothing: () => void
 ) {
   const els = useRef<(HTMLDivElement | null)[]>([]);
@@ -191,8 +193,11 @@ function useBlocksInView(
           .map((entry) => blocks.indexOf(entry.target as HTMLDivElement))
           .filter((index) => index >= 0)
           .sort((a, b) => a - b);
+        const firstVisible = blocks.findIndex(
+          (el) => el && el.getBoundingClientRect().bottom > 0
+        );
         for (const index of hits) {
-          onBlock(index);
+          onBlock(index, firstVisible);
         }
       },
       { threshold: IN_VIEW }
@@ -231,8 +236,7 @@ export function usePlayback(data: Conversation): Playback {
     [data]
   );
 
-  // Before the first paint: take over from the pre-paint gate, and decide
-  // whether this visit plays. Layout effect, so nothing flashes finished.
+  // Decide whether to animate on the first client render.
   // Decided once: Next keeps this page alive while the visitor is on another
   // one, and coming back must not restart what they were in the middle of.
   const decided = useRef(false);
@@ -242,8 +246,7 @@ export function usePlayback(data: Conversation): Playback {
       return;
     }
     decided.current = true;
-    // Every load of the page plays the conversation, unless motion is reduced.
-    if (!prefersCalm()) {
+    if (!(prefersCalm() || hasRead())) {
       setNow(clock());
       setPlay({ mode: 'silent', starts: data.blocks.map(() => null) });
     }
@@ -267,15 +270,19 @@ export function usePlayback(data: Conversation): Playback {
 
   const finish = useCallback(() => {
     audio.stop();
+    rememberRead();
     setPlay({ mode: 'done' });
   }, [audio.stop]);
 
   const startBlock = useCallback(
-    (index: number) => {
+    (index: number, firstVisible: number) => {
       setNow(clock());
       setPlay((prev) =>
         prev.mode === 'silent' && prev.starts.at(index) === null
-          ? { mode: 'silent', starts: queueBlock(prev.starts, index, lengths) }
+          ? {
+              mode: 'silent',
+              starts: queueBlock(prev.starts, index, lengths, firstVisible),
+            }
           : prev
       );
     },
@@ -423,16 +430,23 @@ export function usePlayback(data: Conversation): Playback {
 
   // Silent playback reached the end: the page is finished from here on.
   const played = play.mode === 'silent' && snap.done;
+  const heard = play.mode === 'listen' && snap.done;
+  useEffect(() => {
+    if (heard) {
+      rememberRead();
+    }
+  }, [heard]);
   useEffect(() => {
     if (played) {
       finish();
     }
   }, [played, finish]);
 
+  const stoppedStatus = endedAt(play) ? 'Noted' : 'Paused';
   return {
     live,
     snap,
-    status: statusOf(play, snap.done, busy),
+    status: speaking ? 'Speaking' : stoppedStatus,
     moving: busy || speaking,
     actLabel: snap.done ? 'Replay' : 'Skip to notes',
     onAct: snap.done ? playAll : finish,

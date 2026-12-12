@@ -20,6 +20,7 @@ const BURST = 2.5;
 const MIN_CARD_BYTES = 10_000;
 const MAX_CARD_BYTES = 300_000;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
+const IDLE = '6 questions · 1:26 · AI voice';
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
 const TOGGLE = /^Look of the site/;
@@ -46,7 +47,7 @@ const AWAY_REPLY_MS = 1500;
 const STALL_TIMEOUT_MS = 15_000;
 const SLOW_START_TIMEOUT_MS = 20_000;
 const PAST_FALLBACK_MS = 2500;
-const SHORT_WINDOW = { width: 1366, height: 600 };
+const SHORT_WINDOW = { width: 1366, height: 400 };
 const ONE_SCREEN = 600;
 const UNTOUCHED_CANVAS = 300;
 const QUICK_MS = 600;
@@ -1014,7 +1015,17 @@ test.describe('a note points at its sentence', () => {
     await expect.poll(() => linked(page)).toEqual([]);
   });
 
-  test('every note names a sentence that is on the page', async ({ page }) => {
+  test('related reading does not underline readership numbers', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.locator('#notes a[href*=load-balancers]').hover();
+    expect(await linked(page)).toEqual([]);
+  });
+
+  test('every linked note names a sentence that is on the page', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const missing = await page.evaluate(() =>
@@ -1363,7 +1374,9 @@ test.describe('home', () => {
     const page = await context.newPage();
     await page.goto('/');
     await expect(page.getByText('The dates are in the resume.')).toBeVisible();
-    await expect(page.getByText('Sylhet, Bangladesh.')).toBeVisible();
+    await expect(
+      page.locator('#notes').getByText('hi@shakirul.com. Sylhet, Bangladesh.')
+    ).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'All twelve, in detail' })
     ).toBeVisible();
@@ -1377,7 +1390,7 @@ test.describe('home', () => {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await expect(page.getByTestId('status')).toHaveText(IDLE);
     await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
     await context.close();
   });
@@ -1399,30 +1412,26 @@ test.describe('home', () => {
 });
 
 test.describe('home playback', () => {
-  test('every load of the home page plays: skip finishes, a refresh plays again', async ({
-    page,
-  }) => {
+  test('a finished visit stays finished until Replay', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Listening');
     await page.getByRole('button', { name: 'Skip to notes' }).click();
-    await expect(page.getByTestId('status')).toHaveText('Noted');
-    await expect(page.locator('[data-seg][data-state="w"]')).toHaveCount(0);
     await page.reload();
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(page.locator('[data-convo-live]')).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    await expect(page.locator('[data-seg][data-state="w"]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Replay' }).click();
     await expect(
       page.locator('[data-seg][data-state="w"]').first()
-    ).toBeAttached();
-    await page.getByRole('button', { name: 'Skip to notes' }).click();
-    await page.getByRole('button', { name: 'Replay' }).click();
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    ).toBeVisible();
   });
 
-  test('a refresh shows no flash of the finished page', async ({ page }) => {
+  test('the first highlighted sentence sends dots to the note and cleans up', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Skip to notes' }).click();
-    await page.reload({ waitUntil: 'commit' });
-    // Before the page's own scripts run, the script in <head> has hidden it.
-    await expect(page.locator('html')).toHaveAttribute('data-convo', 'play');
+    await expect(page.locator('[data-ink]').first()).toBeAttached();
+    await expect(page.locator('[data-ink]')).toHaveCount(0);
   });
 
   test('the playhead starts at the start and only ever moves forward', async ({
@@ -1466,29 +1475,33 @@ test.describe('home playback', () => {
       Storage.prototype.setItem = blocked;
     });
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(
+      page.getByRole('button', { name: 'Skip to notes' })
+    ).toBeVisible();
   });
 
-  test('lines fade in; the blur itself is never animated', async ({ page }) => {
+  test('fast readers can read to the end while the opening plays', async ({
+    page,
+  }) => {
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Listening');
-    // Animating a blur re-blurs the text on every frame: slow on a phone.
-    const animated = await page
-      .locator('[data-seg]')
-      .first()
-      .evaluate((line) => getComputedStyle(line).transitionProperty);
-    expect(animated).toBe('opacity');
-    // A line being spoken is still shown soft.
-    await expect(page.locator('[data-seg][data-state="s"]').first()).toHaveCSS(
-      'filter',
-      'blur(3.5px)'
+    const sentence = page.getByText('The dates are in the resume.');
+    await expect(sentence).toBeVisible();
+    await expect(sentence).toHaveCSS('filter', 'none');
+    await sentence.scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-sent="0-3"]')).toHaveAttribute(
+      'data-state',
+      'f'
     );
+    await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
   });
 
   test('the opening finishes by itself', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 4000 });
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Noted', {
+    await expect(
+      page.getByRole('button', { name: 'Skip to notes' })
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible({
       timeout: 25_000,
     });
   });
@@ -1499,7 +1512,7 @@ test.describe('home playback', () => {
     // A short window: the first question starts below the fold.
     await page.setViewportSize(SHORT_WINDOW);
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(page.getByTestId('status')).toHaveText(IDLE);
     await page.waitForTimeout(PAST_FALLBACK_MS);
     await expect(page.locator('[data-seg][data-state="f"]')).toHaveCount(0);
     await page.mouse.wheel(0, ONE_SCREEN);
@@ -1522,22 +1535,20 @@ test.describe('home playback', () => {
     await expect(hidden).toHaveCount(0);
     await page.getByRole('button', { name: 'Skip to notes' }).click();
     await page.getByRole('button', { name: 'Replay' }).click();
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(page.getByTestId('status')).toHaveText(IDLE);
     await expect(hidden).toHaveCount(0);
     await context.close();
   });
 
-  test('content unhides if hydration never arrives', async ({ page }) => {
+  test('content stays visible if hydration never arrives', async ({ page }) => {
     // Scripts fail to load; the stylesheet (same folder) still arrives.
     await page.route(SCRIPT_CHUNK, (route) => route.abort());
     await page.goto('/');
     const line = page
       .locator('[data-seg]')
       .filter({ hasText: 'The dates are in the resume.' });
-    // The gate hides the conversation while it waits for the page's scripts,
-    await expect(line).toHaveCSS('opacity', '0');
-    // and gives up after four seconds so the content is never lost.
-    await expect(line).toHaveCSS('opacity', '1', { timeout: 6000 });
+    await expect(line).toHaveCSS('opacity', '1');
+    await expect(line).toBeVisible();
   });
 
   test('a first visit that arrives from another page still plays', async ({
@@ -1545,7 +1556,9 @@ test.describe('home playback', () => {
   }) => {
     await page.goto('/about');
     await page.getByRole('link', { name: 'Shakirul Hasan Khan' }).click();
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(
+      page.getByRole('button', { name: 'Skip to notes' })
+    ).toBeVisible();
   });
 
   test('opening the notes tab on a phone finishes the playback', async ({
@@ -1553,9 +1566,9 @@ test.describe('home playback', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(page.getByTestId('status')).toHaveText(IDLE);
     await page.getByRole('button', { name: NOTES_TAB }).click();
-    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Notes · 16' })
     ).toBeVisible();
@@ -1568,7 +1581,7 @@ test.describe('phone tabs follow the buttons', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText('Listening');
+    await expect(page.getByTestId('status')).toHaveText(IDLE);
     await page.getByRole('button', { name: 'Skip to notes' }).click();
     await expect(
       page.getByRole('heading', { name: 'Notes', exact: true })
@@ -1640,7 +1653,7 @@ test.describe('listen mode', () => {
     await page.getByRole('button', { name: 'Listen', exact: true }).click();
     await expect(page.getByTestId('status')).toHaveText('Speaking');
     await page.getByRole('button', { name: 'Skip to notes' }).click();
-    await expect(page.getByTestId('status')).toHaveText('Noted');
+    await expect(page.getByTestId('status')).toHaveText(IDLE);
     const paused = await page
       .locator('audio')
       .evaluate((a: HTMLAudioElement) => a.paused);
@@ -2314,7 +2327,7 @@ test.describe('home sky', () => {
       await expect(sky).toHaveAttribute('aria-hidden', 'true');
       const skyBox = await boxOf(sky);
       const title = await wordsOf(page.getByRole('heading', { level: 1 }));
-      const intro = await wordsOf(page.getByText('I build a meeting agent'));
+      const intro = await wordsOf(page.locator('main h1 + p'));
       const listen = await boxOf(page.getByRole('button', { name: 'Listen' }));
       const replay = await boxOf(page.getByRole('button', { name: 'Replay' }));
       const status = await boxOf(page.getByTestId('status'));

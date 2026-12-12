@@ -32,7 +32,7 @@ export default function ProjectsPage() {
       }
       label="Projects"
       layout="rows"
-      lede={`${count} things so far. One is my job, one is a book, and the rest are tools I needed that week. My words on the left, the notes on the right.`}
+      lede={`${count} things so far. One is my job, one is a book, and the rest are tools I needed that week. Try a small demo on each project page.`}
       title="What have you made?"
     >
       {projects.map((project) => (
@@ -53,11 +53,11 @@ export default function ProjectsPage() {
                 ))}
               </div>
               <Link
-                aria-label={`Read the full write-up on ${project.title}`}
-                href={`/projects/${project.slug}`}
+                aria-label={`Try the demo and read about ${project.title}`}
+                href={`/projects/${project.slug}#demo`}
                 prefetch
               >
-                Read the full write-up
+                Try the demo
               </Link>
             </>
           }

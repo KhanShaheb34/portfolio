@@ -84,11 +84,11 @@ export default function ConvoControls({
 }: ConvoControlsProps) {
   return (
     <>
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="lab flex items-center gap-3">
+      <div className="controls mt-8 phone:mt-5 flex flex-wrap items-center justify-between gap-x-6 phone:gap-x-1 gap-y-2">
+        <div className="lab flex items-center gap-3 phone:text-[0.6875rem]">
           <div
             aria-hidden="true"
-            className="eq flex h-3.5 items-end gap-[3px]"
+            className="eq flex phone:hidden h-3.5 items-end gap-[3px]"
             data-on={moving ? '' : undefined}
           >
             {BARS.map((bar) => (
@@ -96,12 +96,21 @@ export default function ConvoControls({
             ))}
           </div>
           <span aria-live="polite" data-testid="status">
-            {status}
+            {position === null ? (
+              <>
+                <span className="phone:hidden">
+                  {data.blocks.length} questions ·{' '}
+                </span>
+                {clockText(data.duration)} · AI voice
+              </>
+            ) : (
+              status
+            )}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 phone:gap-1">
           <button
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[22px] border border-ink bg-ink px-[18px] font-medium text-[0.9375rem] text-bg"
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[22px] border border-ink bg-ink phone:px-3 px-[18px] font-medium phone:text-[0.875rem] text-[0.9375rem] text-bg"
             onClick={onListen}
             type="button"
           >
@@ -123,11 +132,18 @@ export default function ConvoControls({
             {listenLabel}
           </button>
           <button
-            className="h-11 cursor-pointer rounded-[22px] border border-line bg-transparent px-[18px] font-medium text-[0.9375rem] text-ink"
+            aria-label={actLabel}
+            className="h-11 cursor-pointer rounded-[22px] border border-line bg-transparent phone:px-3 px-[18px] font-medium phone:text-[0.875rem] text-[0.9375rem] text-ink"
             onClick={onAct}
             type="button"
           >
-            {actLabel}
+            {actLabel === 'Skip to notes' ? (
+              <>
+                Skip<span className="phone:hidden"> to notes</span>
+              </>
+            ) : (
+              actLabel
+            )}
           </button>
         </div>
       </div>

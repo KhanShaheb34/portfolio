@@ -405,28 +405,28 @@
     text-decoration-color: var(--acc);
   }
 
-  /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
-  /* Only the opacity is animated. Animating the blur as well made the browser
-     re-blur every line on every frame, which is slow on a phone. */
-  [data-seg] {
-    transition: opacity 0.45s ease;
-  }
-
-  [data-seg][data-state="w"] {
-    opacity: 0;
+  /* Reserve the controls' space during hydration without hiding any copy. */
+  [data-convo-root]:not([data-convo-live]) :is(.controls, .seek, .convo-tabs) {
     visibility: hidden;
   }
 
+  @media (scripting: none) {
+    [data-convo-root] :is(.controls, .seek, .convo-tabs, .inline-note) {
+      display: none !important;
+    }
+  }
+
+  /* Timings drive emphasis only. Every sentence and note stays readable. */
+
   [data-seg][data-state="s"] {
-    opacity: 0.6;
-    filter: blur(3.5px);
+    text-decoration-color: var(--acc);
   }
 
   /* Inside the conversation the highlight sweeps in when its sentence is final. */
   [data-seg] .hl {
     animation: none;
     background-size: 0% 100%;
-    transition: background-size 0.6s ease 0.1s;
+    transition: background-size 0.35s ease;
   }
 
   [data-seg][data-state="f"] .hl {
@@ -434,36 +434,29 @@
   }
 
   [data-note] {
-    transition:
-      opacity 0.5s ease,
-      transform 0.5s ease;
+    border-radius: 4px;
   }
 
-  [data-note][data-state="w"] {
-    opacity: 0;
-    transform: translateY(6px);
-    visibility: hidden;
-  }
-
-  .nbox-open {
+  .nbox-open,
+  .nbox {
     stroke: var(--muted);
   }
 
   .nbox {
-    stroke: var(--ink);
     fill: transparent;
-    transition: fill 0.25s ease 0.15s;
+    transition: fill 0.2s ease 0.45s;
   }
 
   [data-note][data-state="f"] .nbox {
     fill: var(--ink);
+    stroke: var(--ink);
   }
 
   .ntick {
     stroke: var(--bg);
     stroke-dasharray: 12;
     stroke-dashoffset: 12;
-    transition: stroke-dashoffset 0.35s ease 0.3s;
+    transition: stroke-dashoffset 0.22s ease 0.55s;
   }
 
   [data-note][data-state="f"] .ntick {
@@ -510,30 +503,13 @@
     }
   }
 
-  /*
-   * A load that will play: the script in <head> marks <html data-convo="play">
-   * so the conversation starts hidden instead of flashing finished. Once the
-   * page's own scripts are running (data-convo-live) the states above take over.
-   */
-  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
-    :is([data-seg], [data-note]) {
-    opacity: 0;
-  }
-
-  /* The playhead waits at the start too, or it would be seen sliding back
-     from the end as the page takes over. */
-  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
-    [data-playhead] {
-    left: 0 !important;
-  }
-
-  /* Phone: two tabs instead of two columns, but only once scripts run. */
+  /* Without hydration both columns stay readable, one after another. */
   .convo-tabs {
     display: none;
   }
 
   @media (max-width: 760px) {
-    [data-convo-live] .convo-tabs {
+    [data-convo-root] .convo-tabs {
       display: flex;
     }
 

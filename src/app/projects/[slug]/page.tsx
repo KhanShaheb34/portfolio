@@ -1,6 +1,7 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import Demo from '@/components/projects/Demo';
+import Gallery from '@/components/projects/Gallery';
 import BulletList from '@/components/transcript/BulletList';
 import CheckLine from '@/components/transcript/CheckLine';
 import ExternalLink from '@/components/transcript/ExternalLink';
@@ -52,7 +53,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   const next = getNextProject(slug);
   const links = projectLinks(project);
-  const screenshot = project.images.at(0);
 
   return (
     <PageShell
@@ -80,18 +80,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       title={project.title}
     >
       <Transcript>
-        {screenshot ? (
-          <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-hair bg-panel">
-            <Image
-              alt={`Screenshot of ${project.title}`}
-              className="object-cover object-top"
-              fill
-              priority
-              sizes="(max-width: 760px) 100vw, 660px"
-              src={screenshot}
-            />
-          </div>
-        ) : null}
+        <Demo key={slug} slug={slug} />
+        <Gallery images={project.images} title={project.title} />
         <QA question="What is it?" size="md">
           <p className="m-0">{project.longDescription}</p>
         </QA>

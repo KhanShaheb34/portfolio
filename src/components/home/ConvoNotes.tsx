@@ -12,7 +12,7 @@ const GROUPS: NoteGroupName[] = [
   'Reach',
 ];
 
-type Shown = { note: Note; shown: boolean };
+type Shown = { index: number; note: Note; shown: boolean };
 
 const stateOf = (shown: boolean) => (shown ? 'f' : 'w');
 
@@ -50,14 +50,18 @@ function Box({ open }: { open: boolean }) {
   );
 }
 
-function NoteLine({ note, shown }: Shown) {
+export function NoteLine({ note, shown, index }: Shown) {
   const state = stateOf(shown);
   // The sentence this note was taken from; see useNoteLinks.
-  const from = `${note.after.block}-${note.after.sentence}`;
+  const from =
+    note.source === null
+      ? undefined
+      : `${note.after.block}-${note.source ?? note.after.sentence}`;
   if (note.kind === 'link' && note.href) {
     return (
       <p
         className="m-0 ml-[26px]"
+        data-entry={index}
         data-from={from}
         data-note
         data-state={state}
@@ -68,14 +72,26 @@ function NoteLine({ note, shown }: Shown) {
   }
   if (note.kind === 'text') {
     return (
-      <p className="m-0" data-from={from} data-note data-state={state}>
+      <p
+        className="m-0"
+        data-entry={index}
+        data-from={from}
+        data-note
+        data-state={state}
+      >
         <RichText links={note.links} text={note.text} />
       </p>
     );
   }
   const open = note.kind === 'open';
   return (
-    <div className="flex gap-2.5" data-from={from} data-note data-state={state}>
+    <div
+      className="flex gap-2.5"
+      data-entry={index}
+      data-from={from}
+      data-note
+      data-state={state}
+    >
       <Box open={open} />
       <span>
         <span className="sr-only">{open ? 'In progress: ' : 'Done: '}</span>
@@ -106,12 +122,13 @@ export default function ConvoNotes({
 }: ConvoNotesProps) {
   const lines: Shown[] = notes.map((note, i) => ({
     note,
+    index: i,
     shown: shown.at(i) ?? true,
   }));
 
   return (
     <section
-      className="flex min-w-0 max-w-[400px] flex-[1_1_320px] flex-col gap-[26px] rounded-[14px] bg-panel p-8 phone:p-6 text-[0.9688rem] leading-[1.55]"
+      className="flex min-w-0 max-w-[400px] flex-[1_1_320px] flex-col gap-5 rounded-[14px] bg-panel p-8 phone:p-6 text-[0.9688rem] leading-[1.55]"
       data-col="notes"
       data-off={off ? '' : undefined}
       id="notes"

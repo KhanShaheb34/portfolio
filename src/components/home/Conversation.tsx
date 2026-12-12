@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { TWO_COLUMNS } from '@/components/transcript/columns';
 import RichText from '@/components/transcript/RichText';
 import type { AskReply } from '@/lib/ask/schema';
@@ -54,10 +54,10 @@ export default function Conversation({
   } = usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
   const columns = useRef<HTMLDivElement>(null);
-  useNoteLinks(columns);
+  useNoteLinks(columns, snap.notes, moving);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
-  const noteCount = snap.notes.filter(Boolean).length + askedNotes.length;
+  const noteCount = data.notes.length + askedNotes.length;
 
   // An answered question joins the transcript; its facts join the notes.
   const onAsked = (question: string, reply: AskReply) => {
@@ -72,8 +72,23 @@ export default function Conversation({
     ]);
   };
 
-  // On a phone the notes tab has nothing to show mid-playback, so opening it
-  // finishes the conversation.
+  // A sticky switch stays put when its panel shrinks. Only scroll if the
+  // visitor switched deep in the text, never on initial mount or navigation.
+  const previousTab = useRef(tab);
+  useLayoutEffect(() => {
+    if (previousTab.current === tab) {
+      return;
+    }
+    previousTab.current = tab;
+    const panel = columns.current;
+    if (
+      panel &&
+      window.matchMedia('(max-width: 760px)').matches &&
+      panel.getBoundingClientRect().top < 0
+    ) {
+      panel.scrollIntoView({ block: 'start' });
+    }
+  }, [tab]);
   const openNotes = () => {
     setTab('notes');
     if (!(listening || snap.done)) {
@@ -96,9 +111,14 @@ export default function Conversation({
         listenLabel={listenLabel}
         moving={moving}
         onAct={act}
-        onListen={onListen}
+        onListen={() => {
+          if (!listening || snap.done) {
+            setTab('transcript');
+          }
+          onListen();
+        }}
         onSeek={onSeek}
-        percent={snap.percent}
+        percent={live ? snap.percent : 0}
         position={position}
         status={status}
       />
@@ -116,7 +136,7 @@ export default function Conversation({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to two view buttons */}
       <div
         aria-label="Show the transcript or the notes"
-        className="convo-tabs sticky top-2 z-[2] mt-8 gap-1.5 rounded-[14px] bg-panel p-1"
+        className="convo-tabs sticky top-2 z-[2] mt-4 gap-1.5 rounded-[14px] bg-panel p-1"
         role="group"
       >
         <TabButton
@@ -131,13 +151,19 @@ export default function Conversation({
         />
       </div>
 
-      <div className={`mt-14 gap-y-14 ${TWO_COLUMNS}`} data-cols ref={columns}>
+      <div
+        className={`relative mt-10 phone:mt-6 scroll-mt-20 gap-y-14 ${TWO_COLUMNS}`}
+        data-cols
+        ref={columns}
+      >
         <ConvoTranscript
           blockRefs={blockRefs}
           blocks={data.blocks}
+          notes={data.notes}
           off={tab === 'notes'}
           questions={snap.questions}
           sentences={snap.sentences}
+          shown={snap.notes}
         >
           {askEnabled ? (
             <>

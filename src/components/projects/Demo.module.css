@@ -1,0 +1,143 @@
+.demo {
+  scroll-margin-top: 24px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  padding: clamp(16px, 2vw, 26px);
+  font-size: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.demo h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin-bottom: 6px;
+}
+.demo p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.demo button,
+.demo select,
+.demo input {
+  font: inherit;
+  color: inherit;
+  border-radius: 9px;
+  padding: 9px 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  background: var(--bg);
+  transition:
+    background-color 160ms,
+    border-color 160ms;
+}
+.demo button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.demo button:enabled:hover,
+.demo select:hover {
+  border-color: var(--ink);
+}
+.demo button[aria-pressed="true"] {
+  background: var(--hl);
+  border-color: transparent;
+}
+.demo button[data-primary] {
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: 24px;
+  padding-inline: 20px;
+}
+.demo button[data-reset] {
+  font-size: 0.875rem;
+  color: var(--muted);
+  border: none;
+  padding-inline: 6px;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--acc);
+}
+.demo input,
+.demo select {
+  min-width: 0;
+  max-width: 100%;
+  background: var(--field);
+}
+.demo input {
+  width: 100%;
+  cursor: text;
+}
+.demo input[type="range"] {
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--hover);
+}
+.demo label {
+  display: grid;
+  gap: 4px;
+}
+.demo output {
+  display: block;
+}
+.demo :is(input, select, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.demo [data-paper] {
+  padding: 16px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+.demo [data-line] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.demo [data-result] {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.demo [data-meter] {
+  background: var(--hair);
+  height: 8px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.demo [data-meter] span {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+  transition: width 0.35s ease;
+}
+.demo [data-signal] {
+  animation: move 0.6s ease both;
+}
+@keyframes move {
+  from {
+    transform: translateX(-120px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(120px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (scripting: none) {
+  .demo {
+    display: none;
+  }
+}

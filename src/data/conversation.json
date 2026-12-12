@@ -99,6 +99,7 @@
         },
         {
           "text": "gg is a desktop Git client.",
+          "highlight": "desktop Git client",
           "silent": [1.0, 1.6],
           "voice": [54.98, 57.08]
         },
@@ -185,7 +186,8 @@
     {
       "group": "Who",
       "kind": "text",
-      "text": "Software engineer, five years, remote. Web, backend, Mac and iPhone.",
+      "text": "Software engineer in Sylhet, Bangladesh. Five years working remotely.",
+      "source": 1,
       "after": {
         "block": 0,
         "sentence": 3
@@ -212,6 +214,7 @@
       "group": "In progress",
       "kind": "open",
       "text": "HealthERP at Thinking Lab. Still being built.",
+      "source": 2,
       "after": {
         "block": 1,
         "sentence": 3
@@ -221,7 +224,7 @@
     {
       "group": "Writing",
       "kind": "done",
-      "text": "Montu Mia's System Design, a book",
+      "text": "Montu Mia's System Design, a book in Bengali and English. 3,000+ subscribers.",
       "links": [
         {
           "phrase": "Montu Mia's System Design",
@@ -237,6 +240,7 @@
     {
       "group": "Writing",
       "kind": "link",
+      "source": null,
       "text": "I confused myself thinking about Load Balancers",
       "href": "/posts/confusion-about-load-balancers",
       "after": {
@@ -248,6 +252,7 @@
     {
       "group": "Writing",
       "kind": "link",
+      "source": null,
       "text": "Instagram System Breakdown: How they handle 2B users?",
       "href": "https://interactivecares.com/recorded-events/502",
       "after": {
@@ -259,6 +264,7 @@
     {
       "group": "Writing",
       "kind": "link",
+      "source": null,
       "text": "Why Should You Not Use px?",
       "href": "/posts/why-not-px",
       "after": {
