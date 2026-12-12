@@ -45,7 +45,7 @@ export default function Conversation({
     listening,
     position,
     onSeek,
-    finish,
+    continueInNotes,
     blockRefs,
     audioRef,
     onAudioError,
@@ -54,7 +54,7 @@ export default function Conversation({
   } = usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
   const columns = useRef<HTMLDivElement>(null);
-  useNoteLinks(columns, snap.notes, moving);
+  useNoteLinks(columns);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
   const noteCount = data.notes.length + askedNotes.length;
@@ -91,9 +91,7 @@ export default function Conversation({
   }, [tab]);
   const openNotes = () => {
     setTab('notes');
-    if (!(listening || snap.done)) {
-      finish();
-    }
+    continueInNotes();
   };
 
   // On a phone only one column shows: Skip lands on the notes it promises,
@@ -186,6 +184,7 @@ export default function Conversation({
         <ConvoNotes
           notes={data.notes}
           off={tab === 'transcript'}
+          paused={listening && !moving}
           projectCount={projectCount}
           shown={snap.notes}
         >

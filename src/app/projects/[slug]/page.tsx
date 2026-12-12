@@ -80,7 +80,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       title={project.title}
     >
       <Transcript>
-        <Demo key={slug} slug={slug} />
         <Gallery images={project.images} title={project.title} />
         <QA question="What is it?" size="md">
           <p className="m-0">{project.longDescription}</p>
@@ -93,6 +92,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             <BulletList items={project.challenges} />
           </QA>
         ) : null}
+        <Demo key={slug} slug={slug} />
       </Transcript>
 
       <NotesPanel>

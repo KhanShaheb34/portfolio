@@ -416,17 +416,28 @@
     }
   }
 
-  /* Timings drive emphasis only. Every sentence and note stays readable. */
+  /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
+  /* Only the opacity is animated. Animating the blur as well made the browser
+     re-blur every line on every frame, which is slow on a phone. */
+  [data-seg] {
+    transition: opacity 0.45s ease;
+  }
+
+  [data-seg][data-state="w"] {
+    opacity: 0;
+    visibility: hidden;
+  }
 
   [data-seg][data-state="s"] {
-    text-decoration-color: var(--acc);
+    opacity: 0.6;
+    filter: blur(3.5px);
   }
 
   /* Inside the conversation the highlight sweeps in when its sentence is final. */
   [data-seg] .hl {
     animation: none;
     background-size: 0% 100%;
-    transition: background-size 0.35s ease;
+    transition: background-size 0.6s ease 0.1s;
   }
 
   [data-seg][data-state="f"] .hl {
@@ -434,29 +445,36 @@
   }
 
   [data-note] {
-    border-radius: 4px;
+    transition:
+      opacity 0.5s ease,
+      transform 0.5s ease;
   }
 
-  .nbox-open,
-  .nbox {
+  [data-note][data-state="w"] {
+    opacity: 0;
+    transform: translateY(6px);
+    visibility: hidden;
+  }
+
+  .nbox-open {
     stroke: var(--muted);
   }
 
   .nbox {
+    stroke: var(--ink);
     fill: transparent;
-    transition: fill 0.2s ease 0.45s;
+    transition: fill 0.25s ease 0.15s;
   }
 
   [data-note][data-state="f"] .nbox {
     fill: var(--ink);
-    stroke: var(--ink);
   }
 
   .ntick {
     stroke: var(--bg);
     stroke-dasharray: 12;
     stroke-dashoffset: 12;
-    transition: stroke-dashoffset 0.22s ease 0.55s;
+    transition: stroke-dashoffset 0.35s ease 0.3s;
   }
 
   [data-note][data-state="f"] .ntick {
@@ -501,6 +519,17 @@
     50% {
       transform: scaleY(1);
     }
+  }
+
+  /* Hold the phone card and its label until the note itself lands. */
+  .inline-note:has([data-state="w"]) {
+    visibility: hidden;
+  }
+
+  html[data-convo="play"]
+    [data-convo-root]:not([data-convo-live])
+    :is([data-seg], [data-note], .inline-note) {
+    opacity: 0;
   }
 
   /* Without hydration both columns stay readable, one after another. */

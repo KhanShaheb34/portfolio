@@ -105,6 +105,7 @@ type ConvoNotesProps = {
   notes: Note[];
   /** One flag per note: has it landed yet? */
   shown: boolean[];
+  paused: boolean;
   projectCount: number;
   /** Hidden on a phone while the Transcript tab is open. */
   off: boolean;
@@ -116,6 +117,7 @@ type ConvoNotesProps = {
 export default function ConvoNotes({
   notes,
   shown,
+  paused,
   projectCount,
   off,
   children,
@@ -142,7 +144,14 @@ export default function ConvoNotes({
           return null;
         }
         return (
-          <div className="flex flex-col gap-2" key={group}>
+          <div className="relative flex flex-col gap-2" key={group}>
+            {group === 'Who' && !first.shown && !off ? (
+              <output className="absolute inset-x-0 top-0 phone:block hidden text-muted">
+                {paused
+                  ? 'Resume or skip to see the notes.'
+                  : 'Notes will appear as the conversation plays.'}
+              </output>
+            ) : null}
             <h3 className="lab" data-note data-state={stateOf(first.shown)}>
               {group}
             </h3>

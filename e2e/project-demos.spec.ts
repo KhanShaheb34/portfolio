@@ -6,13 +6,17 @@ async function openDemo(page: Page, slug: string) {
   await page.goto(`/projects/${slug}`);
   const demo = page.getByRole('region', { name: 'Interactive demo' });
   await expect(demo).toBeVisible();
+  const description = page.getByRole('heading', { name: 'What does it do?' });
+  const above = await description.boundingBox();
+  const below = await demo.boundingBox();
+  expect(above && below && above.y + above.height < below.y).toBe(true);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(375);
   return demo;
 }
 
-test('a phone can switch panels deep down and read notes even while paused', async ({
+test('a phone can switch panels deep down and seek through notes while paused', async ({
   page,
 }) => {
   await page.goto('/');
@@ -31,8 +35,20 @@ test('a phone can switch panels deep down and read notes even while paused', asy
   ).toBeVisible();
   await page.getByRole('button', { name: 'Pause' }).click();
   await notes.click();
-  await expect(page.locator('#notes [data-entry]').first()).toBeVisible();
-  await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
+  const entries = page.locator('#notes [data-entry]');
+  await expect(entries.first()).toBeHidden();
+  await expect(
+    page.getByText('Resume or skip to see the notes.')
+  ).toBeVisible();
+  const slider = page.getByRole('slider');
+  await slider.press('PageUp');
+  await slider.press('PageUp');
+  await expect(entries.first()).toBeVisible();
+  await expect(entries.last()).toBeHidden();
+  await page.getByRole('button', { name: 'Transcript' }).click();
+  await expect(page.locator('.inline-note').first()).toBeVisible();
+  await slider.press('Home');
+  await expect(page.locator('.inline-note').first()).toBeHidden();
 });
 
 test('all three ClaudeBar views open at their original proportions', async ({

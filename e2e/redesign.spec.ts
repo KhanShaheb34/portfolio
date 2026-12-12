@@ -1019,6 +1019,7 @@ test.describe('a note points at its sentence', () => {
     page,
   }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
     await page.locator('#notes a[href*=load-balancers]').hover();
     expect(await linked(page)).toEqual([]);
   });
@@ -1420,18 +1421,24 @@ test.describe('home playback', () => {
     await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
     await expect(page.locator('[data-seg][data-state="w"]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Replay' }).click();
-    await expect(
-      page.locator('[data-seg][data-state="w"]').first()
-    ).toBeVisible();
+    await expect(page.locator('[data-sent]').last()).toBeHidden();
+    await expect(page.locator('#notes [data-entry]').last()).toBeHidden();
   });
 
-  test('the first highlighted sentence sends dots to the note and cleans up', async ({
+  test('the first note arrives after the answer, without showing later notes', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    await expect(page.locator('[data-ink]').first()).toBeAttached();
-    await expect(page.locator('[data-ink]')).toHaveCount(0);
+    await expect(page.locator('[data-convo-live]')).toBeAttached();
+    const first = page.locator('#notes [data-entry]').first();
+    await expect(first).toBeHidden();
+    await expect(first).toBeVisible();
+    await expect(page.locator('[data-sent="0-3"]')).toHaveAttribute(
+      'data-state',
+      'f'
+    );
+    await expect(page.locator('#notes [data-entry]').last()).toBeHidden();
   });
 
   test('the playhead starts at the start and only ever moves forward', async ({
@@ -1480,19 +1487,20 @@ test.describe('home playback', () => {
     ).toBeVisible();
   });
 
-  test('fast readers can read to the end while the opening plays', async ({
+  test('waiting lines stay hidden while spoken lines fade into focus', async ({
     page,
   }) => {
     await page.goto('/');
-    const sentence = page.getByText('The dates are in the resume.');
-    await expect(sentence).toBeVisible();
-    await expect(sentence).toHaveCSS('filter', 'none');
-    await sentence.scrollIntoViewIfNeeded();
-    await expect(page.locator('[data-sent="0-3"]')).toHaveAttribute(
-      'data-state',
-      'f'
+    await expect(page.locator('[data-convo-live]')).toBeAttached();
+    const sentence = page.locator('[data-sent]').last();
+    await expect(sentence).toBeHidden();
+    await expect(sentence).toHaveCSS('transition-property', 'opacity');
+    await expect(page.locator('[data-seg][data-state="s"]').first()).toHaveCSS(
+      'filter',
+      'blur(3.5px)'
     );
-    await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
+    await page.getByRole('button', { name: 'Skip to notes' }).click();
+    await expect(sentence).toBeVisible();
   });
 
   test('the opening finishes by itself', async ({ page }) => {
@@ -1540,14 +1548,15 @@ test.describe('home playback', () => {
     await context.close();
   });
 
-  test('content stays visible if hydration never arrives', async ({ page }) => {
+  test('content unhides if hydration never arrives', async ({ page }) => {
     // Scripts fail to load; the stylesheet (same folder) still arrives.
     await page.route(SCRIPT_CHUNK, (route) => route.abort());
     await page.goto('/');
     const line = page
       .locator('[data-seg]')
       .filter({ hasText: 'The dates are in the resume.' });
-    await expect(line).toHaveCSS('opacity', '1');
+    await expect(line).toHaveCSS('opacity', '0');
+    await expect(line).toHaveCSS('opacity', '1', { timeout: 6000 });
     await expect(line).toBeVisible();
   });
 
@@ -1561,17 +1570,22 @@ test.describe('home playback', () => {
     ).toBeVisible();
   });
 
-  test('opening the notes tab on a phone finishes the playback', async ({
+  test('the phone notes tab continues silent playback while the transcript is hidden', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText(IDLE);
+    const inline = page.locator('.inline-note').first();
+    await expect(page.locator('[data-convo-live]')).toBeAttached();
+    await expect(inline).toBeHidden();
+    await expect(inline).toBeVisible();
+    await expect(page.locator('.inline-note').last()).toBeHidden();
     await page.getByRole('button', { name: NOTES_TAB }).click();
-    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Notes · 16' })
-    ).toBeVisible();
+    const notes = page.locator('#notes [data-entry]');
+    await expect(notes.first()).toBeVisible();
+    await expect(notes.last()).toBeHidden();
+    await expect(notes.nth(2)).toBeVisible({ timeout: 6500 });
+    await expect(notes.last()).toBeHidden();
   });
 });
 

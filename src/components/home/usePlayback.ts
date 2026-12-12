@@ -16,6 +16,7 @@ import {
   type Snapshot,
   snapshot,
 } from '@/lib/conversation';
+import { VISIT_KEY } from '@/lib/theme';
 import { clock, useAudioClock } from './useAudioClock';
 
 /**
@@ -29,7 +30,6 @@ type Play =
   | { mode: 'silent'; starts: (number | null)[] }
   | { mode: 'listen'; playing: boolean; time: number };
 
-const VISIT_KEY = 'transcript-complete';
 function hasRead() {
   try {
     return localStorage.getItem(VISIT_KEY) === '1';
@@ -153,8 +153,8 @@ export type Playback = {
   position: number | null;
   /** While listening: move the voice. It never starts a paused voice. */
   onSeek: (seconds: number) => void;
-  /** Stop the playback and show everything. */
-  finish: () => void;
+  /** Keep silent playback moving when the phone hides the transcript. */
+  continueInNotes: () => void;
   /** Ref callbacks for the six blocks, for the scroll observer. */
   blockRefs: ((el: HTMLDivElement | null) => void)[];
   audioRef: RefObject<HTMLAudioElement | null>;
@@ -252,15 +252,29 @@ export function usePlayback(data: Conversation): Playback {
     }
   }, [data]);
 
-  /** Start times for all six blocks, one after another, from now. */
-  const sequence = useCallback(() => {
-    let t = clock() + START_DELAY;
-    return lengths.map((length) => {
-      const start = t;
-      t += length;
-      return start;
-    });
-  }, [lengths]);
+  /** Keep started blocks on their clock and queue the rest in order. */
+  const sequence = useCallback(
+    (existing?: (number | null)[]) => {
+      let next = clock() + START_DELAY;
+      return lengths.map((length, index) => {
+        const start = existing?.at(index) ?? next;
+        next = Math.max(next, start + length);
+        return start;
+      });
+    },
+    [lengths]
+  );
+
+  // The hidden transcript no longer triggers the scroll observer on phones.
+  // Leave a paused or playing recording on its own clock.
+  const continueInNotes = useCallback(() => {
+    setNow(clock());
+    setPlay((prev) =>
+      prev.mode === 'silent'
+        ? { mode: 'silent', starts: sequence(prev.starts) }
+        : prev
+    );
+  }, [sequence]);
 
   const playAll = useCallback(() => {
     audio.stop();
@@ -455,7 +469,7 @@ export function usePlayback(data: Conversation): Playback {
     listening: play.mode === 'listen',
     position: play.mode === 'listen' ? play.time : null,
     onSeek,
-    finish,
+    continueInNotes,
     blockRefs,
     audioRef: audio.audioRef,
     onAudioError: audio.markFailed,
