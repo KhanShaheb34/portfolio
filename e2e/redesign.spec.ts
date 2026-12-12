@@ -31,7 +31,6 @@ const LOOK_NAME = {
   night: 'Night',
 } as const;
 const FOLLOW = 'Follow the clock';
-const BLOCK_AND_SENTENCE = /^\d+-\d+$/;
 const JUST_STARTED = /^0:0\d \/ 1:26$/;
 const SHORT_HEX = /^#(.)(.)(.)$/;
 const TIMES = ['morning', 'day', 'evening', 'night'] as const;
@@ -964,77 +963,49 @@ test.describe('design polish', () => {
   }
 });
 
-test.describe('a note points at its sentence', () => {
-  // Midday, so the accent is the day one whatever the real hour is.
-  test.use({ timezoneId: ZONE });
+test.describe('homepage note interactions', () => {
   test.beforeEach(async ({ page }) => {
-    await page.clock.setFixedTime(clockAt('12:00'));
-  });
-
-  const linked = (page: Page) =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('[data-sent][data-linked]')].map(
-        (el) => el.getAttribute('data-sent') ?? ''
-      )
-    );
-
-  test('pointing at a note underlines the sentence it came from', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
-    const note = page.locator('#notes [data-note][data-from]').nth(2);
-    const from = (await note.getAttribute('data-from')) ?? '';
-    expect(from).toMatch(BLOCK_AND_SENTENCE);
-    expect(await linked(page)).toEqual([]);
-    await note.hover();
-    await expect.poll(() => linked(page)).toEqual([from]);
-    const sentence = page.locator(`[data-sent="${from}"]`);
-    await expect(sentence).toHaveCSS('text-decoration-line', 'underline');
-    // Peach, the one accent.
-    await expect(sentence).toHaveCSS(
-      'text-decoration-color',
-      'rgb(238, 129, 85)'
-    );
-    await page.getByRole('heading', { level: 1 }).hover();
-    await expect.poll(() => linked(page)).toEqual([]);
-  });
-
-  test('so does reaching a note with the keyboard', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
-    const link = page.locator('#notes [data-note][data-from] a').first();
-    const from = await link.evaluate(
-      (el) => el.closest('[data-from]')?.getAttribute('data-from') ?? ''
-    );
-    await link.focus();
-    await expect.poll(() => linked(page)).toEqual([from]);
-    await page.getByRole('button', { name: 'Replay' }).focus();
-    await expect.poll(() => linked(page)).toEqual([]);
-  });
-
-  test('related reading does not underline readership numbers', async ({
-    page,
-  }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip to notes' }).click();
-    await page.locator('#notes a[href*=load-balancers]').hover();
-    expect(await linked(page)).toEqual([]);
   });
 
-  test('every linked note names a sentence that is on the page', async ({
+  test('hovering a note leaves transcript text undecorated', async ({
     page,
   }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
-    const missing = await page.evaluate(() =>
-      [...document.querySelectorAll('#notes [data-from]')]
-        .map((note) => note.getAttribute('data-from') ?? '')
-        .filter((from) => !document.querySelector(`[data-sent="${from}"]`))
+    await page.locator('#notes [data-entry]').first().hover();
+    await expect(page.locator('[data-sent="0-1"]')).toHaveCSS(
+      'text-decoration-line',
+      'none'
     );
-    expect(missing).toEqual([]);
+  });
+
+  test('focusing a note link keeps its underline on the link alone', async ({
+    page,
+  }) => {
+    const link = page.locator('#notes [data-entry] a').first();
+    await link.focus();
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS('text-decoration-line', 'underline');
+    await expect(page.locator('[data-sent="1-1"]')).toHaveCSS(
+      'text-decoration-line',
+      'none'
+    );
+  });
+
+  test.describe('phone', () => {
+    test.use({ hasTouch: true });
+    test('tapping an inline note leaves transcript text undecorated', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole('button', { name: 'Transcript' }).tap();
+      await page.locator('.inline-note [data-entry]').first().tap();
+      await expect(page.locator('[data-sent="0-1"]')).toHaveCSS(
+        'text-decoration-line',
+        'none'
+      );
+    });
   });
 });
 

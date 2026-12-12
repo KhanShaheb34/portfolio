@@ -392,19 +392,6 @@
     opacity: 1;
   }
 
-  /* The sentence a note was taken from, while that note is pointed at or
-     focused: a quiet peach underline. Always there but see-through, so it
-     fades in without the line moving. */
-  [data-sent] {
-    text-decoration: underline 2px transparent;
-    text-underline-offset: 0.28em;
-    transition: text-decoration-color 0.2s ease;
-  }
-
-  [data-sent][data-linked] {
-    text-decoration-color: var(--acc);
-  }
-
   /* Reserve the controls' space during hydration without hiding any copy. */
   [data-convo-root]:not([data-convo-live]) :is(.controls, .seek, .convo-tabs) {
     visibility: hidden;

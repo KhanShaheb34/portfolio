@@ -10,7 +10,6 @@ import AskedPair, { AskFallback } from './AskedPair';
 import ConvoControls from './ConvoControls';
 import ConvoNotes from './ConvoNotes';
 import ConvoTranscript from './ConvoTranscript';
-import { useNoteLinks } from './useNoteLinks';
 import { usePlayback } from './usePlayback';
 
 type Tab = 'transcript' | 'notes';
@@ -54,7 +53,6 @@ export default function Conversation({
   } = usePlayback(data);
   const [tab, setTab] = useState<Tab>('transcript');
   const columns = useRef<HTMLDivElement>(null);
-  useNoteLinks(columns);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
   const noteCount = data.notes.length + askedNotes.length;

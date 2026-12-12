@@ -35,8 +35,6 @@ export type Note = {
   href?: string;
   links?: PhraseLink[];
   /** 0-based sentence index inside the block; the question is not counted. */
-  /** A related link can land with a sentence without quoting it. */
-  source?: number | null;
   after: { block: number; sentence: number };
   silentAt: number;
 };

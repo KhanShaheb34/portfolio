@@ -52,17 +52,11 @@ function Box({ open }: { open: boolean }) {
 
 export function NoteLine({ note, shown, index }: Shown) {
   const state = stateOf(shown);
-  // The sentence this note was taken from; see useNoteLinks.
-  const from =
-    note.source === null
-      ? undefined
-      : `${note.after.block}-${note.source ?? note.after.sentence}`;
   if (note.kind === 'link' && note.href) {
     return (
       <p
         className="m-0 ml-[26px]"
         data-entry={index}
-        data-from={from}
         data-note
         data-state={state}
       >
@@ -72,13 +66,7 @@ export function NoteLine({ note, shown, index }: Shown) {
   }
   if (note.kind === 'text') {
     return (
-      <p
-        className="m-0"
-        data-entry={index}
-        data-from={from}
-        data-note
-        data-state={state}
-      >
+      <p className="m-0" data-entry={index} data-note data-state={state}>
         <RichText links={note.links} text={note.text} />
       </p>
     );
@@ -88,7 +76,6 @@ export function NoteLine({ note, shown, index }: Shown) {
     <div
       className="flex gap-2.5"
       data-entry={index}
-      data-from={from}
       data-note
       data-state={state}
     >

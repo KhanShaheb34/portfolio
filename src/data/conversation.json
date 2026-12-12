@@ -187,7 +187,6 @@
       "group": "Who",
       "kind": "text",
       "text": "Software engineer in Sylhet, Bangladesh. Five years working remotely.",
-      "source": 1,
       "after": {
         "block": 0,
         "sentence": 3
@@ -214,7 +213,6 @@
       "group": "In progress",
       "kind": "open",
       "text": "HealthERP at Thinking Lab. Still being built.",
-      "source": 2,
       "after": {
         "block": 1,
         "sentence": 3
@@ -240,7 +238,6 @@
     {
       "group": "Writing",
       "kind": "link",
-      "source": null,
       "text": "I confused myself thinking about Load Balancers",
       "href": "/posts/confusion-about-load-balancers",
       "after": {
@@ -252,7 +249,6 @@
     {
       "group": "Writing",
       "kind": "link",
-      "source": null,
       "text": "Instagram System Breakdown: How they handle 2B users?",
       "href": "https://interactivecares.com/recorded-events/502",
       "after": {
@@ -264,7 +260,6 @@
     {
       "group": "Writing",
       "kind": "link",
-      "source": null,
       "text": "Why Should You Not Use px?",
       "href": "/posts/why-not-px",
       "after": {
