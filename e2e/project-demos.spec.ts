@@ -33,7 +33,9 @@ test('a phone can switch panels deep down and seek through notes while paused', 
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByText('Who are you?')).toBeInViewport();
+  await expect(page.getByText('Who are you?')).toBeInViewport({
+    timeout: 7000,
+  });
   await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute(
     'aria-expanded',
     'false'

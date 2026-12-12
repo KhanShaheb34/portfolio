@@ -7,10 +7,40 @@ async function opening(page: Page) {
 }
 async function settled(page: Page) {
   await expect(page.locator('[data-convo-live]')).toBeAttached();
-  await expect(page.locator('html[data-journey]')).toHaveCount(0);
+  await expect(page.locator('html[data-journey]')).toHaveCount(0, {
+    timeout: 7000,
+  });
   await expect(page.locator('.journey')).toBeHidden();
   await expect(page.locator('.home-hero h1')).toHaveCSS('opacity', '1');
 }
+test('resizing between desktop and phone keeps exactly one navigation row', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  const menu = header.getByRole('button', { name: 'Menu' });
+  const projects = header.getByRole('link', { name: 'Projects' });
+  for (const width of [1500, 407, 760, 761, 1500, 320]) {
+    await page.setViewportSize({ width, height: 893 });
+    await expect(header).toHaveCSS('height', '44px');
+    if (width <= 760) {
+      await expect(menu).toBeVisible();
+      await expect(projects).toBeHidden();
+      await expect(page.getByTestId('hero-sky')).toBeInViewport();
+      await menu.click();
+      await expect(projects).toBeVisible();
+      await page.keyboard.press('Escape');
+    } else {
+      await expect(menu).toBeHidden();
+      await expect(
+        header.getByRole('navigation').getByRole('link')
+      ).toHaveCount(5);
+      await expect(projects).toBeVisible();
+    }
+  }
+});
+
 test('the hills grow before playback, with the page at the top and nav available', async ({
   page,
 }) => {

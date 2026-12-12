@@ -681,8 +681,9 @@ export function mountTeaHills(
       began ||= now;
       const elapsed = now - began - (opts.growthDelayMs ?? 0);
       const u = clamp(elapsed / (opts.growthMs ?? GROW_MS), 0, 1);
-      // Ease out: quick at the bottom, slow at the top.
-      grow(u < 1 ? 1 - (1 - u) * (1 - u) : ALL);
+      // The two opening layers build steadily. The footer keeps its fast start.
+      const share = opts.growthMs ? smooth(u) : 1 - (1 - u) * (1 - u);
+      grow(u < 1 ? share : ALL);
       frame = u < 1 ? requestAnimationFrame(step) : null;
       if (u >= 1) {
         enter('grown');

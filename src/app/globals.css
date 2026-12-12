@@ -607,88 +607,12 @@
   }
 }
 
-/* Unlit gaps between blocks of text carry a few pinpricks of light.
-   The pattern scrolls with the page, behind the panels and type. */
-html[data-time="night"] .site-frame {
-  background-image: url("/night-sky.svg");
-}
-
-/* Keep all links usable if scripts are disabled. */
-.site-nav > button {
-  display: none;
-}
-@media (max-width: 760px) and (scripting: enabled) {
-  .site-nav > button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    cursor: pointer;
-    font-size: 0.9375rem;
-  }
-  .site-nav button[aria-expanded="true"] svg {
-    transform: rotate(180deg);
-  }
-  .site-nav > div {
-    position: absolute;
-    z-index: 12;
-    top: calc(100% + 4px);
-    right: 0;
-    width: min(13.5rem, 85vw);
-    border-radius: 14px;
-    border: 1px solid var(--hair);
-    background: var(--field);
-    padding: 6px;
-    box-shadow: 0 12px 36px rgb(0 0 0 / 10%);
-    display: grid;
-    gap: 2px;
-  }
-  .site-nav button[aria-expanded="false"] + div {
-    display: none;
-  }
-  .site-nav a {
-    padding-inline: 12px;
-    border-radius: 10px;
-  }
-  .site-nav a:is(:hover, [aria-current]) {
-    background: var(--panel);
-  }
-}
-
 /* A slim strip of sky above the title on phones, beside it on wide screens. */
 @layer components {
   .hero-sky {
     display: none;
   }
 
-  @media (max-width: 760px) {
-    .home-hero {
-      --sky-height: clamp(76px, 12svh, 122px);
-      padding-top: calc(var(--sky-height) + 12px);
-    }
-    .hero-sky {
-      display: block;
-      position: absolute;
-      inset: 0 0 auto;
-      height: var(--sky-height);
-      --birds-top: 7%;
-      --birds-time: 22s;
-      --birds-wait: -5s;
-      --birds-rest: 53cqw;
-      --birds-from-y: 6px;
-      --birds-to-y: -6px;
-      mask-image: linear-gradient(90deg, transparent, #000 8% 92%, transparent);
-    }
-    :where(.hero-sky) .sky-cloud {
-      --drift-end: 156.25cqw;
-      scale: 0.64;
-      transform-origin: 0 0;
-    }
-    .hero-sky [data-part="cloud-11"],
-    .hero-sky [data-part="cloud-43"] {
-      display: none;
-    }
-  }
   @media (min-width: 1080px) {
     .hero-sky {
       display: block;

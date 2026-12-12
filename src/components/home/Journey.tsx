@@ -45,16 +45,16 @@ function paintView(root: HTMLDivElement, onGrown: () => void) {
     background: getComputedStyle(root).getPropertyValue('--bg'),
     sky,
   };
-  const growthMs = width <= 760 ? 900 : 1050;
+  const growthMs = width <= 760 ? 1350 : 1500;
   const foreground = mountTeaHills(front, {
     ...paint,
     foreground: true,
-    growthMs: growthMs * 0.78,
+    growthMs: growthMs * 0.72,
   });
   const landscape = mountTeaHills(hills, {
     ...paint,
-    growthDelayMs: growthMs * 0.28,
-    growthMs: growthMs * 0.72,
+    growthDelayMs: growthMs * 0.36,
+    growthMs: growthMs * 0.64,
     onPhase: (phase) => {
       hills.dataset.hills = phase;
       if (phase === 'grown') {
@@ -89,7 +89,7 @@ function paintView(root: HTMLDivElement, onGrown: () => void) {
       return;
     }
     previous = now;
-    paintSpecks(flock, FLOCK_SIZE, birdSpecks(now / 100), {
+    paintSpecks(flock, FLOCK_SIZE, birdSpecks(now / 165), {
       rgb: '49,62,72',
       strength: 0.86,
     });

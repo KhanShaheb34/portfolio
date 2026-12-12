@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import './frame.css';
 import { Analytics } from '@vercel/analytics/next';
 import SiteFooter from '@/components/site/SiteFooter';
 import { JOURNEY_SCRIPT } from '@/lib/journey';

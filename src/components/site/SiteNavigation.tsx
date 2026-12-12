@@ -52,6 +52,7 @@ export default function SiteNavigation({ children }: { children: ReactNode }) {
       <button
         aria-controls={panel}
         aria-expanded={open}
+        className="hidden"
         onClick={() => setOpen(!open)}
         ref={button}
         type="button"
