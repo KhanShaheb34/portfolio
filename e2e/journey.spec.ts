@@ -140,20 +140,27 @@ test.describe('on a phone', () => {
 });
 
 for (const width of [390, 1440]) {
-  test(`opening and footer draw identical hills at ${width}px`, async ({
+  test(`each ridge moves separately and the opening keeps the footer scale at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 850 });
+    await page.addInitScript(() => localStorage.setItem('theme', 'day'));
     await page.clock.setFixedTime(new Date('2026-12-12T12:10:00Z'));
     await opening(page);
     const scene = page.locator('.journey-hills');
     const footer = page.locator('footer canvas[data-sky]');
     await expect(scene).toHaveAttribute('data-hills', 'grown');
-    const picture = (canvas: HTMLCanvasElement) => {
-      const { width: w, height: h } = canvas.getBoundingClientRect();
+    // The top of the picture (including the sun) must match pixel for pixel.
+    // Below this the separate planes include extra rows behind each crest.
+    const picture = (el: HTMLElement) => {
+      const { width: w, height: h } = el.getBoundingClientRect();
+      const canvas =
+        el instanceof HTMLCanvasElement
+          ? el
+          : el.querySelector<HTMLCanvasElement>('[data-ridge="0"]');
       const data = canvas
-        .getContext('2d')
-        ?.getImageData(0, 0, canvas.width, canvas.height).data;
+        ?.getContext('2d')
+        ?.getImageData(0, 0, canvas.width, Math.floor(h * 0.3)).data;
       if (!data) {
         throw new Error('Canvas missing');
       }
@@ -164,23 +171,28 @@ for (const width of [390, 1440]) {
       return { w, h, hash };
     };
     const intro = await scene.evaluate(picture);
-    const ridge = page.locator('.journey-ridge');
-    const near = page.locator('.journey-front');
-    const topOf = (target: typeof near) =>
-      target.evaluate((el) => el.getBoundingClientRect().top);
-    const farStart = await topOf(ridge);
-    const nearStart = await topOf(near);
-    // At this height the extra terraces should lift the landscape well clear of the bottom.
-    expect(farStart + intro.h).toBeLessThan(850 - 120);
+    const planes = page.locator('.journey-ridge canvas[data-ridge]');
+    const positions = () =>
+      planes.evaluateAll((nodes) =>
+        nodes.map((n) => n.getBoundingClientRect().top)
+      );
+    const start = await positions();
+    // The nearest terrace falls below the desktop crop.
+    expect(start).toHaveLength(width === 390 ? 10 : 9);
+    expect((start.at(0) ?? 850) + intro.h).toBeLessThan(850 - 120);
     await page.waitForTimeout(500);
-    expect(await topOf(ridge)).toBeCloseTo(farStart);
-    expect(await topOf(near)).toBeCloseTo(nearStart);
+    expect(await positions()).toEqual(start);
     await expect
-      .poll(
-        async () =>
-          (await topOf(near)) - nearStart - ((await topOf(ridge)) - farStart)
-      )
-      .toBeGreaterThan(4);
+      .poll(async () => {
+        const offsets = (await positions()).map(
+          (y, i) => y - (start.at(i) ?? 0)
+        );
+        return (
+          offsets.length === start.length &&
+          offsets.every((dy, i) => dy > (i ? (offsets.at(i - 1) ?? 0) + 1 : 1))
+        );
+      })
+      .toBe(true);
     expect(intro.hash).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
     await footer.scrollIntoViewIfNeeded();

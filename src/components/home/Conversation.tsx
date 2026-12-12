@@ -123,7 +123,6 @@ function ConversationBody({
         actLabel={actLabel}
         data={data}
         listenLabel={listenLabel}
-        moving={moving}
         onAct={act}
         onListen={() => {
           if (!listening || snap.done) {
@@ -150,7 +149,7 @@ function ConversationBody({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to two view buttons */}
       <div
         aria-label="Show the transcript or the notes"
-        className="convo-tabs sticky top-2 z-[2] mt-4 gap-1.5 rounded-[14px] bg-panel p-1"
+        className="convo-tabs sticky top-2 z-[2] mt-6 gap-1.5 rounded-[14px] bg-panel p-1"
         role="group"
       >
         <TabButton
@@ -166,7 +165,7 @@ function ConversationBody({
       </div>
 
       <div
-        className={`relative mt-10 phone:mt-6 scroll-mt-20 gap-y-14 ${TWO_COLUMNS}`}
+        className={`relative mt-10 phone:mt-8 scroll-mt-20 gap-y-14 ${TWO_COLUMNS}`}
         data-cols
         ref={columns}
       >

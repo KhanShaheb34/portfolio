@@ -9,7 +9,7 @@ import {
   starSpecks,
 } from '@/lib/hero-sky';
 import { minutesOf, skyAt } from '@/lib/sky';
-import { mountTeaHills } from '@/lib/tea-hills';
+import { mountOpeningHills } from '@/lib/tea-hills';
 import { shownTime, THEME_EVENT } from '@/lib/theme';
 import { skyMinuteFor } from '@/lib/time-of-day';
 
@@ -29,8 +29,8 @@ const CLOUD_INK = {
 };
 
 function paintView(root: HTMLDivElement, onGrown: () => void) {
-  const hills = root.querySelector<HTMLCanvasElement>('.journey-hills');
-  const front = root.querySelector<HTMLCanvasElement>('.journey-front');
+  const hills = root.querySelector<HTMLDivElement>('.journey-hills');
+  const front = root.querySelector<HTMLDivElement>('.journey-front');
   const flock = root.querySelector<HTMLCanvasElement>('.journey-flock');
   const stars = root.querySelector<HTMLCanvasElement>('.journey-stars');
   if (!(hills && front && flock && stars)) {
@@ -41,26 +41,11 @@ function paintView(root: HTMLDivElement, onGrown: () => void) {
   const sky = skyAt(skyMinuteFor(time, minutesOf(new Date())), night);
   const width = root.clientWidth;
   const height = root.clientHeight;
-  const paint = {
+  const stopHills = mountOpeningHills(hills, front, {
     background: getComputedStyle(root).getPropertyValue('--bg'),
     sky,
-  };
-  const growthMs = width <= 760 ? 1350 : 1500;
-  const foreground = mountTeaHills(front, {
-    ...paint,
-    foreground: true,
-    growthMs: growthMs * 0.72,
-  });
-  const landscape = mountTeaHills(hills, {
-    ...paint,
-    growthDelayMs: growthMs * 0.36,
-    growthMs: growthMs * 0.64,
-    onPhase: (phase) => {
-      hills.dataset.hills = phase;
-      if (phase === 'grown') {
-        onGrown();
-      }
-    },
+    growthMs: width <= 760 ? 1350 : 1500,
+    onGrown,
   });
   if (night) {
     paintSpecks(stars, { width, height }, starSpecks(63, width, height), {
@@ -99,8 +84,7 @@ function paintView(root: HTMLDivElement, onGrown: () => void) {
   }
   return () => {
     cancelAnimationFrame(frame);
-    foreground.destroy();
-    landscape.destroy();
+    stopHills();
   };
 }
 
@@ -221,8 +205,8 @@ export function Journey() {
         ))}
       </div>
       <div className="journey-ridge">
-        <canvas className="journey-hills tea-hills" />
-        <canvas className="journey-front" />
+        <div className="journey-hills tea-hills" />
+        <div className="journey-front" />
       </div>
       <canvas className="journey-flock" />
     </>

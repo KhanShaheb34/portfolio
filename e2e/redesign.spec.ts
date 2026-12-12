@@ -20,7 +20,6 @@ const BURST = 2.5;
 const MIN_CARD_BYTES = 10_000;
 const MAX_CARD_BYTES = 300_000;
 const SCRIPT_CHUNK = /\/_next\/static\/.*\.js(\?.*)?$/;
-const IDLE = '6 questions · 1:26 · AI voice';
 const NOTES_TAB = /^Notes · \d+$/;
 const DARK = /dark/;
 const NIGHT_SKY = /night-sky/;
@@ -933,6 +932,7 @@ test.describe('design polish', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
+    await expect(page.locator('.controls')).toHaveText('ListenReplay');
     await expect(page.getByText('Listen plays an AI voice')).toHaveCount(0);
     const below = await page.evaluate(() => {
       const ruler = document.querySelector('[data-convo-root] [data-ruler]');
@@ -1371,7 +1371,7 @@ test.describe('home', () => {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText(IDLE);
+    await expect(page.getByTestId('status')).toBeEmpty();
     await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
     await context.close();
   });
@@ -1529,7 +1529,7 @@ test.describe('home playback', () => {
     // A short window: the first question starts below the fold.
     await page.setViewportSize(SHORT_WINDOW);
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText(IDLE);
+    await expect(page.getByTestId('status')).toBeEmpty();
     await page.waitForTimeout(PAST_FALLBACK_MS);
     await expect(page.locator('[data-seg][data-state="f"]')).toHaveCount(0);
     await page.mouse.wheel(0, ONE_SCREEN);
@@ -1552,7 +1552,7 @@ test.describe('home playback', () => {
     await expect(hidden).toHaveCount(0);
     await page.getByRole('button', { name: 'Skip to notes' }).click();
     await page.getByRole('button', { name: 'Replay' }).click();
-    await expect(page.getByTestId('status')).toHaveText(IDLE);
+    await expect(page.getByTestId('status')).toBeEmpty();
     await expect(hidden).toHaveCount(0);
     await context.close();
   });
@@ -1611,7 +1611,7 @@ test.describe('phone tabs follow the buttons', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(page.getByTestId('status')).toHaveText(IDLE);
+    await expect(page.getByTestId('status')).toBeEmpty();
     await page.getByRole('button', { name: 'Skip to notes' }).click();
     await expect(
       page.getByRole('heading', { name: 'Notes', exact: true })
@@ -1683,7 +1683,7 @@ test.describe('listen mode', () => {
     await page.getByRole('button', { name: 'Listen', exact: true }).click();
     await expect(page.getByTestId('status')).toHaveText('Speaking');
     await page.getByRole('button', { name: 'Skip to notes' }).click();
-    await expect(page.getByTestId('status')).toHaveText(IDLE);
+    await expect(page.getByTestId('status')).toBeEmpty();
     const paused = await page
       .locator('audio')
       .evaluate((a: HTMLAudioElement) => a.paused);
@@ -2382,8 +2382,7 @@ test.describe('home sky', () => {
       const intro = await wordsOf(page.locator('main h1 + p'));
       const listen = await boxOf(page.getByRole('button', { name: 'Listen' }));
       const replay = await boxOf(page.getByRole('button', { name: 'Replay' }));
-      const status = await boxOf(page.getByTestId('status'));
-      for (const box of [title, intro, listen, replay, status]) {
+      for (const box of [title, intro, listen, replay]) {
         expect(overlap(skyBox, box)).toBe(false);
       }
       // A small space after the longest line of words, not a wide one.

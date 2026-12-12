@@ -73,7 +73,7 @@ export default function Home() {
               A short conversation with Shakirul
               <span className="phone:hidden"> Hasan Khan</span>.
             </h1>
-            <p className="mt-5 phone:mt-3 mb-0 max-w-[580px] text-pretty phone:text-[1.0625rem] text-[1.1875rem] text-muted leading-[1.55]">
+            <p className="mt-5 phone:mt-4 mb-0 max-w-[580px] text-pretty phone:text-[1.0625rem] text-[1.1875rem] text-muted leading-[1.55]">
               I build <Link href="/projects/ramble">Peaches</Link> at Ramble. It
               turns conversations into notes and checklists. I gave my portfolio
               the same job.
