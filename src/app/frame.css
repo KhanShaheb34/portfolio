@@ -4,12 +4,13 @@ html[data-time="night"] .site-frame {
   background-image: url("/night-sky.svg");
 }
 
-/* Keep all links usable if scripts are disabled. */
+/* Keep all links usable if scripts are disabled, or if they fail to load
+   (the script in <head> then marks the page data-static). */
 .site-nav > button {
   display: none;
 }
 @media (max-width: 760px) and (scripting: enabled) {
-  .site-nav > button {
+  html:not([data-static]) .site-nav > button {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -17,10 +18,10 @@ html[data-time="night"] .site-frame {
     cursor: pointer;
     font-size: 0.9375rem;
   }
-  .site-nav button[aria-expanded="true"] svg {
+  html:not([data-static]) .site-nav button[aria-expanded="true"] svg {
     transform: rotate(180deg);
   }
-  .site-nav > div {
+  html:not([data-static]) .site-nav > div {
     position: absolute;
     z-index: 12;
     top: calc(100% + 4px);
@@ -34,14 +35,14 @@ html[data-time="night"] .site-frame {
     display: grid;
     gap: 2px;
   }
-  .site-nav button[aria-expanded="false"] + div {
+  html:not([data-static]) .site-nav button[aria-expanded="false"] + div {
     display: none;
   }
-  .site-nav a {
+  html:not([data-static]) .site-nav a {
     padding-inline: 12px;
     border-radius: 10px;
   }
-  .site-nav a:is(:hover, [aria-current]) {
+  html:not([data-static]) .site-nav a:is(:hover, [aria-current]) {
     background: var(--panel);
   }
 }

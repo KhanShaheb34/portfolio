@@ -1569,18 +1569,16 @@ test.describe('home playback', () => {
     await expect(line).toBeVisible();
   });
 
-  test('arriving from another page plays the hills and transcript', async ({
+  test('arriving from another page plays the transcript without the hills', async ({
     page,
   }) => {
     await page.goto('/about');
     await page.getByRole('link', { name: 'Shakirul Hasan Khan' }).click();
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-journey',
-      'playing'
-    );
     await expect(
       page.getByRole('button', { name: 'Skip to notes' })
     ).toBeVisible();
+    await expect(page.locator('html[data-journey]')).toHaveCount(0);
+    await expect(page.locator('.journey')).toBeHidden();
   });
 
   test('the phone notes tab continues silent playback while the transcript is hidden', async ({

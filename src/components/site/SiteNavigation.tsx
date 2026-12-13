@@ -23,6 +23,13 @@ export default function SiteNavigation({ children }: { children: ReactNode }) {
   }, []);
   useDismiss(open, wrap, close);
 
+  // Tell the fallback in <head> that the menu works; see NAV_FALLBACK_SCRIPT.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.app = '';
+    root.removeAttribute('data-static');
+  }, []);
+
   useEffect(() => {
     if (!open) {
       return;

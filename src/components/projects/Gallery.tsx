@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function caption(src: string) {
   return src.split('/').at(-1)?.replace('.webp', '').replaceAll('-', ' ');
@@ -16,6 +16,32 @@ export default function Gallery({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState(0);
+  // Next keeps this page alive when the visitor leaves. A screenshot left
+  // enlarged would come back open but no longer on top, and could not be
+  // closed or opened again.
+  useEffect(() => {
+    const el = dialog.current;
+    // A click on the backdrop reports the dialog itself, outside its box.
+    // Escape and the Close button already cover the keyboard.
+    const dismiss = (event: MouseEvent) => {
+      const box = el?.getBoundingClientRect();
+      if (
+        box &&
+        event.target === el &&
+        (event.clientX < box.left ||
+          event.clientX > box.right ||
+          event.clientY < box.top ||
+          event.clientY > box.bottom)
+      ) {
+        el?.close();
+      }
+    };
+    el?.addEventListener('click', dismiss);
+    return () => {
+      el?.removeEventListener('click', dismiss);
+      el?.close();
+    };
+  }, []);
   if (!images.length) {
     return null;
   }

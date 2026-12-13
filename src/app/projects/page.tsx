@@ -54,6 +54,7 @@ export default function ProjectsPage() {
               </div>
               <Link
                 aria-label={`Try the demo and read about ${project.title}`}
+                className="needs-scripts"
                 href={`/projects/${project.slug}#demo`}
                 prefetch
               >

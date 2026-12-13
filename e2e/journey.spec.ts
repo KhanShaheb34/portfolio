@@ -116,6 +116,22 @@ test('changing motion preference closes an opening already underway', async ({
 });
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+  test('every link stays reachable when the scripts fail to download', async ({
+    page,
+  }) => {
+    await page.route('**/_next/static/**/*.js', (route) => route.abort());
+    await page.goto('/about');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: 'Projects' })).toBeVisible({
+      timeout: 8000,
+    });
+    await expect(header.getByRole('link', { name: 'Resume' })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Menu' })).toBeHidden();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(375);
+  });
+
   test('the menu opens during the intro, dismisses outside and follows a link', async ({
     page,
   }) => {
@@ -319,7 +335,8 @@ test.describe('coming back', () => {
     ).toBe(false);
     await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
 
-    // Arriving by a link is a new visit and plays the opening again.
+    // Arriving by a link is a new visit: the transcript plays again, but
+    // the opening belongs to the page load and stays away.
     await page
       .getByRole('banner')
       .getByRole('link', { name: 'Projects' })
@@ -329,10 +346,14 @@ test.describe('coming back', () => {
       .getByRole('banner')
       .getByRole('link', { name: 'Shakirul Hasan Khan' })
       .click();
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-journey',
-      'playing'
-    );
+    await expect(
+      page.getByRole('button', { name: 'Skip to notes' })
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { openingSeen: boolean }).openingSeen
+      )
+    ).toBe(false);
   });
 
   test('Back across a full page load shows the finished page', async ({
@@ -366,20 +387,50 @@ async function followHomeLink(page: Page) {
     .getByRole('banner')
     .getByRole('link', { name: 'Shakirul Hasan Khan' })
     .click();
-  await expect(page.locator('html')).toHaveAttribute('data-journey', 'playing');
-  await page.keyboard.press('Escape');
+  await page.waitForURL('/');
   await settled(page);
 }
 
-test('a fresh home link from a history-restored document plays the opening', async ({
+/** Note whether the opening shows at any point from now on, on this page load. */
+async function watchOpening(page: Page) {
+  await page.evaluate(() => {
+    Object.assign(window, { openingShown: false });
+    new MutationObserver(() => {
+      if (document.documentElement.dataset.journey) {
+        Object.assign(window, { openingShown: true });
+      }
+    }).observe(document.documentElement, { attributes: true });
+  });
+}
+const openingShown = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { openingShown: boolean }).openingShown
+  );
+
+test('the opening plays once per page load, not on links between pages', async ({
   page,
 }) => {
   await page.goto('/about');
-  await page.goto('/projects');
-  await page.goBack();
-  await expect(page).toHaveURL('/about');
+  await watchOpening(page);
   await followHomeLink(page);
   await expect(page.getByText('Who are you?')).toBeVisible();
+  expect(await openingShown(page)).toBe(false);
+
+  // A refresh is a new load: the hills come back.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-journey', 'playing');
+});
+
+test('a second visit to home in the same load skips the opening', async ({
+  page,
+}) => {
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  await openProjects(page);
+  await watchOpening(page);
+  await followHomeLink(page);
+  expect(await openingShown(page)).toBe(false);
 });
 
 test('a direct notes link selects the visible phone panel below the tabs', async ({

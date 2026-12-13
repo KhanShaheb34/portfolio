@@ -216,3 +216,70 @@ test('Try the demo on the index lands directly on the example', async ({
     'https://github.com/KhanShaheb34/portfolio'
   );
 });
+
+test('an enlarged screenshot left open works again after Back and Forward', async ({
+  page,
+}) => {
+  await page.goto('/projects');
+  await page.locator('a[href="/projects/gg"]').first().click();
+  await page.waitForURL('**/projects/gg');
+  const first = page.locator('main a[aria-label^="Enlarge"]').first();
+  await first.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await page.waitForURL('**/projects');
+  await page.goForward();
+  await page.waitForURL('**/projects/gg');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await first.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('a click outside an enlarged screenshot closes it', async ({ page }) => {
+  await page.goto('/projects/gg');
+  await page.locator('main a[aria-label^="Enlarge"]').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(dialog).toBeHidden();
+});
+
+test('Vocables keeps keyboard focus through each question', async ({
+  page,
+}) => {
+  const demo = await openDemo(page, 'vocables');
+  await demo.getByRole('button', { name: 'Brief and clear' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(demo.getByRole('button', { name: 'Next word' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    demo.getByRole('button', { name: 'Easily distracted' })
+  ).toBeFocused();
+});
+
+test('in high-contrast mode a selected demo button looks different', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  const demo = await openDemo(page, 'ramble');
+  const fill = (name: string) =>
+    demo
+      .getByRole('button', { name, exact: true })
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await fill('Mac')).not.toBe(await fill('iPhone'));
+});
+
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the projects list does not offer demos that cannot run', async ({
+    page,
+  }) => {
+    await page.goto('/projects');
+    await expect(page.locator('a[href="/projects/gg"]')).toBeVisible();
+    await expect(page.getByText('Try the demo')).toHaveCount(12);
+    await expect(page.getByText('Try the demo').first()).toBeHidden();
+  });
+});

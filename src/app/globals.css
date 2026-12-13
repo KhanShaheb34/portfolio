@@ -401,6 +401,11 @@
     [data-convo-root] :is(.controls, .seek, .convo-tabs, .inline-note) {
       display: none !important;
     }
+
+    /* A link to something that only works with scripts, such as a demo. */
+    .needs-scripts {
+      display: none;
+    }
   }
 
   /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */

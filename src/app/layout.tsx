@@ -4,7 +4,7 @@ import './globals.css';
 import './frame.css';
 import { Analytics } from '@vercel/analytics/next';
 import SiteFooter from '@/components/site/SiteFooter';
-import { JOURNEY_SCRIPT } from '@/lib/journey';
+import { JOURNEY_SCRIPT, NAV_FALLBACK_SCRIPT } from '@/lib/journey';
 import { SITE_NAME, SITE_URL, shareMeta } from '@/lib/share';
 import { PRE_PAINT_SCRIPT } from '@/lib/theme';
 import PosthogProvider from './posthog-provider';
@@ -85,7 +85,7 @@ export default function RootLayout({
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: Fixed string that sets the theme before the first paint
           dangerouslySetInnerHTML={{
-            __html: PRE_PAINT_SCRIPT + JOURNEY_SCRIPT,
+            __html: PRE_PAINT_SCRIPT + JOURNEY_SCRIPT + NAV_FALLBACK_SCRIPT,
           }}
         />
       </head>

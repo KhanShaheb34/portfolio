@@ -3,8 +3,7 @@ export const JOURNEY_SCRIPT = `;(() => {
   try {
     const root = document.documentElement;
     if (location.pathname !== '/') return;
-    // Navigation timing describes this document load only. A later client
-    // link to Home from a restored project is still a fresh visit.
+    // Navigation timing describes this document load only.
     if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
       root.dataset.homeReturn = '';
       return;
@@ -29,5 +28,23 @@ export const JOURNEY_SCRIPT = `;(() => {
     }
     setTimeout(release, 1500);
     root.dataset.journey = 'waiting';
+    // The opening belongs to this page load. Links between pages never set it.
+    root.dataset.opening = '';
+  } catch {}
+})();`;
+
+// The phone menu needs the page's scripts. If they never arrive, show the
+// links in a row instead of a button that does nothing.
+export const NAV_FALLBACK_SCRIPT = `;(() => {
+  try {
+    const root = document.documentElement;
+    const giveUp = () => {
+      if (!('app' in root.dataset)) root.dataset.static = '';
+    };
+    addEventListener('error', (event) => {
+      const el = event.target;
+      if (el && el.tagName === 'SCRIPT' && el.src) giveUp();
+    }, true);
+    setTimeout(giveUp, 5000);
   } catch {}
 })();`;

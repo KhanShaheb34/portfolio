@@ -97,12 +97,15 @@ export function useJourney() {
   useLayoutEffect(() => {
     const html = document.documentElement;
     const root = stage.current;
+    // The script in <head> allows one opening per page load. Arriving by a
+    // link from another page of the site goes straight to the conversation.
     if (
-      !root ||
+      !(root && html.hasAttribute('data-opening')) ||
       location.hash ||
       homeEntry().playback ||
       html.hasAttribute('data-journey-skipped')
     ) {
+      delete html.dataset.opening;
       delete html.dataset.journeySkipped;
       delete html.dataset.journey;
       setArriving(false);
@@ -125,6 +128,7 @@ export function useJourney() {
     const finish = () => {
       clear();
       delete html.dataset.journey;
+      delete html.dataset.opening;
       setArriving(false);
     };
     if (calm.matches) {
@@ -192,6 +196,10 @@ export function useJourney() {
     return () => {
       clear();
       delete html.dataset.journey;
+      // Strict Mode runs this once on the same visit; only leaving spends it.
+      if (location.pathname !== '/') {
+        delete html.dataset.opening;
+      }
     };
   }, []);
   return { stage, arriving };

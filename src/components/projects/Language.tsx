@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const words: Record<string, string> = {
   ami: 'আমি',
@@ -127,6 +127,18 @@ export function Quiz() {
   const [answers, setAnswers] = useState<number[]>([]);
   const [index, change] = useState(0);
   const question = questions[index];
+  const answered = answers[index] !== undefined;
+  // Answering disables the choices and "Next word" replaces itself, so the
+  // focused button disappears each time. Hand focus to what comes next, but
+  // only once the visitor has used the quiz.
+  const used = useRef(false);
+  const first = useRef<HTMLButtonElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (used.current && index < questions.length) {
+      (answered ? next : first).current?.focus();
+    }
+  }, [answered, index]);
   if (!question) {
     const missed = questions.filter((q, i) => answers[i] !== q.answer);
     return (
@@ -149,7 +161,6 @@ export function Quiz() {
       </>
     );
   }
-  const answered = answers[index] !== undefined;
   return (
     <>
       <p>Choose the closest meaning. Missed words go on your review list.</p>
@@ -163,7 +174,11 @@ export function Quiz() {
             aria-pressed={answers[index] === i}
             disabled={answered}
             key={choice}
-            onClick={() => setAnswers([...answers, i])}
+            onClick={() => {
+              used.current = true;
+              setAnswers([...answers, i]);
+            }}
+            ref={i === 0 ? first : undefined}
             type="button"
           >
             {choice}
@@ -181,6 +196,7 @@ export function Quiz() {
             <button
               data-primary
               onClick={() => change(index + 1)}
+              ref={next}
               type="button"
             >
               {index === questions.length - 1 ? 'See results' : 'Next word'}

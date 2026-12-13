@@ -136,6 +136,15 @@
     animation: none !important;
   }
 }
+/* High-contrast mode drops the fill that marks the chosen option. */
+@media (forced-colors: active) {
+  .demo button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
 @media (scripting: none) {
   .demo {
     display: none;
