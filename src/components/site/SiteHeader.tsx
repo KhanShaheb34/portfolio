@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SiteNavigation from './SiteNavigation';
 import ThemeToggle from './ThemeToggle';
 
 export type NavKey = 'projects' | 'work' | 'writing' | 'about';
@@ -16,11 +17,8 @@ export const NAV_ITEMS: {
 ];
 
 export default function SiteHeader({ current }: { current?: NavKey }) {
-  // On a phone the look button sits before the links. reading-flow makes the
-  // Tab order follow what is seen (Chromium only so far; elsewhere the order
-  // stays name, links, button).
   return (
-    <header className="flex flex-wrap items-center gap-x-7 gap-y-1 text-base [reading-flow:flex-visual]">
+    <header className="flex flex-wrap items-center gap-x-7 phone:gap-x-2 gap-y-1 text-base [reading-flow:flex-visual]">
       <Link
         className="order-1 mr-auto py-2.5 font-semibold no-underline"
         href="/"
@@ -28,10 +26,10 @@ export default function SiteHeader({ current }: { current?: NavKey }) {
       >
         Shakirul Hasan Khan
       </Link>
-      <nav
-        aria-label="Site"
-        className="order-2 phone:order-3 flex phone:w-full flex-wrap items-center phone:justify-between gap-x-7 phone:gap-x-1 gap-y-1 phone:text-[clamp(0.8125rem,4vw,0.9375rem)]"
-      >
+      <div className="order-3 phone:order-2">
+        <ThemeToggle />
+      </div>
+      <SiteNavigation>
         {NAV_ITEMS.map((item) =>
           item.key === 'resume' ? (
             // The resume is a redirect to a PDF, so it is a plain link.
@@ -52,10 +50,7 @@ export default function SiteHeader({ current }: { current?: NavKey }) {
             </Link>
           )
         )}
-      </nav>
-      <div className="order-3 phone:order-2">
-        <ThemeToggle />
-      </div>
+      </SiteNavigation>
     </header>
   );
 }

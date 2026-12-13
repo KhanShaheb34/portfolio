@@ -10,13 +10,13 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { watchHomeEntry } from '@/lib/arrival';
 import {
   type Clock,
   type Conversation,
   type Snapshot,
   snapshot,
 } from '@/lib/conversation';
-import { VISIT_KEY } from '@/lib/theme';
 import { clock, useAudioClock } from './useAudioClock';
 
 /**
@@ -30,22 +30,6 @@ type Play =
   | { mode: 'silent'; starts: (number | null)[] }
   | { mode: 'listen'; playing: boolean; time: number };
 
-function hasRead() {
-  try {
-    return localStorage.getItem(VISIT_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function rememberRead() {
-  try {
-    localStorage.setItem(VISIT_KEY, '1');
-  } catch {
-    // Storage is optional.
-  }
-}
-
 /** A start so far in the past that the block is simply finished. */
 const FINISHED = Number.NEGATIVE_INFINITY;
 const TICK_MS = 100;
@@ -55,7 +39,10 @@ const START_DELAY = 0.2;
 /** Without a scroll observer, play the blocks in order after this long. */
 const FALLBACK_MS = 1500;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-const IN_VIEW = 0.2;
+// On narrow phones a question can be fully visible with only a tenth of
+// its answer block on screen. Keep the separate scroll-past threshold.
+const START_VISIBLE = 0.1;
+const SCROLLED_PAST = 0.2;
 /** Within this many seconds of the end counts as the end. */
 const END_EPS = 0.05;
 
@@ -84,11 +71,23 @@ function queueBlock(
   lengths: number[],
   firstVisible: number
 ): (number | null)[] {
-  // Blocks the visitor scrolled past without seeing are simply finished.
-  const next = starts.map((start, j) =>
-    j < firstVisible || (j < index && start === null) ? FINISHED : start
-  );
+  // Once the reader has scrolled past a question, finish its answer and
+  // bring the remaining queue forward. Otherwise an offscreen answer can
+  // leave the viewport blank for several seconds after skipping the hills.
   let begin = clock();
+  const delay =
+    firstVisible > 0
+      ? Math.max(0, (starts.at(firstVisible) ?? begin) - begin)
+      : 0;
+  const next = starts.map((start, j) => {
+    if (j < firstVisible || (j < index && start === null)) {
+      return FINISHED;
+    }
+    return start === null ? null : start - delay;
+  });
+  if (next.at(index) !== null) {
+    return next;
+  }
   for (const [j, start] of next.entries()) {
     if (j !== index && start !== null && Number.isFinite(start)) {
       begin = Math.max(begin, start + (lengths.at(j) ?? 0));
@@ -193,14 +192,18 @@ function useBlocksInView(
           .map((entry) => blocks.indexOf(entry.target as HTMLDivElement))
           .filter((index) => index >= 0)
           .sort((a, b) => a - b);
-        const firstVisible = blocks.findIndex(
-          (el) => el && el.getBoundingClientRect().bottom > 0
-        );
+        const firstVisible = blocks.findIndex((el) => {
+          if (!el) {
+            return false;
+          }
+          const rect = el.getBoundingClientRect();
+          return rect.top >= -rect.height * SCROLLED_PAST;
+        });
         for (const index of hits) {
           onBlock(index, firstVisible);
         }
       },
-      { threshold: IN_VIEW }
+      { threshold: [START_VISIBLE, 1 - SCROLLED_PAST] }
     );
     for (const el of blocks) {
       if (el) {
@@ -222,7 +225,7 @@ function useBlocksInView(
   );
 }
 
-export function usePlayback(data: Conversation): Playback {
+export function usePlayback(data: Conversation, arriving: boolean): Playback {
   const [live, setLive] = useState(false);
   const [play, setPlay] = useState<Play>({ mode: 'done' });
   const [now, setNow] = useState(0);
@@ -236,21 +239,56 @@ export function usePlayback(data: Conversation): Playback {
     [data]
   );
 
-  // Decide whether to animate on the first client render.
-  // Decided once: Next keeps this page alive while the visitor is on another
-  // one, and coming back must not restart what they were in the middle of.
-  const decided = useRef(false);
-  useLayoutEffect(() => {
-    setLive(true);
-    if (decided.current) {
-      return;
-    }
-    decided.current = true;
-    if (!(prefersCalm() || hasRead())) {
-      setNow(clock());
-      setPlay({ mode: 'silent', starts: data.blocks.map(() => null) });
-    }
-  }, [data]);
+  useLayoutEffect(
+    () =>
+      watchHomeEntry((entry) => {
+        const saved = entry.playback;
+        const el = audio.audioRef.current;
+        const arrived = clock();
+        setLive(true);
+        setNow(arrived);
+        if (saved?.mode === 'listen') {
+          audio.restore(saved.time, saved.timer);
+          setPlay({ mode: 'listen', playing: false, time: saved.time });
+        } else if (
+          saved?.mode === 'done' ||
+          prefersCalm() ||
+          (!saved && location.hash)
+        ) {
+          setPlay({ mode: 'done' });
+        } else {
+          setPlay({
+            mode: 'silent',
+            starts: data.blocks.map((_, index) => {
+              const offset = saved?.offsets.at(index);
+              return offset == null ? null : arrived + offset;
+            }),
+          });
+        }
+        return () => {
+          const was = current.current;
+          // React may already have detached the ref. Read the captured element
+          // so buffering time never gets mistaken for recorded speech.
+          el?.pause();
+          if (was.mode === 'listen') {
+            const timer = audio.usingTimer();
+            const time = timer || !el ? was.time : el.currentTime;
+            entry.playback = { mode: 'listen', time, timer };
+          } else if (was.mode === 'silent') {
+            const left = clock();
+            entry.playback = {
+              mode: 'silent',
+              offsets: was.starts.map((start) =>
+                start === null ? null : start - left
+              ),
+            };
+          } else {
+            entry.playback = was;
+          }
+        };
+      }),
+    [data, audio.audioRef, audio.restore, audio.usingTimer]
+  );
 
   /** Keep started blocks on their clock and queue the rest in order. */
   const sequence = useCallback(
@@ -284,7 +322,6 @@ export function usePlayback(data: Conversation): Playback {
 
   const finish = useCallback(() => {
     audio.stop();
-    rememberRead();
     setPlay({ mode: 'done' });
   }, [audio.stop]);
 
@@ -292,7 +329,8 @@ export function usePlayback(data: Conversation): Playback {
     (index: number, firstVisible: number) => {
       setNow(clock());
       setPlay((prev) =>
-        prev.mode === 'silent' && prev.starts.at(index) === null
+        prev.mode === 'silent' &&
+        (prev.starts.at(index) === null || firstVisible > 0)
           ? {
               mode: 'silent',
               starts: queueBlock(prev.starts, index, lengths, firstVisible),
@@ -313,7 +351,7 @@ export function usePlayback(data: Conversation): Playback {
   }, [sequence]);
 
   const blockRefs = useBlocksInView(
-    play.mode === 'silent',
+    play.mode === 'silent' && !arriving,
     data.blocks.length,
     startBlock,
     playIfIdle
@@ -387,27 +425,6 @@ export function usePlayback(data: Conversation): Playback {
     setPlay({ mode: 'listen', playing: true, time: audio.follow() });
   }, [audio.usingTimer, audio.follow]);
 
-  // Leaving the page stops the voice. Next may keep the page alive while it
-  // is hidden, so on the way back it shows as paused, ready to resume.
-  // A layout effect, with the element captured now: by the time an ordinary
-  // effect cleans up, React has already emptied the ref of a hidden page.
-  useLayoutEffect(() => {
-    const el = audio.audioRef.current;
-    const at = audio.pausedAt();
-    setPlay((prev) =>
-      prev.mode === 'listen' && prev.playing
-        ? { mode: 'listen', playing: false, time: at }
-        : prev
-    );
-    return () => {
-      const was = current.current;
-      if (was.mode === 'listen' && was.playing) {
-        audio.pause();
-      }
-      el?.pause();
-    };
-  }, [audio.pausedAt, audio.pause, audio.audioRef]);
-
   const busy = isBusy(play, now, lengths);
   const speaking = play.mode === 'listen' && play.playing;
 
@@ -444,12 +461,6 @@ export function usePlayback(data: Conversation): Playback {
 
   // Silent playback reached the end: the page is finished from here on.
   const played = play.mode === 'silent' && snap.done;
-  const heard = play.mode === 'listen' && snap.done;
-  useEffect(() => {
-    if (heard) {
-      rememberRead();
-    }
-  }, [heard]);
   useEffect(() => {
     if (played) {
       finish();

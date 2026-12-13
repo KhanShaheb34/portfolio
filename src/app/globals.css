@@ -468,46 +468,6 @@
     stroke-dashoffset: 0;
   }
 
-  /* Equaliser bars beside the status text. */
-  .eq span {
-    display: block;
-    width: 2px;
-    height: 14px;
-    background: var(--acc);
-    transform-origin: 50% 100%;
-    transform: scaleY(0.2);
-  }
-
-  .eq[data-on] span {
-    animation: eq 0.9s ease-in-out infinite;
-  }
-
-  .eq[data-on] span:nth-child(2) {
-    animation-delay: 0.15s;
-  }
-
-  .eq[data-on] span:nth-child(3) {
-    animation-delay: 0.3s;
-  }
-
-  .eq[data-on] span:nth-child(4) {
-    animation-delay: 0.45s;
-  }
-
-  .eq[data-on] span:nth-child(5) {
-    animation-delay: 0.6s;
-  }
-
-  @keyframes eq {
-    0%,
-    100% {
-      transform: scaleY(0.2);
-    }
-    50% {
-      transform: scaleY(1);
-    }
-  }
-
   /* Hold the phone card and its label until the note itself lands. */
   .inline-note:has([data-state="w"]) {
     visibility: hidden;
@@ -600,15 +560,10 @@
     .note-in {
       animation: none;
     }
-
-    .eq[data-on] span {
-      animation: none;
-    }
   }
 }
 
-/* The little sky beside the home title. Wide screens only: below this width
-   there is no empty space to the right of the title. */
+/* A slim strip of sky above the title on phones, beside it on wide screens. */
 @layer components {
   .hero-sky {
     display: none;
@@ -649,6 +604,12 @@
         transparent
       );
     }
+  }
+
+  /* The opening and the footer use identical landscape dimensions. */
+  .tea-hills {
+    width: 100%;
+    height: clamp(280px, 27vw, 400px);
   }
 
   /* The sky over the footer hills, on every page and at every width. It
@@ -768,7 +729,7 @@
       transform: translateX(-100%);
     }
     to {
-      transform: translateX(100cqw);
+      transform: translateX(var(--drift-end, 100cqw));
     }
   }
 

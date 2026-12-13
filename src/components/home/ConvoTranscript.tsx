@@ -30,7 +30,7 @@ export default function ConvoTranscript({
 }: ConvoTranscriptProps) {
   return (
     <section
-      className="flex min-w-0 max-w-[660px] flex-[1_1_520px] flex-col gap-9"
+      className="flex min-w-0 max-w-[660px] flex-[1_1_520px] flex-col gap-9 phone:gap-11"
       data-col="transcript"
       data-off={off ? '' : undefined}
     >
@@ -50,7 +50,7 @@ export default function ConvoTranscript({
             >
               {block.time}
             </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 phone:gap-3">
               <p
                 className="m-0 font-medium text-[1.0625rem] text-muted leading-[1.375rem]"
                 data-seg
@@ -58,7 +58,7 @@ export default function ConvoTranscript({
               >
                 {block.question}
               </p>
-              <p className="m-0 text-pretty phone:text-[1.125rem] text-[1.3125rem] leading-[1.6] phone:leading-[1.5]">
+              <p className="m-0 text-pretty phone:text-[1.125rem] text-[1.3125rem] leading-[1.6]">
                 {block.sentences.map((sentence, s) => (
                   <span key={sentence.text}>
                     {s > 0 ? ' ' : null}
@@ -77,7 +77,7 @@ export default function ConvoTranscript({
                 ))}
               </p>
               {index >= 0 && note ? (
-                <div className="inline-note mt-2 phone:flex hidden items-start gap-3 rounded-[10px] bg-panel px-4 py-3 text-[0.9375rem] leading-6">
+                <div className="inline-note mt-2 phone:flex hidden items-start gap-3 rounded-[10px] bg-panel px-4 py-4 text-[0.9375rem] leading-6">
                   <span className="lab pt-1">Note</span>
                   <NoteLine
                     index={index}

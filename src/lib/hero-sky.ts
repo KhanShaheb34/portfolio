@@ -88,15 +88,19 @@ export const FLOCK_SIZE = { width: 96, height: 64 };
 const WING_DOTS = 5;
 
 /** A small flock: each bird is two wings of a few dots, lifted in the middle. */
-export function birdSpecks(): Speck[] {
+export function birdSpecks(beat?: number): Speck[] {
   const specks: Speck[] = [];
   for (const [bx, by, size] of FLOCK) {
+    const lift = beat === undefined ? 0 : 3 * Math.sin(beat + bx * 0.12);
     for (const side of [-1, 1]) {
       for (let k = side < 0 ? 1 : 0; k < WING_DOTS; k += 1) {
         const u = k / (WING_DOTS - 1);
         specks.push({
           x: bx + side * u * 6.4 * size,
-          y: by - Math.sin(u * Math.PI * 0.8) * 2.8 * size + u * 1.4 * size,
+          y:
+            by -
+            Math.sin(u * Math.PI * 0.8) * 2.8 * size +
+            u * (1.4 + lift * u) * size,
           r: 0.8 * size,
           a: 1,
         });

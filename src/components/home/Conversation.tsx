@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { TWO_COLUMNS } from '@/components/transcript/columns';
 import RichText from '@/components/transcript/RichText';
+import { homeEntry, type Tab, watchHomeEntry } from '@/lib/arrival';
 import type { AskReply } from '@/lib/ask/schema';
 import type { Conversation as Data } from '@/lib/conversation';
 import AskBox from './AskBox';
@@ -10,9 +11,8 @@ import AskedPair, { AskFallback } from './AskedPair';
 import ConvoControls from './ConvoControls';
 import ConvoNotes from './ConvoNotes';
 import ConvoTranscript from './ConvoTranscript';
+import { Journey, useJourney } from './Journey';
 import { usePlayback } from './usePlayback';
-
-type Tab = 'transcript' | 'notes';
 
 type Asked = { id: string; question: string; answer: string };
 type AskedNote = { id: string; text: string };
@@ -27,11 +27,24 @@ type ConversationProps = {
 };
 
 /** The home page: a transcript that plays and the notes it turns into. */
-export default function Conversation({
+export default function Conversation(props: ConversationProps) {
+  const { stage, arriving } = useJourney();
+  return (
+    <>
+      <div aria-hidden="true" className="journey" ref={stage}>
+        {arriving ? <Journey /> : null}
+      </div>
+      <ConversationBody {...props} arriving={arriving} />
+    </>
+  );
+}
+
+function ConversationBody({
   data,
   projectCount,
   askEnabled,
-}: ConversationProps) {
+  arriving,
+}: ConversationProps & { arriving: boolean }) {
   const {
     live,
     snap,
@@ -50,8 +63,8 @@ export default function Conversation({
     onAudioError,
     onAudioPause,
     onAudioPlay,
-  } = usePlayback(data);
-  const [tab, setTab] = useState<Tab>('transcript');
+  } = usePlayback(data, arriving);
+  const [tab, selectTab] = useState<Tab>('transcript');
   const columns = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
@@ -70,14 +83,34 @@ export default function Conversation({
     ]);
   };
 
-  // A sticky switch stays put when its panel shrinks. Only scroll if the
-  // visitor switched deep in the text, never on initial mount or navigation.
-  const previousTab = useRef(tab);
-  useLayoutEffect(() => {
-    if (previousTab.current === tab) {
+  useLayoutEffect(
+    () =>
+      watchHomeEntry((entry) => {
+        selectTab(entry.tab);
+        // A same-page anchor may have targeted a hidden panel. Wait until the
+        // tab change is committed, and preserve native scroll on history returns.
+        const frame =
+          !entry.playback && location.hash === '#notes'
+            ? requestAnimationFrame(() =>
+                document.getElementById('notes')?.scrollIntoView()
+              )
+            : undefined;
+        return () => {
+          if (frame !== undefined) {
+            cancelAnimationFrame(frame);
+          }
+        };
+      }),
+    []
+  );
+  const setTab = (next: Tab) => {
+    if (tab === next) {
       return;
     }
-    previousTab.current = tab;
+    homeEntry().tab = next;
+    selectTab(next);
+    // Keep the sticky switch in place when a reader changes panels deep
+    // in the text. Navigation leaves scroll restoration to the browser.
     const panel = columns.current;
     if (
       panel &&
@@ -86,7 +119,7 @@ export default function Conversation({
     ) {
       panel.scrollIntoView({ block: 'start' });
     }
-  }, [tab]);
+  };
   const openNotes = () => {
     setTab('notes');
     continueInNotes();
@@ -105,7 +138,6 @@ export default function Conversation({
         actLabel={actLabel}
         data={data}
         listenLabel={listenLabel}
-        moving={moving}
         onAct={act}
         onListen={() => {
           if (!listening || snap.done) {
@@ -132,7 +164,7 @@ export default function Conversation({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to two view buttons */}
       <div
         aria-label="Show the transcript or the notes"
-        className="convo-tabs sticky top-2 z-[2] mt-4 gap-1.5 rounded-[14px] bg-panel p-1"
+        className="convo-tabs sticky top-2 z-[2] mt-6 gap-1.5 rounded-[14px] bg-panel p-1"
         role="group"
       >
         <TabButton
@@ -148,7 +180,7 @@ export default function Conversation({
       </div>
 
       <div
-        className={`relative mt-10 phone:mt-6 scroll-mt-20 gap-y-14 ${TWO_COLUMNS}`}
+        className={`relative mt-10 phone:mt-8 scroll-mt-20 gap-y-14 ${TWO_COLUMNS}`}
         data-cols
         ref={columns}
       >
