@@ -235,7 +235,7 @@ async function watchArrival(page: Page) {
     const sample = () => {
       const head = document.querySelector<HTMLElement>('[data-playhead]');
       const track = head?.parentElement;
-      if (head && track && head.offsetParent) {
+      if (head && track && track.clientWidth > 0 && head.offsetParent) {
         seen.push(
           Number.parseFloat(getComputedStyle(head).left) / track.clientWidth
         );
@@ -255,7 +255,11 @@ async function arrival(page: Page) {
       playheadSeen: number[];
       openingSeen: boolean;
     };
-    return { lowest: Math.min(...w.playheadSeen), opening: w.openingSeen };
+    const lowest = Math.min(...w.playheadSeen);
+    if (!Number.isFinite(lowest)) {
+      throw new Error('No valid playhead position was recorded');
+    }
+    return { lowest, opening: w.openingSeen };
   });
 }
 
@@ -345,4 +349,149 @@ test.describe('coming back', () => {
     expect(seen.lowest).toBeGreaterThan(NEAR_THE_END);
     await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
   });
+});
+
+async function openProjects(page: Page) {
+  const header = page.getByRole('banner');
+  const menu = header.getByRole('button', { name: 'Menu' });
+  if (await menu.isVisible()) {
+    await menu.click();
+  }
+  await header.getByRole('link', { name: 'Projects' }).click();
+  await page.waitForURL('**/projects');
+}
+
+async function followHomeLink(page: Page) {
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Shakirul Hasan Khan' })
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('data-journey', 'playing');
+  await page.keyboard.press('Escape');
+  await settled(page);
+}
+
+test('a fresh home link from a history-restored document plays the opening', async ({
+  page,
+}) => {
+  await page.goto('/about');
+  await page.goto('/projects');
+  await page.goBack();
+  await expect(page).toHaveURL('/about');
+  await followHomeLink(page);
+  await expect(page.getByText('Who are you?')).toBeVisible();
+});
+
+test('a direct notes link selects the visible phone panel below the tabs', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#notes');
+  await settled(page);
+  await expect(
+    page.getByRole('button', { name: 'Notes · 16' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#notes h2')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
+  await expect(page.locator('[data-col="transcript"]')).toBeHidden();
+});
+
+test('a notes fragment on an open phone page can go Back to the transcript', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await opening(page);
+  await page.evaluate(() => {
+    location.hash = 'notes';
+  });
+  await expect(page.locator('#notes h2')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('[data-col="transcript"]')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Skip to notes' })
+  ).toBeVisible();
+  await expect(page.locator('html[data-journey]')).toHaveCount(0);
+});
+
+for (const legacy of [false, true]) {
+  test(`phone visits restore separate tabs and positions ${legacy ? 'without the Navigation API' : 'with the Navigation API'}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (legacy) {
+      await page.addInitScript(() =>
+        Object.defineProperty(window, 'navigation', { value: undefined })
+      );
+    }
+    await finishedHome(page);
+    await openProjects(page);
+    await followHomeLink(page);
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('slider').press('PageUp');
+    const time = await page.getByRole('slider').inputValue();
+    await page.goBack();
+    await expect(page).toHaveURL('/projects');
+    await page.goBack();
+    await expect(page.locator('#notes h2')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    await page.goForward();
+    await expect(page).toHaveURL('/projects');
+    await page.goForward();
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(page.getByRole('slider')).toHaveValue(time);
+    await expect(page.locator('#notes')).toBeHidden();
+    await expect(page.locator('html[data-journey]')).toHaveCount(0);
+  });
+}
+
+test('silent replay excludes the time spent reading a project', async ({
+  page,
+}) => {
+  await finishedHome(page);
+  await page.getByRole('button', { name: 'Replay' }).click();
+  const progress = () =>
+    page
+      .locator('[data-playhead]')
+      .evaluate((el) => Number.parseFloat(el.style.left));
+  await expect.poll(progress).toBeGreaterThan(1);
+  const leaving = await progress();
+  await openProjects(page);
+  // Simulate a long read on Projects without slowing the suite down.
+  await page.evaluate(() => {
+    const start = performance.now.bind(performance);
+    performance.now = () => start() + 60_000;
+  });
+  await page.goBack();
+  await settled(page);
+  expect(await progress()).toBeLessThan(leaving + 10);
+  await expect.poll(progress).toBeGreaterThan(leaving + 2);
+});
+
+test('time spent buffering is never added to the paused position on Back', async ({
+  page,
+}) => {
+  // Keep the first request pending until after returning.
+  let release: (() => void) | undefined;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/conversation-mix.mp3', async (route) => {
+    await pending;
+    await route.continue();
+  });
+  try {
+    await opening(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await page.waitForTimeout(1300);
+    await openProjects(page);
+    await page.goBack();
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(page.getByRole('slider')).toHaveValue('0');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:26');
+  } finally {
+    release?.();
+  }
 });

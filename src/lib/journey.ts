@@ -2,9 +2,18 @@
 export const JOURNEY_SCRIPT = `;(() => {
   try {
     const root = document.documentElement;
-    if (location.pathname !== '/' || location.hash ||
-        (performance.getEntriesByType('navigation')[0]||{}).type==='back_forward' ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (location.pathname !== '/') return;
+    // Navigation timing describes this document load only. A later client
+    // link to Home from a restored project is still a fresh visit.
+    if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+      root.dataset.homeReturn = '';
+      return;
+    }
+    if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.dataset.convo = 'play';
+    setTimeout(() => {
+      if (!document.querySelector('[data-convo-live]')) delete root.dataset.convo;
+    }, 4000);
     const guard = new AbortController();
     const release = () => {
       guard.abort();

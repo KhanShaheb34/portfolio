@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { cameBack } from '@/lib/arrival';
+import { homeEntry } from '@/lib/arrival';
 import {
   birdSpecks,
   cloudSpecks,
@@ -100,7 +100,7 @@ export function useJourney() {
     if (
       !root ||
       location.hash ||
-      cameBack() ||
+      homeEntry().playback ||
       html.hasAttribute('data-journey-skipped')
     ) {
       delete html.dataset.journeySkipped;
@@ -142,6 +142,7 @@ export function useJourney() {
       'keydown',
       'focusin',
       'pagehide',
+      'hashchange',
       'resize',
       THEME_EVENT,
     ]) {

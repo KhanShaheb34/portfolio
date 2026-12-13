@@ -1,47 +1,81 @@
-/**
- * Whether the home page was reached with Back or Forward. A visitor coming
- * back lands where they were: no opening, no restart, their scroll kept.
- *
- * Every history entry has a key that stays the same however often the
- * visitor returns to it. An entry the home page has already been shown on is
- * a return; a link or a typed address makes a new entry, and a new visit.
- * Next shows the page again before popstate fires, so the event is no help.
- */
-type Entries = { currentEntry?: { key: string } | null };
+export type Tab = 'transcript' | 'notes';
 
-function entryKey(): string | null {
-  const { navigation } = window as unknown as { navigation?: Entries };
-  return navigation?.currentEntry?.key ?? null;
-}
+/** Silent start times are relative to departure. A negative offset means
+ * that block has already started, a positive one is still queued. */
+type SavedPlayback =
+  | { mode: 'done' }
+  | { mode: 'silent'; offsets: (number | null)[] }
+  | { mode: 'listen'; time: number; timer: boolean };
 
-/** A page loaded afresh with Back or Forward, from another site or a reload. */
-function loadedFromHistory(): boolean {
-  const [entry] = performance.getEntriesByType('navigation');
-  return (
-    (entry as PerformanceNavigationTiming | undefined)?.type === 'back_forward'
-  );
-}
+type HomeEntry = {
+  tab: Tab;
+  playback?: SavedPlayback;
+};
 
-const shownOn = new Set<string>();
-let loaded = false;
-/** The answer for the arrival under way, shared by everything that asks. */
-let answer: boolean | null = null;
+const visits = new Map<string, HomeEntry>();
 
-export function cameBack(): boolean {
-  if (answer !== null) {
-    return answer;
+function entryKey(): string {
+  const { navigation } = window as Window & {
+    navigation?: { currentEntry: NavigationHistoryEntry | null };
+  };
+  const key = navigation?.currentEntry?.key;
+  if (key) {
+    return key;
   }
+  // Older browsers have no Navigation API. Keep Next's state intact and
+  // attach only an identifier, never the conversation itself.
+  if (history.state?.homeEntry) {
+    return history.state.homeEntry;
+  }
+  const id = `${performance.timeOrigin}-${visits.size}`;
+  history.replaceState({ ...history.state, homeEntry: id }, '');
+  return id;
+}
+
+/** Next can reuse one component for several visits. Capture this object on
+ * arrival, since the active history key may already have changed by cleanup. */
+export function homeEntry(): HomeEntry {
   const key = entryKey();
-  const first = !loaded;
-  loaded = true;
-  answer = first ? loadedFromHistory() : key !== null && shownOn.has(key);
-  if (key !== null) {
-    shownOn.add(key);
+  const saved = visits.get(key);
+  if (saved) {
+    return saved;
   }
-  return answer;
+  const entry: HomeEntry = {
+    tab: location.hash === '#notes' ? 'notes' : 'transcript',
+  };
+  // A full document return has no in-memory progress to restore.
+  const root = document.documentElement;
+  if (root.hasAttribute('data-home-return')) {
+    delete root.dataset.homeReturn;
+    entry.playback = { mode: 'done' };
+  }
+  visits.set(key, entry);
+  return entry;
 }
 
-/** Leaving the page: the next arrival is judged afresh. */
-export function leftHome(): void {
-  answer = null;
+/** Next reconnects layout effects when the page becomes visible. A fragment
+ * change within Home creates a history entry without reconnecting them. */
+export function watchHomeEntry(enter: (entry: HomeEntry) => () => void) {
+  let entry = homeEntry();
+  let leave = enter(entry);
+  const onHashChange = () => {
+    if (location.pathname !== '/') {
+      return;
+    }
+    const next = homeEntry();
+    if (next !== entry) {
+      leave();
+      entry = next;
+      leave = enter(next);
+    }
+  };
+  window.addEventListener('hashchange', onHashChange);
+  return () => {
+    window.removeEventListener('hashchange', onHashChange);
+    // Strict Mode reconnects effects on the same visit before the first
+    // state update. Don't save the server-rendered, finished page over it.
+    if (location.pathname !== '/' || entry !== homeEntry()) {
+      leave();
+    }
+  };
 }

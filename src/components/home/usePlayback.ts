@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { cameBack, leftHome } from '@/lib/arrival';
+import { watchHomeEntry } from '@/lib/arrival';
 import {
   type Clock,
   type Conversation,
@@ -239,40 +239,56 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
     [data]
   );
 
-  // Next reconnects layout effects when a cached homepage becomes visible.
-  // A new visit starts silent, even after Skip or a completed recording.
-  // Back or Forward returns to the page as it was left: a voice that was
-  // playing shows as paused, and a page loaded afresh that way is finished.
-  const shown = useRef(false);
-  useLayoutEffect(() => {
-    const el = audio.audioRef.current;
-    const at = audio.pausedAt();
-    setLive(true);
-    setNow(clock());
-    if (!cameBack()) {
-      setPlay(
-        prefersCalm() || location.hash
-          ? { mode: 'done' }
-          : { mode: 'silent', starts: data.blocks.map(() => null) }
-      );
-    } else if (shown.current) {
-      setPlay((prev) =>
-        prev.mode === 'listen' && prev.playing
-          ? { mode: 'listen', playing: false, time: at }
-          : prev
-      );
-    }
-    shown.current = true;
-    return () => {
-      // The element was captured above: by now React has emptied the ref.
-      const was = current.current;
-      if (was.mode === 'listen' && was.playing) {
-        audio.pause();
-      }
-      el?.pause();
-      leftHome();
-    };
-  }, [data, audio.audioRef, audio.pausedAt, audio.pause]);
+  useLayoutEffect(
+    () =>
+      watchHomeEntry((entry) => {
+        const saved = entry.playback;
+        const el = audio.audioRef.current;
+        const arrived = clock();
+        setLive(true);
+        setNow(arrived);
+        if (saved?.mode === 'listen') {
+          audio.restore(saved.time, saved.timer);
+          setPlay({ mode: 'listen', playing: false, time: saved.time });
+        } else if (
+          saved?.mode === 'done' ||
+          prefersCalm() ||
+          (!saved && location.hash)
+        ) {
+          setPlay({ mode: 'done' });
+        } else {
+          setPlay({
+            mode: 'silent',
+            starts: data.blocks.map((_, index) => {
+              const offset = saved?.offsets.at(index);
+              return offset == null ? null : arrived + offset;
+            }),
+          });
+        }
+        return () => {
+          const was = current.current;
+          // React may already have detached the ref. Read the captured element
+          // so buffering time never gets mistaken for recorded speech.
+          el?.pause();
+          if (was.mode === 'listen') {
+            const timer = audio.usingTimer();
+            const time = timer || !el ? was.time : el.currentTime;
+            entry.playback = { mode: 'listen', time, timer };
+          } else if (was.mode === 'silent') {
+            const left = clock();
+            entry.playback = {
+              mode: 'silent',
+              offsets: was.starts.map((start) =>
+                start === null ? null : start - left
+              ),
+            };
+          } else {
+            entry.playback = was;
+          }
+        };
+      }),
+    [data, audio.audioRef, audio.restore, audio.usingTimer]
+  );
 
   /** Keep started blocks on their clock and queue the rest in order. */
   const sequence = useCallback(

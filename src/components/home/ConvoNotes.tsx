@@ -117,7 +117,7 @@ export default function ConvoNotes({
 
   return (
     <section
-      className="flex min-w-0 max-w-[400px] flex-[1_1_320px] flex-col gap-5 rounded-[14px] bg-panel p-8 phone:p-6 text-[0.9688rem] leading-[1.55]"
+      className="flex min-w-0 max-w-[400px] flex-[1_1_320px] phone:scroll-mt-20 flex-col gap-5 rounded-[14px] bg-panel p-8 phone:p-6 text-[0.9688rem] leading-[1.55]"
       data-col="notes"
       data-off={off ? '' : undefined}
       id="notes"
