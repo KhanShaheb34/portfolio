@@ -13,6 +13,8 @@ type HomeEntry = {
 };
 
 const visits = new Map<string, HomeEntry>();
+/** Next's own state for the home page, as last seen on one of its entries. */
+let routerState: Record<string, unknown> | null = null;
 
 function entryKey(): string {
   const { navigation } = window as Window & {
@@ -27,8 +29,17 @@ function entryKey(): string {
   if (history.state?.homeEntry) {
     return history.state.homeEntry;
   }
+  // A fragment the browser opened itself has no state at all. Next reloads
+  // the page on return to an entry that has state but not its own marker,
+  // so give that entry the router state of the page it belongs to.
+  if (history.state?.__NA) {
+    routerState = history.state;
+  }
   const id = `${performance.timeOrigin}-${visits.size}`;
-  history.replaceState({ ...history.state, homeEntry: id }, '');
+  history.replaceState(
+    { ...(history.state ?? routerState), homeEntry: id },
+    ''
+  );
   return id;
 }
 

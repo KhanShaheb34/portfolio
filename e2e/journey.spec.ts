@@ -497,6 +497,34 @@ for (const legacy of [false, true]) {
   });
 }
 
+test('without the Navigation API a notes fragment survives Back and Forward', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'navigation', { value: undefined })
+  );
+  await page.goto('/');
+  await page.keyboard.press('Escape');
+  await settled(page);
+  await page.evaluate(() => {
+    Object.assign(window, { sameLoad: true });
+    location.hash = 'notes';
+  });
+  await page.getByRole('button', { name: 'Listen', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await page.goForward();
+  await expect(page).toHaveURL('/#notes');
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+  // The router reloads the page for a history entry it does not recognise.
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { sameLoad?: boolean }).sameLoad
+    )
+  ).toBe(true);
+});
+
 test('silent replay excludes the time spent reading a project', async ({
   page,
 }) => {
