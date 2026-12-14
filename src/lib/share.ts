@@ -21,6 +21,7 @@ export const CARD_SIZE = { width: 1200, height: 630 };
  * as a copy of the home page.
  */
 export const NOT_THERE: Metadata = {
+  description: null,
   robots: { index: false, follow: false },
   alternates: null,
   openGraph: null,

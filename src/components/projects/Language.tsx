@@ -209,7 +209,11 @@ export function Quiz() {
           <div data-line>
             <button
               data-primary
-              onClick={() => change(index + 1)}
+              onClick={() => {
+                // Pressed after a return to the page, this is a use again.
+                used.current = true;
+                change(index + 1);
+              }}
               ref={next}
               type="button"
             >

@@ -244,13 +244,17 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
   useLayoutEffect(
     () =>
       watchHomeEntry((entry) => {
+        // The script in <head> gave up waiting and showed the finished page.
+        // Kept on the visit, not only read from the marker: effects can
+        // reconnect on the same visit, after the marker is gone.
+        const root = document.documentElement;
+        if (root.hasAttribute('data-convo-late')) {
+          root.removeAttribute('data-convo-late');
+          entry.playback ??= { mode: 'done' };
+        }
         const saved = entry.playback;
         const el = audio.audioRef.current;
         const arrived = clock();
-        // The script in <head> gave up waiting and showed the finished page.
-        const root = document.documentElement;
-        const late = root.hasAttribute('data-convo-late');
-        root.removeAttribute('data-convo-late');
         setLive(true);
         setNow(arrived);
         if (saved?.mode === 'listen') {
@@ -258,7 +262,6 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
           setPlay({ mode: 'listen', playing: false, time: saved.time });
         } else if (
           saved?.mode === 'done' ||
-          late ||
           prefersCalm() ||
           (!saved && location.hash)
         ) {

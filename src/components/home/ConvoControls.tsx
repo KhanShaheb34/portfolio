@@ -78,8 +78,9 @@ export default function ConvoControls({
   onSeek,
 }: ConvoControlsProps) {
   const hint = useId();
-  // Lines still waiting are hidden from assistive technology too, and they
-  // only start when they scroll into view. Say so where the way out is.
+  // Lines still waiting are hidden from assistive technology too. They start
+  // when they scroll into view, or follow the voice while it is in use. Say
+  // which, where the way out is.
   const waiting = actLabel === 'Skip to notes';
   return (
     <>
@@ -123,8 +124,10 @@ export default function ConvoControls({
         </button>
         {waiting ? (
           <span className="sr-only" id={hint}>
-            The conversation appears line by line as you scroll. This shows all
-            of it now.
+            {position === null
+              ? 'The conversation appears line by line as you scroll.'
+              : 'The conversation appears line by line as the voice reaches it.'}{' '}
+            This shows all of it now.
           </span>
         ) : null}
         <span

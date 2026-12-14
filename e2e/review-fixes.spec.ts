@@ -7,6 +7,7 @@ const NOTES_TAB = /^Notes · (\d+)$/;
 const ALL_NOTES = 16;
 const LATE_MS = 5500;
 const QUICK_MS = 800;
+const SHOWS_ALL = /shows all of it/;
 const AS_YOU_SCROLL = /as you scroll/;
 const INDEXABLE = /index, follow/;
 
@@ -127,6 +128,21 @@ test.describe('coming back to a page', () => {
     await expect(next).not.toBeFocused();
   });
 
+  test('Vocables still hands focus on after a return', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/projects/vocables');
+    await page.getByRole('button', { name: 'Brief and clear' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Work' }).click();
+    await expect(page).toHaveURL('/work');
+    await page.goBack();
+    await expect(page).toHaveURL('/projects/vocables');
+    // "Next word" replaces itself: focus must land on the next question.
+    await page.getByRole('button', { name: 'Next word' }).press('Enter');
+    await expect(
+      page.getByRole('button', { name: 'Easily distracted' })
+    ).toBeFocused();
+  });
+
   test('the theme picker left open is closed on return', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/projects');
@@ -154,6 +170,18 @@ test('Skip to notes tells a screen reader why lines are missing', async ({
   await expect(page.getByText(AS_YOU_SCROLL)).toHaveCount(0);
 });
 
+test('the Skip hint does not promise what scrolling cannot do', async ({
+  page,
+}) => {
+  await homePastOpening(page);
+  // While listening, lines follow the voice: scrolling reveals nothing.
+  await page.getByRole('button', { name: 'Listen', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const skip = page.getByRole('button', { name: 'Skip to notes' });
+  await expect(skip).toHaveAccessibleDescription(SHOWS_ALL);
+  await expect(skip).not.toHaveAccessibleDescription(AS_YOU_SCROLL);
+});
+
 test.describe('a page that is not there', () => {
   for (const path of ['/nope', '/projects/nope', '/work/nope']) {
     test(`${path} does not pass itself off as the home page`, async ({
@@ -165,6 +193,7 @@ test.describe('a page that is not there', () => {
       ).toBeVisible();
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
       await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
+      await expect(page.locator('meta[name="description"]')).toHaveCount(0);
       const robots = await page
         .locator('meta[name="robots"]')
         .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')));
