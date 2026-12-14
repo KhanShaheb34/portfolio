@@ -258,6 +258,13 @@ test('Vocables keeps keyboard focus through each question', async ({
   await expect(
     demo.getByRole('button', { name: 'Easily distracted' })
   ).toBeFocused();
+  // Answer and move on twice more, by keyboard alone.
+  await page.keyboard.press('Enter', { delay: 20 });
+  await page.keyboard.press('Enter', { delay: 20 });
+  await page.keyboard.press('Enter', { delay: 20 });
+  await page.keyboard.press('Enter', { delay: 20 });
+  await expect(demo.locator('output')).toHaveText('1 of 3 correct');
+  await expect(demo.locator('output')).toBeFocused();
 });
 
 test('in high-contrast mode a selected demo button looks different', async ({

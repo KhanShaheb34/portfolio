@@ -134,8 +134,14 @@ export function Quiz() {
   const used = useRef(false);
   const first = useRef<HTMLButtonElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  const score = useRef<HTMLOutputElement>(null);
   useEffect(() => {
-    if (used.current && index < questions.length) {
+    if (!used.current) {
+      return;
+    }
+    if (index >= questions.length) {
+      score.current?.focus();
+    } else {
       (answered ? next : first).current?.focus();
     }
   }, [answered, index]);
@@ -143,7 +149,7 @@ export function Quiz() {
     const missed = questions.filter((q, i) => answers[i] !== q.answer);
     return (
       <>
-        <output>
+        <output ref={score} tabIndex={-1}>
           {answers.length - missed.length} of {answers.length} correct
         </output>
         {missed.length ? (

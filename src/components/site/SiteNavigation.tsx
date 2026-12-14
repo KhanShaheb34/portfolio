@@ -24,11 +24,26 @@ export default function SiteNavigation({ children }: { children: ReactNode }) {
   useDismiss(open, wrap, close);
 
   // Tell the fallback in <head> that the menu works; see NAV_FALLBACK_SCRIPT.
+  // If the fallback row is already showing and a link in it has focus, open
+  // the menu first, so the link is not hidden from under the keyboard.
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.app = '';
-    root.removeAttribute('data-static');
+    if (
+      root.hasAttribute('data-static') &&
+      wrap.current?.contains(document.activeElement) &&
+      matchMedia('(max-width: 760px)').matches
+    ) {
+      setOpen(true);
+    } else {
+      root.removeAttribute('data-static');
+    }
   }, []);
+  useEffect(() => {
+    if (open) {
+      document.documentElement.removeAttribute('data-static');
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) {

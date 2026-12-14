@@ -132,6 +132,26 @@ test.describe('on a phone', () => {
     ).toBeLessThanOrEqual(375);
   });
 
+  test('a link focused in the fallback row keeps focus when the scripts arrive late', async ({
+    page,
+  }) => {
+    await page.route('**/_next/static/**/*.js', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 6500));
+      await route.continue();
+    });
+    await page.goto('/about', { waitUntil: 'commit' });
+    const header = page.getByRole('banner');
+    const projects = header.getByRole('link', { name: 'Projects' });
+    await expect(projects).toBeVisible({ timeout: 8000 });
+    await projects.focus();
+    await expect(page.locator('html[data-app]')).toBeAttached({
+      timeout: 15_000,
+    });
+    await expect(page.locator('html[data-static]')).toHaveCount(0);
+    await expect(projects).toBeVisible();
+    await expect(projects).toBeFocused();
+  });
+
   test('the menu opens during the intro, dismisses outside and follows a link', async ({
     page,
   }) => {
