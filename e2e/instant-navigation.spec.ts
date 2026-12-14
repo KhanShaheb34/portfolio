@@ -43,7 +43,7 @@ test.describe('instant navigations', () => {
     // Reduced motion gives the finished page, so the notes are there at once.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const trigger = page.locator('a[href="/projects/gg"]');
+    const trigger = page.locator('#notes a[href="/projects/gg"]');
     await expect(trigger).toBeVisible();
 
     await instant(page, async () => {

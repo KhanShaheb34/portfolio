@@ -52,7 +52,7 @@ type Tree = {
 };
 
 /** What the scene holds at one point: its colour, dot density, and kind. */
-type Sample = { color: RGB; density: number; kind: Kind };
+type Sample = { color: RGB; density: number; kind: Kind; layer?: number };
 
 const SEED = 20_261_208;
 const TURN = 6.2832;
@@ -117,6 +117,20 @@ const LAYERS: Layer[] = [
 ];
 const FRONT = LAYERS.length - 1;
 
+// The opening looks farther down the slopes. A separate foreground overlaps
+// the bottom of the footer picture, leaving room to slide past it.
+const TERRACES: Layer[] = [
+  { y: -56, a: 15, w: 510, p: 2, c: [65, 116, 71], hz: 0.06, row: 13, d: 1 },
+  { y: 12, a: 25, w: 630, p: 4, c: [57, 106, 68], hz: 0.03, row: 16, d: 1 },
+  { y: 94, a: 32, w: 580, p: 0, c: [48, 96, 61], hz: 0, row: 19, d: 1 },
+  { y: 190, a: 39, w: 760, p: 3, c: [45, 88, 58], hz: 0, row: 24, d: 1 },
+  { y: 310, a: 48, w: 890, p: 5, c: [37, 80, 53], hz: 0, row: 27, d: 1 },
+];
+const NEAR = FRONT + 1;
+const CLOSEST = FRONT + TERRACES.length;
+const OVERLAP = 170;
+const sceneScale = (width: number) => clamp(width / 1200, 0.62, 1);
+
 const TRUNK: RGB = [58, 50, 42];
 const CROWN: RGB = [28, 62, 44];
 const CROWN_LIT: RGB = [96, 140, 82];
@@ -160,7 +174,7 @@ const toned = (c: RGB, light: Palette): RGB => {
 const moonlight = (light: Palette) => clamp((0.78 - light.light) / 0.2, 0, 1);
 
 function layerAt(index: number): Layer {
-  const layer = LAYERS.at(index);
+  const layer = LAYERS.at(index) ?? TERRACES.at(index - NEAR);
   if (!layer) {
     throw new Error(`No hill layer ${index}`);
   }
@@ -191,7 +205,11 @@ export function seeded(seed: number): () => number {
   };
 }
 
-function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
+function plantTrees(
+  rnd: () => number,
+  sceneWidth: number,
+  near = false
+): Tree[] {
   const trees: Tree[] = [];
   let x = 40 + rnd() * 90;
   while (x < sceneWidth - 20) {
@@ -204,6 +222,10 @@ function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
     } else if (pick < 0.82) {
       l = 3;
       sc = 0.72;
+    }
+    if (near) {
+      l = NEAR + Math.floor(pick * 4);
+      sc = 1 + (l - NEAR) * 0.23;
     }
     const room =
       l < FRONT ? Math.max(0, ridge(l + 1, x) - ridge(l, x) - 10) : 30;
@@ -218,7 +240,7 @@ function plantTrees(rnd: () => number, sceneWidth: number): Tree[] {
       blobs.push([bx, by, br]);
     }
     trees.push({ x, l, base, top: base - height, sc, blobs });
-    x += 70 + rnd() * 170;
+    x += (70 + rnd() * 170) * (near ? 1.45 : 1);
   }
   // Nearest hills first, so the search below can stop early.
   return trees.sort((a, b) => b.l - a.l);
@@ -244,7 +266,11 @@ function treeAt(
       break;
     }
     const dx = x - tree.x;
-    if (dx < -40 || dx > 40 || y < tree.top - 26 || y > tree.base) {
+    if (
+      Math.abs(dx) > 40 * Math.max(1, tree.sc) ||
+      y < tree.top - 26 * Math.max(1, tree.sc) ||
+      y > tree.base
+    ) {
       continue;
     }
     const haze = layerAt(tree.l).hz * 0.8;
@@ -259,6 +285,7 @@ function treeAt(
           color: mix(mix(crown, light.lit, rim), bg, haze),
           density: 0.97,
           kind: 'tree',
+          layer: tree.l,
         };
       }
     }
@@ -268,6 +295,7 @@ function treeAt(
         color: mix(toned(TRUNK, light), bg, haze),
         density: 0.97,
         kind: 'tree',
+        layer: tree.l,
       };
     }
   }
@@ -314,14 +342,15 @@ function hillAt(layer: number, x: number, y: number, air: Air): Sample {
   const { bg, light } = air;
   const l = layerAt(layer);
   const top = ridge(layer, x);
-  const bottom = layer < FRONT ? ridge(layer + 1, x) : SCENE_HEIGHT;
+  const last = layer > FRONT ? CLOSEST : FRONT;
+  const bottom = layer < last ? ridge(layer + 1, x) : SCENE_HEIGHT;
   const depth = clamp((y - top) / Math.max(14, bottom - top), 0, 1);
   const slope = (ridge(layer, x + 3) - ridge(layer, x - 3)) / 6;
   const slopeLight = clamp(0.5 + slope * 1.5, 0, 1);
   let c: RGB = toned(l.c, light);
   if (l.row) {
     let phase = (y - top) / l.row;
-    if (layer === FRONT) {
+    if (layer >= FRONT) {
       phase += 0.12 * Math.sin(x / 7 + Math.floor(phase) * 2.1);
     }
     const stripe = smooth(0.5 + 0.5 * Math.sin(phase * TURN - 1.4));
@@ -336,7 +365,7 @@ function hillAt(layer: number, x: number, y: number, air: Air): Sample {
     c = mix(c, light.lit, Math.min(0.9, edge + 0.5 * moon));
   }
   let mist = 0;
-  if (layer < FRONT) {
+  if (layer < last) {
     const m = (depth - 0.45) / 0.55;
     mist = m > 0 ? smooth(m) * 0.62 : 0;
   }
@@ -408,28 +437,29 @@ export function hillDots(
   bg: RGB,
   sky?: Sky
 ): Dot[] {
-  const rnd = seeded(SEED);
-  const scale = clamp(width / 1200, 0.62, 1);
+  return landscapeDots({ width, height }, bg, sky);
+}
+
+function landscapeDots(
+  { width, height }: { width: number; height: number },
+  bg: RGB,
+  sky: Sky | undefined,
+  split?: { near: boolean; bands: Dot[][] }
+): Dot[] {
+  const near = split?.near ?? false;
+  const rnd = seeded(near ? SEED + 1 : SEED);
+  const scale = sceneScale(width);
   const sceneWidth = width / scale;
   const light = sky?.palette ?? AFTERNOON;
-  const forest: Forest = { trees: plantTrees(rnd, sceneWidth), bg, light };
+  const forest: Forest = {
+    trees: plantTrees(rnd, sceneWidth, near),
+    bg,
+    light,
+  };
   const disc = discFor(sky, sceneWidth, SCENE_HEIGHT - height / scale);
 
-  const scene = (x: number, y: number): Sample => {
-    let layer = -1;
-    for (let i = FRONT; i >= 0; i -= 1) {
-      if (y >= ridge(i, x)) {
-        layer = i;
-        break;
-      }
-    }
-    const tree = treeAt(forest, layer, x, y);
-    if (tree) {
-      return tree;
-    }
-    return layer < 0 ? skyAt(x, y, disc, forest) : hillAt(layer, x, y, forest);
-  };
-
+  const first = near ? NEAR : 0;
+  const last = near ? CLOSEST : FRONT;
   const dots: Dot[] = [];
   for (let gy = 0; gy < height; gy += GRID) {
     for (let gx = 0; gx < width; gx += GRID) {
@@ -439,33 +469,72 @@ export function hillDots(
       const r2 = rnd();
       const r3 = rnd();
       const r4 = rnd();
-      const sample = scene(px / scale, SCENE_HEIGHT - (height - py) / scale);
-      if (r1 >= sample.density) {
+      const y = near
+        ? (py - OVERLAP) / scale
+        : SCENE_HEIGHT - (height - py) / scale;
+      const x = px / scale;
+      const add = (sample: Sample, band: number) => {
+        if (r1 >= sample.density) {
+          return;
+        }
+        const target = split?.bands.at(band) ?? dots;
+        const fleck = r2 > 0.93 && sample.kind !== 'sun' ? 30 : 0;
+        const jitter = (r4 - 0.5) * 30 + fleck;
+        const [red, green, blue] = sample.color;
+        const color = `rgb(${channel(red + jitter)},${channel(
+          green + jitter + (r2 - 0.5) * 10
+        )},${channel(blue + jitter - (r2 - 0.5) * 10)})`;
+        // Lower dots come first, so the picture grows up from the bottom edge.
+        const at =
+          sample.kind === 'sun'
+            ? 0.78 + r3 * 0.22
+            : Math.min(1, ((height - py) / height) * 0.74 + r3 * 0.26);
+        target.push({
+          x: px,
+          y: py,
+          r: 0.95 + r2 * 0.7,
+          color,
+          at,
+          kind: sample.kind,
+        });
+      };
+
+      // A flat picture needs only the nearest visible sample. During a pan,
+      // each ridge also needs a strip behind the next crest and its trees.
+      let layer = last;
+      while (layer >= first && y < ridge(layer, x)) {
+        layer -= 1;
+      }
+      const tree = treeAt(forest, layer, x, y);
+      if (tree) {
+        add(tree, tree.layer ?? layer);
+        if (!split) {
+          continue;
+        }
+      }
+      if (layer < first) {
+        if (!near) {
+          add(skyAt(x, y, disc, forest), 0);
+        }
         continue;
       }
-      const fleck = r2 > 0.93 && sample.kind !== 'sun' ? 30 : 0;
-      const jitter = (r4 - 0.5) * 30 + fleck;
-      const [red, green, blue] = sample.color;
-      const color = `rgb(${channel(red + jitter)},${channel(
-        green + jitter + (r2 - 0.5) * 10
-      )},${channel(blue + jitter - (r2 - 0.5) * 10)})`;
-      // Lower dots come first, so the picture grows up from the bottom edge.
-      const at =
-        sample.kind === 'sun'
-          ? 0.78 + r3 * 0.22
-          : Math.min(1, ((height - py) / height) * 0.74 + r3 * 0.26);
-      dots.push({
-        x: px,
-        y: py,
-        r: 0.95 + r2 * 0.7,
-        color,
-        at,
-        kind: sample.kind,
-      });
+      for (let i = layer; i >= first; i -= 1) {
+        const top = ridge(i, x);
+        if (y >= top && i !== tree?.layer) {
+          add(hillAt(i, x, y, forest), i);
+        }
+        if (
+          !split ||
+          i === first ||
+          y - top > travel(layer) - travel(i - 1) + 4
+        ) {
+          break;
+        }
+      }
     }
   }
 
-  if (sky?.stars) {
+  if (!near && sky?.stars) {
     // Clear sky fades out over the last stretch above the ridge and round the moon.
     const open = (x: number, y: number) => {
       if (treeAt(forest, -1, x, y)) {
@@ -475,7 +544,8 @@ export function hillDots(
       const aboveRidge = ridge(0, x) - y - 14;
       return clamp(Math.min(fromMoon, aboveRidge) / 40, 0, 1);
     };
-    dots.push(...starDots({ width, height, scale }, bg, open));
+    const heavens = split?.bands.at(0) ?? dots;
+    heavens.push(...starDots({ width, height, scale }, bg, open));
   }
   return dots.sort((a, b) => a.at - b.at);
 }
@@ -487,6 +557,137 @@ function parseColor(value: string): RGB {
   }
   const n = Number.parseInt(match[1], 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function drawUntil(
+  ctx: CanvasRenderingContext2D,
+  dots: Dot[],
+  start: number,
+  p: number
+) {
+  let drawn = start;
+  let last = '';
+  let dot = dots.at(drawn);
+  while (dot && dot.at <= p) {
+    if (dot.color !== last) {
+      last = dot.color;
+      ctx.fillStyle = last;
+    }
+    ctx.beginPath();
+    ctx.arc(dot.x, dot.y, dot.r, 0, TURN);
+    ctx.fill();
+    drawn += 1;
+    dot = dots.at(drawn);
+  }
+  return drawn;
+}
+
+// Extra movement relative to the distant skyline, in scene units.
+// Adjacent ridges separate slightly more as they approach the viewer.
+const travel = (index: number) => index * (8 + index * 0.95);
+
+/** Crop to the painted band so a ridge never needs a full-screen texture. */
+function paintBand(
+  container: HTMLElement,
+  dots: Dot[],
+  layer: number,
+  background: string
+) {
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+  const scale = sceneScale(width);
+  const near = layer >= NEAR;
+  const origin = near ? OVERLAP : height - SCENE_HEIGHT * scale;
+  let top = height;
+  let bottom = 0;
+  for (const dot of dots) {
+    top = Math.min(top, dot.y - 2);
+    bottom = Math.max(bottom, dot.y + 2);
+  }
+  top = layer === 0 ? 0 : Math.max(0, Math.floor(top));
+  const bandHeight = Math.min(height, Math.ceil(bottom)) - top;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx || bandHeight <= 0) {
+    return null;
+  }
+  const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+  canvas.dataset.ridge = String(layer);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(bandHeight * dpr);
+  canvas.style.top = `${top}px`;
+  canvas.style.height = `${bandHeight}px`;
+  canvas.style.setProperty('--drop', `${travel(layer) * scale}px`);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, -top * dpr);
+  // Block the dots of the more distant slope up to this crest, leaving
+  // the crowns of its own trees free to move through the air above it.
+  if (layer > 0) {
+    ctx.fillStyle = background;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 1) {
+      ctx.lineTo(x, origin + ridge(layer, x / scale) * scale);
+    }
+    ctx.lineTo(width, height);
+    ctx.fill();
+  }
+  container.append(canvas);
+  dots.sort((a, b) => a.at - b.at);
+  let drawn = 0;
+  return (share: number) => {
+    const u = clamp(near ? share / 0.72 : (share - 0.36) / 0.64, 0, 1);
+    drawn = drawUntil(ctx, dots, drawn, u < 1 ? smooth(u) : ALL);
+  };
+}
+
+/** Only the introduction needs depth. Grow all bands on one clock, then
+ * release the dots and let CSS move their canvases during the descent. */
+export function mountOpeningHills(
+  far: HTMLElement,
+  front: HTMLElement,
+  options: {
+    background: string;
+    sky: Sky;
+    growthMs: number;
+    onGrown: () => void;
+  }
+) {
+  const { background, sky, growthMs, onGrown } = options;
+  const bands = Array.from({ length: CLOSEST + 1 }, (): Dot[] => []);
+  const bg = parseColor(background);
+  for (const container of [far, front]) {
+    landscapeDots(
+      { width: container.clientWidth, height: container.clientHeight },
+      bg,
+      sky,
+      { near: container === front, bands }
+    );
+  }
+  const painters = bands.map((dots, i) =>
+    paintBand(i < NEAR ? far : front, dots, i, background)
+  );
+  far.dataset.hills = 'growing';
+  let start = 0;
+  const step = (now: number) => {
+    start ||= now;
+    const share = (now - start) / growthMs;
+    for (const paint of painters) {
+      paint?.(share);
+    }
+    if (share < 1) {
+      frame = requestAnimationFrame(step);
+    } else {
+      painters.length = 0;
+      far.dataset.hills = 'grown';
+      onGrown();
+    }
+  };
+  let frame = requestAnimationFrame(step);
+  return () => {
+    cancelAnimationFrame(frame);
+    far.replaceChildren();
+    front.replaceChildren();
+  };
 }
 
 /** Where the picture is: not yet started, growing up from the bottom, or finished. */
@@ -581,19 +782,7 @@ export function mountTeaHills(
       return;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    let last = '';
-    let dot = dots.at(drawn);
-    while (dot && dot.at <= p) {
-      if (dot.color !== last) {
-        last = dot.color;
-        ctx.fillStyle = last;
-      }
-      ctx.beginPath();
-      ctx.arc(dot.x, dot.y, dot.r, 0, TURN);
-      ctx.fill();
-      drawn += 1;
-      dot = dots.at(drawn);
-    }
+    drawn = drawUntil(ctx, dots, drawn, p);
     progress = p;
   };
 
@@ -618,7 +807,6 @@ export function mountTeaHills(
     const step = (now: number) => {
       began ||= now;
       const u = Math.min(1, (now - began) / GROW_MS);
-      // Ease out: quick at the bottom, slow at the top.
       grow(u < 1 ? 1 - (1 - u) * (1 - u) : ALL);
       frame = u < 1 ? requestAnimationFrame(step) : null;
       if (u >= 1) {

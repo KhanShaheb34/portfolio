@@ -1,5 +1,7 @@
 import projectsData from '@/data/projects.json' with { type: 'json' };
 
+export type ProjectSlug = keyof typeof projectsData;
+
 export type Project = {
   title: string;
   badge: string;

@@ -99,6 +99,7 @@
         },
         {
           "text": "gg is a desktop Git client.",
+          "highlight": "desktop Git client",
           "silent": [1.0, 1.6],
           "voice": [54.98, 57.08]
         },
@@ -185,7 +186,7 @@
     {
       "group": "Who",
       "kind": "text",
-      "text": "Software engineer, five years, remote. Web, backend, Mac and iPhone.",
+      "text": "Software engineer in Sylhet, Bangladesh. Five years working remotely.",
       "after": {
         "block": 0,
         "sentence": 3
@@ -221,7 +222,7 @@
     {
       "group": "Writing",
       "kind": "done",
-      "text": "Montu Mia's System Design, a book",
+      "text": "Montu Mia's System Design, a book in Bengali and English. 3,000+ subscribers.",
       "links": [
         {
           "phrase": "Montu Mia's System Design",

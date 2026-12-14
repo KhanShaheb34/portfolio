@@ -36,7 +36,7 @@ export default function WorkPage() {
       }
       label="Work"
       layout="rows"
-      lede={`${count} roles since ${firstYear()}. Each one in a sentence or two on the left, with what I shipped noted on the right.`}
+      lede={`${count} roles since ${firstYear()}. Here’s what I shipped at each one.`}
       title="Where have you worked?"
     >
       {roles.map((role) => (

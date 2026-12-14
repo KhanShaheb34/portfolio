@@ -392,17 +392,20 @@
     opacity: 1;
   }
 
-  /* The sentence a note was taken from, while that note is pointed at or
-     focused: a quiet peach underline. Always there but see-through, so it
-     fades in without the line moving. */
-  [data-sent] {
-    text-decoration: underline 2px transparent;
-    text-underline-offset: 0.28em;
-    transition: text-decoration-color 0.2s ease;
+  /* Reserve the controls' space during hydration without hiding any copy. */
+  [data-convo-root]:not([data-convo-live]) :is(.controls, .seek, .convo-tabs) {
+    visibility: hidden;
   }
 
-  [data-sent][data-linked] {
-    text-decoration-color: var(--acc);
+  @media (scripting: none) {
+    [data-convo-root] :is(.controls, .seek, .convo-tabs, .inline-note) {
+      display: none !important;
+    }
+
+    /* A link to something that only works with scripts, such as a demo. */
+    .needs-scripts {
+      display: none;
+    }
   }
 
   /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
@@ -470,70 +473,32 @@
     stroke-dashoffset: 0;
   }
 
-  /* Equaliser bars beside the status text. */
-  .eq span {
-    display: block;
-    width: 2px;
-    height: 14px;
-    background: var(--acc);
-    transform-origin: 50% 100%;
-    transform: scaleY(0.2);
+  /* Hold the phone card and its label until the note itself lands. */
+  .inline-note:has([data-state="w"]) {
+    visibility: hidden;
   }
 
-  .eq[data-on] span {
-    animation: eq 0.9s ease-in-out infinite;
-  }
-
-  .eq[data-on] span:nth-child(2) {
-    animation-delay: 0.15s;
-  }
-
-  .eq[data-on] span:nth-child(3) {
-    animation-delay: 0.3s;
-  }
-
-  .eq[data-on] span:nth-child(4) {
-    animation-delay: 0.45s;
-  }
-
-  .eq[data-on] span:nth-child(5) {
-    animation-delay: 0.6s;
-  }
-
-  @keyframes eq {
-    0%,
-    100% {
-      transform: scaleY(0.2);
-    }
-    50% {
-      transform: scaleY(1);
-    }
-  }
-
-  /*
-   * A load that will play: the script in <head> marks <html data-convo="play">
-   * so the conversation starts hidden instead of flashing finished. Once the
-   * page's own scripts are running (data-convo-live) the states above take over.
-   */
-  html[data-convo="play"] [data-convo-root]:not([data-convo-live])
-    :is([data-seg], [data-note]) {
+  html[data-convo="play"]
+    [data-convo-root]:not([data-convo-live])
+    :is([data-seg], [data-note], .inline-note) {
     opacity: 0;
   }
 
-  /* The playhead waits at the start too, or it would be seen sliding back
-     from the end as the page takes over. */
+  /* A load that will play: the playhead waits at the start, or it would be
+     seen sliding back from the end as the page takes over. A finished visit
+     has no such mark, so its playhead is at the end from the first frame. */
   html[data-convo="play"] [data-convo-root]:not([data-convo-live])
     [data-playhead] {
     left: 0 !important;
   }
 
-  /* Phone: two tabs instead of two columns, but only once scripts run. */
+  /* Without hydration both columns stay readable, one after another. */
   .convo-tabs {
     display: none;
   }
 
   @media (max-width: 760px) {
-    [data-convo-live] .convo-tabs {
+    [data-convo-root] .convo-tabs {
       display: flex;
     }
 
@@ -600,15 +565,10 @@
     .note-in {
       animation: none;
     }
-
-    .eq[data-on] span {
-      animation: none;
-    }
   }
 }
 
-/* The little sky beside the home title. Wide screens only: below this width
-   there is no empty space to the right of the title. */
+/* A slim strip of sky above the title on phones, beside it on wide screens. */
 @layer components {
   .hero-sky {
     display: none;
@@ -649,6 +609,12 @@
         transparent
       );
     }
+  }
+
+  /* The opening and the footer use identical landscape dimensions. */
+  .tea-hills {
+    width: 100%;
+    height: clamp(280px, 27vw, 400px);
   }
 
   /* The sky over the footer hills, on every page and at every width. It
@@ -768,7 +734,7 @@
       transform: translateX(-100%);
     }
     to {
-      transform: translateX(100cqw);
+      transform: translateX(var(--drift-end, 100cqw));
     }
   }
 

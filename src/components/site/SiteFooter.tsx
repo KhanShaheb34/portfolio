@@ -11,6 +11,7 @@ import TeaHills from './TeaHills';
 /** Which links from portfolio.json go under "Elsewhere", and what to call them. */
 const ELSEWHERE = [
   { icon: 'github', label: 'GitHub' },
+  { icon: 'github', label: 'Source code' },
   { icon: 'linkedin', label: 'LinkedIn' },
   { icon: 'twitter', label: 'X' },
   { icon: 'scholar', label: 'Google Scholar' },
@@ -42,7 +43,9 @@ async function copyrightYear() {
 export default async function SiteFooter() {
   const year = await copyrightYear();
   const elsewhere = ELSEWHERE.flatMap(({ icon, label }) => {
-    const link = portfolioData.socialLinks.find((l) => l.icon === icon);
+    const link = portfolioData.socialLinks.find(
+      (l) => l.icon === icon && (icon !== 'github' || l.text === label)
+    );
     return link ? [{ label, href: link.href }] : [];
   });
 

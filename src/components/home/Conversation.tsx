@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { TWO_COLUMNS } from '@/components/transcript/columns';
 import RichText from '@/components/transcript/RichText';
+import { homeEntry, type Tab, watchHomeEntry } from '@/lib/arrival';
 import type { AskReply } from '@/lib/ask/schema';
 import type { Conversation as Data } from '@/lib/conversation';
 import AskBox from './AskBox';
@@ -10,10 +11,8 @@ import AskedPair, { AskFallback } from './AskedPair';
 import ConvoControls from './ConvoControls';
 import ConvoNotes from './ConvoNotes';
 import ConvoTranscript from './ConvoTranscript';
-import { useNoteLinks } from './useNoteLinks';
+import { Journey, useJourney } from './Journey';
 import { usePlayback } from './usePlayback';
-
-type Tab = 'transcript' | 'notes';
 
 type Asked = { id: string; question: string; answer: string };
 type AskedNote = { id: string; text: string };
@@ -28,11 +27,24 @@ type ConversationProps = {
 };
 
 /** The home page: a transcript that plays and the notes it turns into. */
-export default function Conversation({
+export default function Conversation(props: ConversationProps) {
+  const { stage, arriving } = useJourney();
+  return (
+    <>
+      <div aria-hidden="true" className="journey" ref={stage}>
+        {arriving ? <Journey /> : null}
+      </div>
+      <ConversationBody {...props} arriving={arriving} />
+    </>
+  );
+}
+
+function ConversationBody({
   data,
   projectCount,
   askEnabled,
-}: ConversationProps) {
+  arriving,
+}: ConversationProps & { arriving: boolean }) {
   const {
     live,
     snap,
@@ -45,19 +57,18 @@ export default function Conversation({
     listening,
     position,
     onSeek,
-    finish,
+    continueInNotes,
     blockRefs,
     audioRef,
     onAudioError,
     onAudioPause,
     onAudioPlay,
-  } = usePlayback(data);
-  const [tab, setTab] = useState<Tab>('transcript');
+  } = usePlayback(data, arriving);
+  const [tab, selectTab] = useState<Tab>('transcript');
   const columns = useRef<HTMLDivElement>(null);
-  useNoteLinks(columns);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
-  const noteCount = snap.notes.filter(Boolean).length + askedNotes.length;
+  const noteCount = data.notes.length + askedNotes.length;
 
   // An answered question joins the transcript; its facts join the notes.
   const onAsked = (question: string, reply: AskReply) => {
@@ -72,13 +83,46 @@ export default function Conversation({
     ]);
   };
 
-  // On a phone the notes tab has nothing to show mid-playback, so opening it
-  // finishes the conversation.
+  useLayoutEffect(
+    () =>
+      watchHomeEntry((entry) => {
+        selectTab(entry.tab);
+        // A same-page anchor may have targeted a hidden panel. Wait until the
+        // tab change is committed, and preserve native scroll on history returns.
+        const frame =
+          !entry.playback && location.hash === '#notes'
+            ? requestAnimationFrame(() =>
+                document.getElementById('notes')?.scrollIntoView()
+              )
+            : undefined;
+        return () => {
+          if (frame !== undefined) {
+            cancelAnimationFrame(frame);
+          }
+        };
+      }),
+    []
+  );
+  const setTab = (next: Tab) => {
+    if (tab === next) {
+      return;
+    }
+    homeEntry().tab = next;
+    selectTab(next);
+    // Keep the sticky switch in place when a reader changes panels deep
+    // in the text. Navigation leaves scroll restoration to the browser.
+    const panel = columns.current;
+    if (
+      panel &&
+      window.matchMedia('(max-width: 760px)').matches &&
+      panel.getBoundingClientRect().top < 0
+    ) {
+      panel.scrollIntoView({ block: 'start' });
+    }
+  };
   const openNotes = () => {
     setTab('notes');
-    if (!(listening || snap.done)) {
-      finish();
-    }
+    continueInNotes();
   };
 
   // On a phone only one column shows: Skip lands on the notes it promises,
@@ -94,9 +138,13 @@ export default function Conversation({
         actLabel={actLabel}
         data={data}
         listenLabel={listenLabel}
-        moving={moving}
         onAct={act}
-        onListen={onListen}
+        onListen={() => {
+          if (!listening || snap.done) {
+            setTab('transcript');
+          }
+          onListen();
+        }}
         onSeek={onSeek}
         percent={snap.percent}
         position={position}
@@ -116,7 +164,7 @@ export default function Conversation({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics to two view buttons */}
       <div
         aria-label="Show the transcript or the notes"
-        className="convo-tabs sticky top-2 z-[2] mt-8 gap-1.5 rounded-[14px] bg-panel p-1"
+        className="convo-tabs sticky top-2 z-[2] mt-6 gap-1.5 rounded-[14px] bg-panel p-1"
         role="group"
       >
         <TabButton
@@ -131,13 +179,19 @@ export default function Conversation({
         />
       </div>
 
-      <div className={`mt-14 gap-y-14 ${TWO_COLUMNS}`} data-cols ref={columns}>
+      <div
+        className={`relative mt-10 phone:mt-8 scroll-mt-20 gap-y-14 ${TWO_COLUMNS}`}
+        data-cols
+        ref={columns}
+      >
         <ConvoTranscript
           blockRefs={blockRefs}
           blocks={data.blocks}
+          notes={data.notes}
           off={tab === 'notes'}
           questions={snap.questions}
           sentences={snap.sentences}
+          shown={snap.notes}
         >
           {askEnabled ? (
             <>
@@ -160,6 +214,7 @@ export default function Conversation({
         <ConvoNotes
           notes={data.notes}
           off={tab === 'transcript'}
+          paused={listening && !moving}
           projectCount={projectCount}
           shown={snap.notes}
         >
