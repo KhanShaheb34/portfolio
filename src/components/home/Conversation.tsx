@@ -68,6 +68,9 @@ function ConversationBody({
   const columns = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [askedNotes, setAskedNotes] = useState<AskedNote[]>([]);
+  const linesWaiting =
+    snap.questions.includes('w') ||
+    snap.sentences.some((block) => block.includes('w'));
   // What the tab promises is what is behind it: the notes landed so far.
   const noteCount = snap.notes.filter(Boolean).length + askedNotes.length;
 
@@ -138,6 +141,7 @@ function ConversationBody({
       <ConvoControls
         actLabel={actLabel}
         data={data}
+        linesWaiting={linesWaiting}
         listenLabel={listenLabel}
         onAct={act}
         onListen={() => {

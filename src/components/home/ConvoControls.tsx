@@ -9,6 +9,8 @@ type ConvoControlsProps = {
   onListen: () => void;
   actLabel: string;
   onAct: () => void;
+  /** Some lines are still hidden. With reduced motion none ever are. */
+  linesWaiting: boolean;
   data: Conversation;
   /** While listening: where the voice is, in seconds. Otherwise null. */
   position: number | null;
@@ -72,6 +74,7 @@ export default function ConvoControls({
   listenLabel,
   onListen,
   actLabel,
+  linesWaiting,
   onAct,
   data,
   position,
@@ -81,7 +84,7 @@ export default function ConvoControls({
   // Lines still waiting are hidden from assistive technology too. They start
   // when they scroll into view, or follow the voice while it is in use. Say
   // which, where the way out is.
-  const waiting = actLabel === 'Skip to notes';
+  const waiting = linesWaiting && actLabel === 'Skip to notes';
   return (
     <>
       <div className="controls mt-8 phone:mt-7 flex flex-wrap items-center gap-3">

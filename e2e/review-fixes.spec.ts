@@ -182,6 +182,19 @@ test('the Skip hint does not promise what scrolling cannot do', async ({
   await expect(skip).not.toHaveAccessibleDescription(AS_YOU_SCROLL);
 });
 
+test('with reduced motion nothing is hidden, so Skip carries no hint', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Listen', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const skip = page.getByRole('button', { name: 'Skip to notes' });
+  await expect(skip).toBeVisible();
+  await expect(page.locator('[data-seg][data-state="w"]')).toHaveCount(0);
+  await expect(skip).toHaveAccessibleDescription('');
+});
+
 test.describe('a page that is not there', () => {
   for (const path of ['/nope', '/projects/nope', '/work/nope']) {
     test(`${path} does not pass itself off as the home page`, async ({
