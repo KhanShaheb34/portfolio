@@ -229,6 +229,8 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
   const [live, setLive] = useState(false);
   const [play, setPlay] = useState<Play>({ mode: 'done' });
   const [now, setNow] = useState(0);
+  // The voice gave up and a silent timer is moving the page instead.
+  const [voiceless, setVoiceless] = useState(false);
   const audio = useAudioClock(data.duration);
   // The latest state, for handlers that must read it without waiting for a render.
   const current = useRef(play);
@@ -245,6 +247,10 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
         const saved = entry.playback;
         const el = audio.audioRef.current;
         const arrived = clock();
+        // The script in <head> gave up waiting and showed the finished page.
+        const root = document.documentElement;
+        const late = root.hasAttribute('data-convo-late');
+        root.removeAttribute('data-convo-late');
         setLive(true);
         setNow(arrived);
         if (saved?.mode === 'listen') {
@@ -252,6 +258,7 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
           setPlay({ mode: 'listen', playing: false, time: saved.time });
         } else if (
           saved?.mode === 'done' ||
+          late ||
           prefersCalm() ||
           (!saved && location.hash)
         ) {
@@ -369,6 +376,7 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
     const was = current.current;
     if (was.mode !== 'listen' || endedAt(was)) {
       audio.begin();
+      setVoiceless(false);
       setPlay({ mode: 'listen', playing: true, time: 0 });
     } else if (was.playing) {
       setPlay({ mode: 'listen', playing: false, time: audio.pause() });
@@ -444,6 +452,7 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
     }
     const id = window.setInterval(() => {
       const time = audio.time(true);
+      setVoiceless(audio.usingTimer());
       const over = time >= audio.length() - END_EPS;
       const at = over ? audio.finish() : time;
       setPlay((prev) =>
@@ -453,7 +462,7 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
       );
     }, TICK_MS);
     return () => window.clearInterval(id);
-  }, [speaking, audio.time, audio.length, audio.finish]);
+  }, [speaking, audio.time, audio.length, audio.finish, audio.usingTimer]);
 
   const calm = useSyncExternalStore(watchCalm, prefersCalm, neverCalm);
   const timed = snapshot(data, toClock(play, now, data.rate));
@@ -468,10 +477,11 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
   }, [played, finish]);
 
   const stoppedStatus = endedAt(play) ? 'Noted' : 'Paused';
+  const speakingStatus = voiceless ? 'Playing without sound' : 'Speaking';
   return {
     live,
     snap,
-    status: speaking ? 'Speaking' : stoppedStatus,
+    status: speaking ? speakingStatus : stoppedStatus,
     moving: busy || speaking,
     actLabel: snap.done ? 'Replay' : 'Skip to notes',
     onAct: snap.done ? playAll : finish,

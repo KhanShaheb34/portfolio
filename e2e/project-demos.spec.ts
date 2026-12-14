@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+const NOTES_TAB = /^Notes · \d+$/;
+
 test.use({ viewport: { width: 375, height: 667 } });
 
 async function openDemo(page: Page, slug: string) {
@@ -42,7 +44,8 @@ test('a phone can switch panels deep down and seek through notes while paused', 
   );
   await expect(page.locator('header nav a').first()).toBeHidden();
   await page.evaluate(() => window.scrollTo(0, 1800));
-  const notes = page.getByRole('button', { name: 'Notes · 16' });
+  // The number counts the notes landed so far, so it moves while playing.
+  const notes = page.getByRole('button', { name: NOTES_TAB });
   await notes.click();
   await expect(page.locator('#notes h2')).toBeInViewport();
   await page.getByRole('button', { name: 'Listen', exact: true }).click();

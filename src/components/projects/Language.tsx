@@ -145,6 +145,14 @@ export function Quiz() {
       (answered ? next : first).current?.focus();
     }
   }, [answered, index]);
+  // A page kept alive in the background runs its effects again when it comes
+  // back. That return is not a use of the quiz, so it must not move focus.
+  useEffect(
+    () => () => {
+      used.current = false;
+    },
+    []
+  );
   if (!question) {
     const missed = questions.filter((q, i) => answers[i] !== q.answer);
     return (

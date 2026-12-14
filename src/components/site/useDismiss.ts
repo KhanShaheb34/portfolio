@@ -6,6 +6,10 @@ export function useDismiss(
   wrap: { current: HTMLElement | null },
   close: (refocus: boolean) => void
 ) {
+  // Leaving the page closes the panel: a page kept alive in the background
+  // would otherwise come back on Back or Forward with it still open.
+  useEffect(() => () => close(false), [close]);
+
   useEffect(() => {
     if (!open) {
       return;

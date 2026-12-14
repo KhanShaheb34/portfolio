@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useId } from 'react';
 import Ruler from '@/components/transcript/Ruler';
 import { type Conversation, clockText, questionAt } from '@/lib/conversation';
 
@@ -77,6 +77,10 @@ export default function ConvoControls({
   position,
   onSeek,
 }: ConvoControlsProps) {
+  const hint = useId();
+  // Lines still waiting are hidden from assistive technology too, and they
+  // only start when they scroll into view. Say so where the way out is.
+  const waiting = actLabel === 'Skip to notes';
   return (
     <>
       <div className="controls mt-8 phone:mt-7 flex flex-wrap items-center gap-3">
@@ -103,6 +107,7 @@ export default function ConvoControls({
           {listenLabel}
         </button>
         <button
+          aria-describedby={waiting ? hint : undefined}
           aria-label={actLabel}
           className="h-11 cursor-pointer rounded-[22px] border border-line bg-transparent px-[18px] font-medium phone:text-[0.875rem] text-[0.9375rem] text-ink"
           onClick={onAct}
@@ -116,6 +121,12 @@ export default function ConvoControls({
             actLabel
           )}
         </button>
+        {waiting ? (
+          <span className="sr-only" id={hint}>
+            The conversation appears line by line as you scroll. This shows all
+            of it now.
+          </span>
+        ) : null}
         <span
           aria-live="polite"
           className="lab phone:sr-only ml-auto"

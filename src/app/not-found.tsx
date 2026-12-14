@@ -6,9 +6,11 @@ import NotesPanel from '@/components/transcript/NotesPanel';
 import PageShell from '@/components/transcript/PageShell';
 import QA from '@/components/transcript/QA';
 import Transcript from '@/components/transcript/Transcript';
+import { NOT_THERE } from '@/lib/share';
 
 export const metadata: Metadata = {
   title: 'Page not found | Shakirul Hasan Khan',
+  ...NOT_THERE,
 };
 
 const PAGES = [

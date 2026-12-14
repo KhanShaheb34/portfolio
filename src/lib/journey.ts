@@ -11,7 +11,11 @@ export const JOURNEY_SCRIPT = `;(() => {
     if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     root.dataset.convo = 'play';
     setTimeout(() => {
-      if (!document.querySelector('[data-convo-live]')) delete root.dataset.convo;
+      if (document.querySelector('[data-convo-live]')) return;
+      delete root.dataset.convo;
+      // The finished page is now being read: scripts that turn up after this
+      // must leave it finished instead of hiding it to play it.
+      root.dataset.convoLate = '';
     }, 4000);
     const guard = new AbortController();
     const release = () => {
