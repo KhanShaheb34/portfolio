@@ -1812,12 +1812,12 @@ test.describe('footer', () => {
     await hills.scrollIntoViewIfNeeded();
     await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // Read in the same breath as the click: a replay would say "growing".
-    const after = await hills.evaluate((canvas: HTMLCanvasElement) => {
-      canvas.click();
-      return canvas.dataset.hills;
-    });
-    expect(after).toBe('grown');
+    // The caption is now plain text and tapping it cannot restart growth.
+    await expect(
+      page.getByRole('button', { name: 'Grow the hills again' })
+    ).toHaveCount(0);
+    await page.getByText('Tea hills, Sylhet').click();
+    await expect(hills).toHaveAttribute('data-hills', 'grown');
     await expect(page.getByTestId('footer-sky')).toHaveAttribute(
       'data-clouds',
       'out'
@@ -1832,7 +1832,7 @@ test.describe('footer', () => {
     await hills.scrollIntoViewIfNeeded();
     await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
     // Replay, then ask for stillness in the same breath.
-    await hills.click();
+    await page.getByRole('button', { name: 'Grow the hills again' }).click();
     await expect(hills).toHaveAttribute('data-hills', 'growing');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(hills).toHaveAttribute('data-hills', 'grown', {
@@ -2662,8 +2662,8 @@ test.describe('footer sky', () => {
     ).toBe(true);
     expect(birdsOf(out)?.animations.map((a) => a.iterations)).toEqual([1]);
 
-    // A click on the hills replays the lot in the same order.
-    await hills.click();
+    // A click on the caption replays the lot in the same order.
+    await page.getByRole('button', { name: 'Grow the hills again' }).click();
     await expect(hills).toHaveAttribute('data-hills', 'growing');
     await expect(sky).toHaveAttribute('data-clouds', 'waiting');
     expect(await cloudDots(page)).toBe(0);
@@ -2716,7 +2716,7 @@ test.describe('footer sky', () => {
     await expect(sky).toBeInViewport({ ratio: 0.9 });
     await expect(sky).toHaveAttribute('data-seen', '');
     // A replay holds them back again until the clouds are out.
-    await hills.click({ position: { x: 40, y: 20 } });
+    await page.getByRole('button', { name: 'Grow the hills again' }).click();
     await expect(sky).not.toHaveAttribute('data-seen', '');
     await expect(sky).toHaveAttribute('data-seen', '', GROWN);
   });

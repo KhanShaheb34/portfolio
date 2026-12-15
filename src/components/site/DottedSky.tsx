@@ -295,6 +295,74 @@ function watchView(root: HTMLElement, onSeen: () => void): () => void {
   };
 }
 
+const BIRD_LIFT = -18;
+const CLOUD_LIFT = -5;
+const PUSH = 24;
+const FALLOFF = 40;
+const VERTICAL_PUSH = 0.16;
+const REACH = 138;
+const SETTLE_MS = 420;
+
+/** Listen through the artwork. It must never intercept a link or a swipe.
+ * Individual translations add to the clouds' existing CSS drift. */
+function skyBreeze(root: HTMLElement) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const parts = root.querySelectorAll<HTMLElement>('.sky-cloud, .sky-birds');
+  const pending = { frame: 0 };
+  let timer = 0;
+  const rest = () => {
+    cancelAnimationFrame(pending.frame);
+    pending.frame = 0;
+    clearTimeout(timer);
+    for (const item of parts) {
+      item.style.removeProperty('translate');
+    }
+  };
+  const respond = (event: PointerEvent) => {
+    if (pending.frame || calm.matches || root.hasAttribute('data-paused')) {
+      return;
+    }
+    const { clientX: x, clientY: y } = event;
+    pending.frame = requestAnimationFrame(() => {
+      pending.frame = 0;
+      const area = root.getBoundingClientRect();
+      if (
+        !area.width ||
+        x < area.left ||
+        x > area.right ||
+        y < area.top ||
+        y > area.bottom
+      ) {
+        return;
+      }
+      for (const item of parts) {
+        const box = item.getBoundingClientRect();
+        if (!box.width) {
+          continue;
+        }
+        const dx = box.left + box.width / 2 - x;
+        const dy = box.top + box.height / 2 - y;
+        const gain = Math.max(0, 1 - Math.hypot(dx, dy) / REACH);
+        const birds = item.dataset.part === 'birds';
+        const lift = birds ? BIRD_LIFT : CLOUD_LIFT;
+        const away = Math.tanh(dx / FALLOFF) * PUSH;
+        item.style.translate = `${away * gain}px ${(lift + dy * VERTICAL_PUSH) * gain}px`;
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(rest, SETTLE_MS);
+    });
+  };
+  const events = new AbortController();
+  const options = { signal: events.signal, passive: true };
+  window.addEventListener('pointermove', respond, options);
+  window.addEventListener('pointerdown', respond, options);
+  calm.addEventListener('change', rest, options);
+  return () => {
+    events.abort();
+    rest();
+  };
+}
+
 /**
  * A dotted sky in the style of the footer hills: a few faint clouds drifting
  * very slowly, a small flock of birds that crosses once after the sky is
@@ -349,6 +417,7 @@ export default function DottedSky({
           },
         })
       : null;
+    const stopBreeze = skyBreeze(root);
     const unwatch = watchView(root, () => {
       inView = true;
       birds();
@@ -366,6 +435,7 @@ export default function DottedSky({
     return () => {
       window.removeEventListener(THEME_EVENT, paint);
       resized?.disconnect();
+      stopBreeze();
       unwatch();
       unfollow?.();
     };

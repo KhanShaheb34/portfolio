@@ -659,6 +659,11 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .sky-cloud,
+    .sky-birds {
+      transition: translate 580ms ease-out;
+    }
+
     .sky-cloud {
       animation: cloud-drift var(--drift) linear var(--head-start) infinite;
     }

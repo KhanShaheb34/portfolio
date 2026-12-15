@@ -1,4 +1,11 @@
-import { STARTS, TIMES, type TimeOfDay } from './time-of-day';
+import { minutesOf } from './sky';
+import {
+  fromStored,
+  lookFor,
+  STARTS,
+  TIMES,
+  type TimeOfDay,
+} from './time-of-day';
 
 /**
  * localStorage key for the visitor's chosen time of day: 'morning', 'day',
@@ -24,6 +31,54 @@ export function showTime(time: TimeOfDay): void {
   root.dataset.time = time;
   root.classList.toggle('dark', time === 'night');
   window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+/** The visitor's stored choice, or null when there is none or storage is blocked. */
+function chosen(): TimeOfDay | null {
+  try {
+    return fromStored(window.localStorage.getItem(THEME_KEY));
+  } catch {
+    return null;
+  }
+}
+
+/** The look with no choice made: night for a dark system, else by the clock. */
+export function unchosen(): TimeOfDay {
+  return lookFor(
+    null,
+    window.matchMedia(DARK_SYSTEM).matches,
+    minutesOf(new Date())
+  );
+}
+
+/** Keep a choice, or with null forget it. Blocked storage is not an error. */
+function store(time: TimeOfDay | null) {
+  try {
+    if (time) {
+      window.localStorage.setItem(THEME_KEY, time);
+    } else {
+      window.localStorage.removeItem(THEME_KEY);
+    }
+  } catch {
+    // Storage is blocked: the choice lasts for this page only.
+  }
+}
+
+// The header and footer share a choice even if storage is blocked.
+const session = { picked: false };
+export function hasChoice() {
+  return session.picked || chosen() !== null;
+}
+
+export function chooseTime(time: TimeOfDay | null) {
+  session.picked = time !== null;
+  store(time);
+  showTime(time ?? unchosen());
+}
+
+export function nextTime() {
+  const index = TIMES.indexOf(shownTime());
+  return TIMES.at(index + 1) ?? TIMES[0];
 }
 
 /**

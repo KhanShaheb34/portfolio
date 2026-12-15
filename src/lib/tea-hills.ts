@@ -17,7 +17,7 @@ import { AFTERNOON, type Palette, type RGB, type Sky } from './sky';
 type Kind = 'land' | 'sky' | 'sun' | 'tree' | 'star';
 
 /** One dot: where it is, how big, what colour, when it appears (0 to 1), and what it shows. */
-type Dot = {
+export type Dot = {
   x: number;
   y: number;
   r: number;
@@ -695,7 +695,17 @@ export type HillsPhase = 'waiting' | 'growing' | 'grown';
 /** Fired on the canvas (it bubbles) each time the phase changes; `detail` is the phase. */
 export const HILLS_EVENT = 'hillsphase';
 
+export type HillScene = {
+  dots: readonly Dot[];
+  width: number;
+  height: number;
+  dpr: number;
+  disc: Disc & { radius: number };
+  horizon: (x: number) => number;
+};
+
 export type TeaHills = {
+  replay(): void;
   /** Repaint for a new page colour (theme change) or a new hour. */
   setScene(background: string, sky?: Sky): void;
   destroy(): void;
@@ -703,7 +713,7 @@ export type TeaHills = {
 
 /**
  * Paints the hills on `canvas`. The picture grows once when the canvas first
- * scrolls into view; a click grows it again. When the visitor asks for
+ * scrolls into view and on replay. When the visitor asks for
  * reduced motion, it is simply drawn finished.
  */
 export function mountTeaHills(
@@ -713,6 +723,7 @@ export function mountTeaHills(
     sky?: Sky;
     /** Told each time the picture starts growing or finishes. */
     onPhase?: (phase: HillsPhase) => void;
+    onReady?: (scene: HillScene) => () => void;
   }
 ): TeaHills {
   // Asked each time, not once: the visitor can turn reduced motion on while
@@ -743,6 +754,28 @@ export function mountTeaHills(
   let progress = 0;
   let frame: number | null = null;
 
+  // Interaction belongs to a single finished painting. A replay or a
+  // change of size, hour or theme retires its dots and hit targets together.
+  let detach: (() => void) | undefined;
+  const ready = () => {
+    const scale = sceneScale(width);
+    const top = SCENE_HEIGHT - height / scale;
+    const disc = discFor(sky, width / scale, top);
+    detach = opts.onReady?.({
+      width,
+      height,
+      dots,
+      dpr,
+      disc: {
+        moon: disc.moon,
+        x: disc.x * scale,
+        y: (disc.y - top) * scale,
+        radius: SUN_R * scale,
+      },
+      horizon: (x) => (ridge(0, x / scale) - top) * scale,
+    });
+  };
+
   let phase: HillsPhase | null = null;
   const enter = (next: HillsPhase) => {
     if (next !== phase) {
@@ -752,6 +785,8 @@ export function mountTeaHills(
   };
 
   const stop = () => {
+    detach?.();
+    detach = undefined;
     if (frame !== null) {
       cancelAnimationFrame(frame);
     }
@@ -811,6 +846,7 @@ export function mountTeaHills(
       frame = u < 1 ? requestAnimationFrame(step) : null;
       if (u >= 1) {
         enter('grown');
+        ready();
       }
     };
     frame = requestAnimationFrame(step);
@@ -822,6 +858,7 @@ export function mountTeaHills(
     made.played = true;
     paint(ALL);
     enter('grown');
+    ready();
   };
 
   /**
@@ -830,6 +867,8 @@ export function mountTeaHills(
    * on from the same point with the new dots.
    */
   const rebuild = () => {
+    detach?.();
+    detach = undefined;
     if (!build()) {
       return;
     }
@@ -839,6 +878,9 @@ export function mountTeaHills(
       finishNow();
     } else {
       paint(progress);
+      if (phase === 'grown') {
+        ready();
+      }
     }
   };
 
@@ -946,9 +988,9 @@ export function mountTeaHills(
     }
     play();
   };
-  canvas.addEventListener('click', replay);
 
   return {
+    replay,
     setScene(background, nextSky) {
       const next = parseColor(background);
       if (next.join(',') === bg.join(',') && nextSky === sky) {
@@ -966,7 +1008,6 @@ export function mountTeaHills(
       resized?.disconnect();
       window.clearTimeout(fallback);
       window.clearTimeout(settle);
-      canvas.removeEventListener('click', replay);
     },
   };
 }

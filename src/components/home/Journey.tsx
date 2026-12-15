@@ -68,6 +68,15 @@ function paintView(root: HTMLDivElement, onGrown: () => void) {
     }
   }
   let frame = 0;
+  // Translate independently of the timed ascent. Keep the painted edges
+  // inside the viewport by limiting horizontal motion to the sky.
+  const drift = (event: PointerEvent) => {
+    const x = event.clientX / width - 0.5;
+    const y = event.clientY / height - 0.5;
+    root.style.setProperty('--pan-x', `${-x * 22}px`);
+    root.style.setProperty('--pan-y', `${-y * 10}px`);
+  };
+  root.addEventListener('pointermove', drift, { passive: true });
   let previous = 0;
   const beat = (now: number) => {
     frame = requestAnimationFrame(beat);
@@ -85,6 +94,9 @@ function paintView(root: HTMLDivElement, onGrown: () => void) {
   }
   return () => {
     cancelAnimationFrame(frame);
+    root.removeEventListener('pointermove', drift);
+    root.style.removeProperty('--pan-x');
+    root.style.removeProperty('--pan-y');
     stopHills();
   };
 }

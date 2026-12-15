@@ -55,6 +55,20 @@ html[data-time="night"] .journey {
   width: 100%;
   height: 100%;
 }
+.journey-distance,
+.journey-flock,
+.journey-hills {
+  transition: translate 520ms ease-out;
+}
+.journey-distance {
+  translate: var(--pan-x, 0px) var(--pan-y, 0px);
+}
+.journey-flock {
+  translate: calc(var(--pan-x, 0px) * 1.6) calc(var(--pan-y, 0px) * 1.6);
+}
+.journey-hills {
+  translate: 0 calc(var(--pan-y, 0px) * 0.6);
+}
 .journey-ridge {
   position: absolute;
   inset: auto 0 0;

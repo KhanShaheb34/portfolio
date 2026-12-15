@@ -111,19 +111,12 @@ export default async function SiteFooter() {
         </div>
       </div>
 
-      <div className="relative">
+      <div className="relative overflow-clip">
         <FooterSky />
         <ShootingStar />
-        <TeaHills />
+        <TeaHills chip={CHIP} gutter={GUTTER} />
         <p className={CHIP} data-chip="left" style={{ left: GUTTER }}>
           © {year} Shakirul Hasan Khan
-        </p>
-        <p
-          className={`${CHIP} max-[350px]:hidden`}
-          data-chip="right"
-          style={{ right: GUTTER }}
-        >
-          Tea hills, Sylhet
         </p>
       </div>
     </footer>
