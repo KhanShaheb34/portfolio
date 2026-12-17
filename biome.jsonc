@@ -35,7 +35,6 @@
         "src/lib/time-of-day.ts",
         "src/lib/hero-sky.ts",
         "src/lib/hill-play.ts",
-        "src/lib/breeze.ts",
         "src/components/home/HeroSky.tsx",
         "src/components/home/Journey.tsx"
       ],

@@ -39,7 +39,7 @@ test('the opening follows the pointer and the homepage sky settles back', async 
   await expect.poll(drift).toBe('none');
 });
 
-test('the breeze stays local and restores the original tea rows', async ({
+test('a sweep lifts birds without disturbing the painted tea rows', async ({
   page,
 }) => {
   await visit(page, '/about');
@@ -48,21 +48,18 @@ test('the breeze stays local and restores the original tea rows', async ({
   if (!box) {
     throw new Error('No hills');
   }
-  const pixels = (x: number) =>
-    hills.evaluate((c: HTMLCanvasElement, left) => {
-      const data = c
-        .getContext('2d')
-        ?.getImageData(left, c.height - 105, 96, 72).data;
-      return data?.reduce((sum, v) => sum + v, 0);
-    }, x);
-  const before = await pixels(560);
-  const far = await pixels(890);
+  const layer = page.locator('footer canvas[inert]');
+  const picture = () => hills.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const before = await picture();
   const y = box.y + box.height - 70;
   await page.mouse.move(520, y);
   await page.mouse.move(620, y, { steps: 8 });
-  await expect.poll(() => pixels(560)).not.toBe(before);
-  expect(await pixels(890)).toBe(far);
-  await expect.poll(() => pixels(560)).toBe(before);
+  await expect.poll(() => layer.evaluate(flightColor)).toBe('ink');
+  expect((await picture()) === before).toBe(true);
+  await page.mouse.click(620, y);
+  await expect(hills).toHaveAttribute('data-hills', 'grown');
+  expect((await picture()) === before).toBe(true);
+  await expect(layer).toHaveAttribute('width', '0', { timeout: 7000 });
 });
 
 function flightColor(canvas: HTMLCanvasElement) {
@@ -72,8 +69,15 @@ function flightColor(canvas: HTMLCanvasElement) {
   }
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   for (let i = 0; i < pixels.length; i += 4) {
-    if ((pixels.at(i + 3) ?? 0) > 80) {
-      return (pixels.at(i) ?? 0) > 200 ? 'gold' : 'ink';
+    if ((pixels.at(i + 3) ?? 0) < 100) {
+      continue;
+    }
+    const red = pixels.at(i) ?? 0;
+    if (red < 120) {
+      return 'ink';
+    }
+    if (red > 235 && (pixels.at(i + 2) ?? 0) < 190) {
+      return 'gold';
     }
   }
   return 'empty';
@@ -86,6 +90,43 @@ test.describe('touching the footer', () => {
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
   });
+  test('a horizontal brush lifts birds and a vertical drag scrolls', async ({
+    page,
+  }) => {
+    await visit(page, '/about');
+    const hills = await landscape(page);
+    const layer = page.locator('footer canvas[inert]');
+    const box = await hills.boundingBox();
+    if (!box) {
+      throw new Error('No hills');
+    }
+    const input = await page.context().newCDPSession(page);
+    const drag = async (dx: number, dy: number) => {
+      for (let i = 0; i <= 10; i++) {
+        await input.send('Input.dispatchTouchEvent', {
+          type: i === 0 ? 'touchStart' : 'touchMove',
+          touchPoints: [
+            { x: 90 + (dx * i) / 10, y: box.y + 194 + (dy * i) / 10 },
+          ],
+        });
+      }
+      await input.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+    };
+    const scroll = () => page.evaluate(() => window.scrollY);
+    const initial = await scroll();
+    await drag(180, 0);
+    await expect.poll(() => layer.evaluate(flightColor)).toBe('ink');
+    expect(await scroll()).toBe(initial);
+    // Let the flight finish so any movement from a vertical drag is visible.
+    await expect(layer).toHaveAttribute('width', '0', { timeout: 7000 });
+    await drag(0, 64);
+    await expect.poll(scroll).toBeLessThan(initial);
+    await expect(layer).toHaveAttribute('width', '0');
+  });
+
   test('birds, time changes, fireflies and shooting stars respect reduced motion', async ({
     page,
   }) => {

@@ -17,7 +17,7 @@ import { AFTERNOON, type Palette, type RGB, type Sky } from './sky';
 type Kind = 'land' | 'sky' | 'sun' | 'tree' | 'star';
 
 /** One dot: where it is, how big, what colour, when it appears (0 to 1), and what it shows. */
-export type Dot = {
+type Dot = {
   x: number;
   y: number;
   r: number;
@@ -696,7 +696,6 @@ export type HillsPhase = 'waiting' | 'growing' | 'grown';
 export const HILLS_EVENT = 'hillsphase';
 
 export type HillScene = {
-  dots: readonly Dot[];
   width: number;
   height: number;
   dpr: number;
@@ -755,7 +754,7 @@ export function mountTeaHills(
   let frame: number | null = null;
 
   // Interaction belongs to a single finished painting. A replay or a
-  // change of size, hour or theme retires its dots and hit targets together.
+  // change of size, hour or theme retires its flights and hit targets together.
   let detach: (() => void) | undefined;
   const ready = () => {
     const scale = sceneScale(width);
@@ -764,7 +763,6 @@ export function mountTeaHills(
     detach = opts.onReady?.({
       width,
       height,
-      dots,
       dpr,
       disc: {
         moon: disc.moon,

@@ -120,7 +120,7 @@ export default function TeaHills({
     <>
       <canvas
         aria-label={LABEL[body]}
-        className="tea-hills relative z-[1] block motion-safe:cursor-pointer"
+        className="tea-hills relative z-[1] block motion-safe:cursor-pointer motion-safe:[touch-action:pan-y_pinch-zoom]"
         data-sky={body}
         ref={ref}
         role="img"
