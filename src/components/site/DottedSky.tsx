@@ -308,7 +308,7 @@ const SETTLE_MS = 420;
 function skyBreeze(root: HTMLElement) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const parts = root.querySelectorAll<HTMLElement>('.sky-cloud, .sky-birds');
-  const pending = { frame: 0 };
+  const pending = { frame: 0, x: 0, y: 0 };
   let timer = 0;
   const rest = () => {
     cancelAnimationFrame(pending.frame);
@@ -319,12 +319,19 @@ function skyBreeze(root: HTMLElement) {
     }
   };
   const respond = (event: PointerEvent) => {
-    if (pending.frame || calm.matches || root.hasAttribute('data-paused')) {
+    if (calm.matches || root.hasAttribute('data-paused')) {
       return;
     }
-    const { clientX: x, clientY: y } = event;
+    // Use the last position in a frame, including when a click dismisses
+    // the opening and the pointer immediately moves into the sky.
+    pending.x = event.clientX;
+    pending.y = event.clientY;
+    if (pending.frame) {
+      return;
+    }
     pending.frame = requestAnimationFrame(() => {
       pending.frame = 0;
+      const { x, y } = pending;
       const area = root.getBoundingClientRect();
       if (
         !area.width ||

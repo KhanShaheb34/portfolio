@@ -2,11 +2,13 @@ import type { HillScene } from './tea-hills';
 
 export const STAR_EVENT = 'sylhet-star';
 const FLIGHT_MS = 4600;
+const FADE_MS = 400;
 const DAY = { count: 5, delay: 70, spread: 0, spacing: 82, interval: 210 };
 const NIGHT = { count: 10, delay: 32, spread: 2, spacing: 38, interval: 90 };
 type Point = { x: number; y: number };
 type Flight = Point & {
   start: number;
+  fadeAt?: number;
   direction: number;
   seed: number;
   slot: number;
@@ -15,7 +17,12 @@ const unit = (x: number) => Math.max(0, Math.min(1, x));
 
 // Each bird climbs steeply out of the leaves, then glides away. A pale
 // edge under the wings keeps the ink visible against the dark tea rows.
-function bird(ctx: CanvasRenderingContext2D, f: Flight, age: number) {
+function bird(
+  ctx: CanvasRenderingContext2D,
+  f: Flight,
+  age: number,
+  fade: number
+) {
   const lift = 1 - Math.exp(-age * 1.55);
   const beat = Math.sin(13 * age + f.seed);
   // Fan out on either side of the leader as the flock gains height.
@@ -23,7 +30,7 @@ function bird(ctx: CanvasRenderingContext2D, f: Flight, age: number) {
   const x = f.x + f.direction * (age * (44 + 8 * age) - trail);
   const y = f.y - lift * (f.y * 0.62 + 8 - f.slot * 14) - age * 12 + beat * 1.3;
   const size = (1.12 + f.seed * 0.045) * (1 - 0.12 * age);
-  const opacity = unit(age * 9) * unit(FLIGHT_MS / 1000 - age);
+  const opacity = fade * unit(age * 9) * unit(FLIGHT_MS / 1000 - age);
   ctx.beginPath();
   for (let i = -6; i <= 6; i++) {
     const u = Math.abs(i) / 6;
@@ -42,7 +49,12 @@ function bird(ctx: CanvasRenderingContext2D, f: Flight, age: number) {
   ctx.fill();
 }
 
-function firefly(ctx: CanvasRenderingContext2D, f: Flight, age: number) {
+function firefly(
+  ctx: CanvasRenderingContext2D,
+  f: Flight,
+  age: number,
+  fade: number
+) {
   const x =
     f.x +
     f.direction * (18 + 8 * f.seed) * Math.sin(age * 0.72) +
@@ -52,6 +64,7 @@ function firefly(ctx: CanvasRenderingContext2D, f: Flight, age: number) {
     (1 - Math.exp(-0.8 * age)) * (44 + 18 * f.seed) +
     9 * Math.sin(age * 2 + f.seed);
   ctx.globalAlpha =
+    fade *
     unit(age * 6) *
     unit((FLIGHT_MS / 1000 - age) * 0.65) *
     (0.68 + 0.32 * Math.sin(age * 5 + f.seed));
@@ -99,7 +112,11 @@ function flights(layer: HTMLCanvasElement, scene: HillScene) {
     layer.width = 0;
   };
   const paint = (now: number) => {
-    flying = flying.filter((f) => now - f.start < FLIGHT_MS);
+    flying = flying.filter(
+      (f) =>
+        now - f.start < FLIGHT_MS &&
+        (f.fadeAt === undefined || now - f.fadeAt < FADE_MS)
+    );
     const ctx = layer.getContext('2d');
     if (!(flying.length && ctx)) {
       stop();
@@ -109,7 +126,9 @@ function flights(layer: HTMLCanvasElement, scene: HillScene) {
     ctx.clearRect(0, 0, scene.width, scene.height);
     for (const f of flying) {
       if (now > f.start) {
-        draw(ctx, f, (now - f.start) / 1000);
+        const fade =
+          f.fadeAt === undefined ? 1 : unit(1 - (now - f.fadeAt) / FADE_MS);
+        draw(ctx, f, (now - f.start) / 1000, fade);
       }
     }
     frame = requestAnimationFrame(paint);
@@ -117,20 +136,20 @@ function flights(layer: HTMLCanvasElement, scene: HillScene) {
   return {
     stop,
     launch(point: Point, sweep = 0) {
-      // Leave room for an intentional tap even during a long sweep.
-      const count = night ? NIGHT.count : DAY.count;
-      if (sweep && flying.length >= count + 1) {
-        return;
-      }
       if (!frame) {
         layer.width = Math.round(scene.width * scene.dpr);
         layer.height = Math.round(scene.height * scene.dpr);
         frame = requestAnimationFrame(paint);
       }
-      if (!sweep) {
-        flying = flying.slice(-count);
-      }
+      // Keep the latest gesture responsive. Allow two flocks in the air
+      // and one more fading out, even under continuous input.
+      const count = night ? NIGHT.count : DAY.count;
       flying.push(...takeOff(scene, point, sweep));
+      flying = flying.slice(-3 * count);
+      const now = performance.now();
+      for (const older of flying.slice(0, -2 * count)) {
+        older.fadeAt ??= now;
+      }
     },
   };
 }
@@ -144,8 +163,7 @@ export function playOnHills(
   const effects = flights(layer, scene);
   const night = scene.disc.moon;
   let anchor: Point | undefined;
-  let next = 0;
-  const gesture = { brushed: false };
+  const gesture = { brushed: false, next: 0 };
   const { spacing, interval } = night ? NIGHT : DAY;
   const point = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect();
@@ -154,8 +172,13 @@ export function playOnHills(
       y: ((event.clientY - box.top) * scene.height) / box.height,
     };
   };
-  const reset = () => {
+  // Rate-limit within one continuous stroke, never across separate gestures.
+  const endStroke = () => {
     anchor = undefined;
+    gesture.next = 0;
+  };
+  const reset = () => {
+    endStroke();
     gesture.brushed = false;
   };
   const move = (event: PointerEvent) => {
@@ -164,7 +187,7 @@ export function playOnHills(
     }
     const p = point(event);
     if (p.y < scene.horizon(p.x)) {
-      anchor = undefined;
+      endStroke();
       return;
     }
     anchor ??= p;
@@ -175,15 +198,15 @@ export function playOnHills(
       return;
     }
     if (
-      Math.hypot(dx, dy) < (gesture.brushed ? spacing : 18) ||
-      event.timeStamp < next
+      Math.hypot(dx, dy) < (gesture.next ? spacing : 18) ||
+      event.timeStamp < gesture.next
     ) {
       return;
     }
     effects.launch(p, dx || 1);
     gesture.brushed = true;
     anchor = p;
-    next = event.timeStamp + interval;
+    gesture.next = event.timeStamp + interval;
   };
   const tap = (event: MouseEvent) => {
     if (calm.matches || gesture.brushed) {
@@ -215,13 +238,7 @@ export function playOnHills(
   canvas.addEventListener('pointermove', move, options);
   // Touch can leave before its synthetic click. Keep the drag flag until
   // the next pointerdown so lifting a finger doesn't launch a second flock.
-  canvas.addEventListener(
-    'pointerleave',
-    () => {
-      anchor = undefined;
-    },
-    options
-  );
+  canvas.addEventListener('pointerleave', endStroke, options);
   canvas.addEventListener('pointercancel', reset, options);
   canvas.addEventListener('click', tap, options);
   document.addEventListener('visibilitychange', stop, options);

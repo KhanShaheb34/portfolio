@@ -2357,7 +2357,23 @@ test.describe('home sky', () => {
     await context.close();
   });
 
-  for (const width of [1100, 1440, 1920]) {
+  test('the sky stays above the title on narrow tablets', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const sky = page.getByTestId('hero-sky');
+    for (const width of [761, 820, 900, 1023]) {
+      await page.setViewportSize({ width, height: 1024 });
+      await expect(sky).toBeVisible();
+      const strip = await boxOf(sky);
+      const header = await boxOf(page.getByRole('banner'));
+      const title = await boxOf(page.locator('h1'));
+      expect(strip.y).toBeGreaterThanOrEqual(header.y + header.height);
+      expect(strip.y + strip.height).toBeLessThan(title.y);
+      expect((await painted(page, 'cloud-58')).count).toBeGreaterThan(100);
+    }
+  });
+
+  for (const width of [1024, 1079, 1100, 1440, 1920]) {
     test(`at ${width}px the sky starts a small gap after the words and keeps clear of the controls`, async ({
       page,
     }) => {
@@ -2753,17 +2769,15 @@ test.describe('footer sky', () => {
     expect(stacking.hills).toBeGreaterThan(stacking.sky);
     // The two captions stay on top of the picture, readable.
     const onTop = await page.evaluate(() =>
-      [...document.querySelectorAll('footer canvas[role="img"] ~ p')].map(
-        (chip) => {
-          const box = chip.getBoundingClientRect();
-          return (
-            document.elementFromPoint(
-              box.left + box.width / 2,
-              box.top + box.height / 2
-            ) === chip
-          );
-        }
-      )
+      [...document.querySelectorAll('footer [data-chip]')].map((chip) => {
+        const box = chip.getBoundingClientRect();
+        return (
+          document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2
+          ) === chip
+        );
+      })
     );
     expect(onTop).toEqual([true, true]);
     // It takes no room: the picture is the height it always was.

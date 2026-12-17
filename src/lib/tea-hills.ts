@@ -59,6 +59,7 @@ const TURN = 6.2832;
 const SCENE_HEIGHT = 390;
 const GRID = 2.5;
 const GROW_MS = 2800;
+const DISC_START = 0.78;
 /** Work the picture out once the footer is within a screen of the window. */
 const NEAR_MARGIN = '100% 0px';
 const IN_VIEW = 0.3;
@@ -487,7 +488,7 @@ function landscapeDots(
         // Lower dots come first, so the picture grows up from the bottom edge.
         const at =
           sample.kind === 'sun'
-            ? 0.78 + r3 * 0.22
+            ? DISC_START + r3 * 0.22
             : Math.min(1, ((height - py) / height) * 0.74 + r3 * 0.26);
         target.push({
           x: px,
@@ -722,7 +723,8 @@ export function mountTeaHills(
     sky?: Sky;
     /** Told each time the picture starts growing or finishes. */
     onPhase?: (phase: HillsPhase) => void;
-    onReady?: (scene: HillScene) => () => void;
+    onDiscVisible?: (visible: boolean) => void;
+    onScene?: (scene: HillScene) => () => void;
   }
 ): TeaHills {
   // Asked each time, not once: the visitor can turn reduced motion on while
@@ -753,14 +755,14 @@ export function mountTeaHills(
   let progress = 0;
   let frame: number | null = null;
 
-  // Interaction belongs to a single finished painting. A replay or a
+  // Input follows the geometry, even while the dots are growing. A replay or a
   // change of size, hour or theme retires its flights and hit targets together.
   let detach: (() => void) | undefined;
-  const ready = () => {
+  const bindScene = () => {
     const scale = sceneScale(width);
     const top = SCENE_HEIGHT - height / scale;
     const disc = discFor(sky, width / scale, top);
-    detach = opts.onReady?.({
+    detach = opts.onScene?.({
       width,
       height,
       dpr,
@@ -816,6 +818,9 @@ export function mountTeaHills(
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawn = drawUntil(ctx, dots, drawn, p);
+    if (p >= DISC_START !== progress >= DISC_START) {
+      opts.onDiscVisible?.(p >= DISC_START);
+    }
     progress = p;
   };
 
@@ -836,6 +841,7 @@ export function mountTeaHills(
     made.played = true;
     enter('growing');
     paint(0);
+    bindScene();
     let began = 0;
     const step = (now: number) => {
       began ||= now;
@@ -844,7 +850,6 @@ export function mountTeaHills(
       frame = u < 1 ? requestAnimationFrame(step) : null;
       if (u >= 1) {
         enter('grown');
-        ready();
       }
     };
     frame = requestAnimationFrame(step);
@@ -856,7 +861,7 @@ export function mountTeaHills(
     made.played = true;
     paint(ALL);
     enter('grown');
-    ready();
+    bindScene();
   };
 
   /**
@@ -876,8 +881,8 @@ export function mountTeaHills(
       finishNow();
     } else {
       paint(progress);
-      if (phase === 'grown') {
-        ready();
+      if (phase === 'grown' || phase === 'growing') {
+        bindScene();
       }
     }
   };

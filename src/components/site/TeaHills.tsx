@@ -12,6 +12,16 @@ import {
 import { chooseTime, nextTime, shownTime, THEME_EVENT } from '@/lib/theme';
 import { skyMinuteFor } from '@/lib/time-of-day';
 
+/**
+ * How far the page's content sits from the window edge: the frame's own
+ * padding, plus half of whatever the window has beyond the 1180px frame.
+ */
+const GUTTER =
+  'max(clamp(20px, 5vw, 72px), calc((100% - 1180px) / 2 + clamp(20px, 5vw, 72px)))';
+/** Captions on the picture. They sit over the hills canvas, which sits over the footer sky. */
+const CHIP =
+  'pointer-events-auto m-0 rounded-md bg-bg px-2.5 py-1.5 text-[0.8125rem] text-ink leading-[1.125rem]';
+
 const MIN_TARGET = 44;
 const LABEL = {
   sun: 'Tea hills near Sylhet, painted in small dots, with the sun over them',
@@ -24,13 +34,7 @@ const LABEL = {
  * in the browser, after the page has rendered, so the server and the first
  * paint always agree: an empty canvas.
  */
-export default function TeaHills({
-  chip,
-  gutter,
-}: {
-  chip: string;
-  gutter: string;
-}) {
+export default function TeaHills({ year }: { year: number }) {
   const picture = useRef<Picture | null>(null);
   const light = useRef<HTMLButtonElement>(null);
   const effects = useRef<HTMLCanvasElement>(null);
@@ -61,7 +65,7 @@ export default function TeaHills({
     const hills = mountTeaHills(canvas, {
       background: pageColor(),
       sky: sky(),
-      onReady: (scene) => {
+      onScene: (scene) => {
         const { x, y, radius } = scene.disc;
         const size = Math.max(MIN_TARGET, radius * 2);
         Object.assign(button.style, {
@@ -70,14 +74,13 @@ export default function TeaHills({
           width: `${size}px`,
           height: `${size}px`,
         });
-        button.hidden = false;
         return playOnHills(canvas, layer, scene);
+      },
+      onDiscVisible: (visible) => {
+        button.hidden = !visible;
       },
       // The clouds over the hills wait for this (see FooterSky).
       onPhase: (phase) => {
-        if (phase !== 'grown') {
-          button.hidden = true;
-        }
         canvas.dataset.hills = phase;
         canvas.dispatchEvent(
           new CustomEvent(HILLS_EVENT, { bubbles: true, detail: phase })
@@ -133,47 +136,57 @@ export default function TeaHills({
       />
       <button
         aria-label={`Switch to ${next}`}
-        className="-translate-1/2 absolute z-[2] cursor-pointer rounded-full border-0 bg-transparent hover:ring-1 hover:ring-ink/20"
+        className="hill-light -translate-1/2 absolute z-[2] cursor-pointer rounded-full border-0 bg-transparent hover:ring-1 hover:ring-ink/20 active:ring-2 active:ring-ink/30"
         hidden
         onClick={() => chooseTime(nextTime())}
         ref={light}
         title={`Switch to ${next}`}
         type="button"
       />
-      {still ? (
-        <p
-          className={`${chip} max-[350px]:hidden`}
-          data-chip="right"
-          style={{ right: gutter }}
-        >
-          Tea hills, Sylhet
+      <div
+        className="pointer-events-none absolute bottom-5 z-[2] flex items-center gap-3"
+        style={{ left: GUTTER, right: GUTTER }}
+      >
+        <p className={`${CHIP} min-w-0`} data-chip="left">
+          © {year} Shakirul Hasan Khan
         </p>
-      ) : (
-        <button
-          aria-label="Grow the hills again"
-          className={`${chip} after:-inset-y-2 after:-inset-x-1.5 flex cursor-pointer items-center gap-1.5 border-0 after:absolute hover:text-hover`}
-          data-chip="right"
-          onClick={() => picture.current?.replay()}
-          style={{ right: gutter }}
-          type="button"
-        >
-          <span className="max-[390px]:hidden">Tea hills, Sylhet</span>
-          <svg
-            aria-hidden="true"
-            className="motion-reduce:hidden"
-            fill="none"
-            height="14"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.4"
-            viewBox="0 0 16 16"
-            width="14"
-          >
-            <path d="M2.5 7a5.5 5.5 0 1 1 1.2 4.5M2.5 3.5V7H6" />
-          </svg>
-        </button>
-      )}
+        <div className="@container flex min-w-11 flex-1 justify-end">
+          {still ? (
+            <p
+              className={`${CHIP} @min-[7.5em]:block hidden whitespace-nowrap`}
+              data-chip="right"
+            >
+              Tea hills, Sylhet
+            </p>
+          ) : (
+            <button
+              aria-label="Tea hills, Sylhet — Grow the hills again"
+              className={`${CHIP} after:-inset-y-2 after:-inset-x-1.5 relative flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 after:absolute hover:text-hover`}
+              data-chip="right"
+              onClick={() => picture.current?.replay()}
+              type="button"
+            >
+              <span className="@min-[8.75em]:inline hidden">
+                Tea hills, Sylhet
+              </span>
+              <svg
+                aria-hidden="true"
+                className="motion-reduce:hidden"
+                fill="none"
+                height="14"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.4"
+                viewBox="0 0 16 16"
+                width="14"
+              >
+                <path d="M2.5 7a5.5 5.5 0 1 1 1.2 4.5M2.5 3.5V7H6" />
+              </svg>
+            </button>
+          )}
+        </div>
+      </div>
     </>
   );
 }

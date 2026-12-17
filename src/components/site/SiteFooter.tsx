@@ -20,16 +20,6 @@ const ELSEWHERE = [
 
 const LINK = 'inline-block py-[5px] text-muted no-underline hover:text-hover';
 const LIST = 'm-0 flex list-none flex-col gap-0.5 p-0 text-base leading-6';
-/**
- * How far the page's content sits from the window edge: the frame's own
- * padding, plus half of whatever the window has beyond the 1180px frame.
- */
-const GUTTER =
-  'max(clamp(20px, 5vw, 72px), calc((100% - 1180px) / 2 + clamp(20px, 5vw, 72px)))';
-/** Captions on the picture. They sit over the hills canvas, which sits over the footer sky. */
-const CHIP =
-  'absolute bottom-5 z-[2] m-0 rounded-md bg-bg px-2.5 py-1.5 text-[0.8125rem] text-ink leading-[1.125rem]';
-
 /** Cached, so reading the clock does not stop the layout from prerendering. */
 // biome-ignore lint/suspicious/useAwait: a "use cache" function has to be async
 async function copyrightYear() {
@@ -114,10 +104,7 @@ export default async function SiteFooter() {
       <div className="relative overflow-clip">
         <FooterSky />
         <ShootingStar />
-        <TeaHills chip={CHIP} gutter={GUTTER} />
-        <p className={CHIP} data-chip="left" style={{ left: GUTTER }}>
-          © {year} Shakirul Hasan Khan
-        </p>
+        <TeaHills year={year} />
       </div>
     </footer>
   );

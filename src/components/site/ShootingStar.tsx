@@ -72,10 +72,16 @@ export default function ShootingStar() {
         return;
       }
       const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
-      star.style.left = `${x}px`;
-      star.style.top = `${y}px`;
-      star.style.scale =
-        x > (star.parentElement?.clientWidth ?? 0) / 2 ? '-1 1' : '1';
+      // The mirrored trail extends left from the tap. Leave enough run-up
+      // for the brightest part of the arc to clear the edges of the sky.
+      const width = star.parentElement?.clientWidth ?? 0;
+      const trail = star.offsetWidth;
+      const reverse = x > width / 2;
+      const left = reverse ? x - trail : x;
+      const margin = trail / 2;
+      star.style.left = `${Math.max(margin, Math.min(width - trail - margin, left))}px`;
+      star.style.top = `${Math.max(24, y)}px`;
+      star.style.scale = reverse ? '-1 1' : '1';
       star.dataset.fly = '';
       for (const animation of star.getAnimations()) {
         animation.currentTime = 0;
