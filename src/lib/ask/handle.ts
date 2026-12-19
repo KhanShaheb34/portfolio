@@ -1,0 +1,108 @@
+import type { Cache } from './cache';
+import type { Verdict } from './limit';
+import { type AskReply, parseQuestion } from './schema';
+
+const BAD_REQUEST = 400;
+const TOO_MANY = 429;
+const UNAVAILABLE = 503;
+
+export type Deps = {
+  /** The switch that also shows the box: ASK_ENABLED. */
+  enabled: boolean;
+  limit: (ip: string) => Promise<Verdict>;
+  answer: (question: string) => Promise<AskReply>;
+  /** Answers already given. Without one, every question goes to the model. */
+  cache?: Cache;
+  /** Where a failure is written down; the visitor only sees "Not sent." */
+  report?: (error: unknown) => void;
+};
+
+const MAX_REASON = 200;
+
+/**
+ * One line for the log: what failed and with which status. The error itself
+ * carries the visitor's question and the model's reply, which stay out.
+ */
+export function summarize(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return 'unknown failure';
+  }
+  const status =
+    'statusCode' in error && typeof error.statusCode === 'number'
+      ? ` ${error.statusCode}`
+      : '';
+  return `${error.name}${status}: ${error.message.slice(0, MAX_REASON)}`;
+}
+
+async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+/** Vercel puts the visitor's address first in this header. */
+function addressOf(request: Request): string {
+  const first = request.headers.get('x-forwarded-for')?.split(',').at(0);
+  return first?.trim() || 'unknown';
+}
+
+const refuse = (error: string, status: number) =>
+  Response.json(
+    { error },
+    { status, headers: { 'cache-control': 'no-store' } }
+  );
+
+/**
+ * The kept answer if there is one, else a new one, kept for next time. The
+ * cache only saves a call: when it fails, the question is still answered.
+ */
+async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
+  // The store's own error can quote the command it was running, reply and
+  // all, so a fixed line is reported in its place.
+  const kept = await deps.cache?.get(question).catch(() => {
+    deps.report?.(new Error('answer cache read failed'));
+    return null;
+  });
+  if (kept) {
+    return kept;
+  }
+  const reply = await deps.answer(question);
+  await deps.cache?.set(question, reply).catch(() => {
+    deps.report?.(new Error('answer cache write failed'));
+  });
+  return reply;
+}
+
+/**
+ * POST /api/ask { question } → 200 AskReply | 400 | 429 | 503.
+ * Checked in order of cost: the body, the switch, the limits, the answers
+ * already given, then the model.
+ * The box shows its "Not sent." line for anything but 200.
+ */
+export async function handleAsk(
+  request: Request,
+  deps: Deps
+): Promise<Response> {
+  const parsed = parseQuestion(await readJson(request));
+  if (!parsed.ok) {
+    return refuse('bad_request', BAD_REQUEST);
+  }
+  if (!deps.enabled) {
+    return refuse('unavailable', UNAVAILABLE);
+  }
+  try {
+    const verdict = await deps.limit(addressOf(request));
+    if (!verdict.ok) {
+      return verdict.reason === 'off'
+        ? refuse('unavailable', UNAVAILABLE)
+        : refuse('too_many', TOO_MANY);
+    }
+    const reply = await answerOnce(parsed.question, deps);
+    return Response.json(reply, { headers: { 'cache-control': 'no-store' } });
+  } catch (error) {
+    deps.report?.(error);
+    return refuse('unavailable', UNAVAILABLE);
+  }
+}

@@ -4,7 +4,7 @@ export const MAX_QUESTION = 300;
 const MAX_NOTES = 3;
 
 export const OUT_OF_SCOPE =
-  "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.";
+  "I don't have an answer to that one. Try one of the questions below, or write to hi@shakirul.com.";
 
 export const SUGGESTIONS = [
   "What's your stack?",
@@ -12,6 +12,24 @@ export const SUGGESTIONS = [
   'What do you teach?',
   'How do you use AI when you code?',
 ];
+
+const SPACES = /\s+/g;
+const CLOSING_MARKS = /[\s?!.]+$/;
+
+/** One question however it was typed: case, spacing and closing marks aside. */
+export function sameQuestion(question: string): string {
+  return question
+    .trim()
+    .toLowerCase()
+    .replace(SPACES, ' ')
+    .replace(CLOSING_MARKS, '');
+}
+
+/** The suggestions the visitor has not asked yet. */
+export function unasked(asked: string[]): string[] {
+  const done = new Set(asked.map(sameQuestion));
+  return SUGGESTIONS.filter((one) => !done.has(sameQuestion(one)));
+}
 
 export type AskReply = { answer: string; notes: string[]; inScope: boolean };
 
