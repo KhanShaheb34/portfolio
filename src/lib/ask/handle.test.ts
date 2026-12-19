@@ -200,3 +200,28 @@ test('a store that never answers is given up on, and the question is still answe
     'Error: answer cache write failed',
   ]);
 });
+
+test('the reply does not wait for the store to keep it', async () => {
+  const reported: unknown[] = [];
+  const later: Array<() => Promise<void>> = [];
+  let kept = 0;
+  const d = deps({
+    cache: () => ({
+      get: () => Promise.resolve(null),
+      set: () => {
+        kept += 1;
+        return Promise.reject(new Error('store down'));
+      },
+    }),
+    later: (work) => later.push(work),
+    report: (error) => reported.push(error),
+  });
+  const response = await handleAsk(ask({ question: 'Hi?' }), d);
+  expect(await response.json()).toEqual(REPLY);
+  // Handed over, not yet done: the response is already on its way.
+  expect(kept).toBe(0);
+  expect(later).toHaveLength(1);
+  await later.at(0)?.();
+  expect(kept).toBe(1);
+  expect(reported.map(String)).toEqual(['Error: answer cache write failed']);
+});

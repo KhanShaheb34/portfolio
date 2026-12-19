@@ -19,6 +19,11 @@ export type Deps = {
   cache?: () => Cache | undefined;
   /** How long a kept answer is waited for, read or written. */
   cacheWaitMs?: number;
+  /**
+   * Runs work once the response has gone (Next's `after`), so the reply does
+   * not wait for the store to keep it. Without one, the write is waited for.
+   */
+  later?: (work: () => Promise<void>) => void;
   /** Where a failure is written down; the visitor only sees "Not sent." */
   report?: (error: unknown) => void;
 };
@@ -92,9 +97,15 @@ async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
   }
   const reply = await deps.answer(question);
   if (cache) {
-    await within(cache.set(question, reply), wait).catch(() => {
-      deps.report?.(new Error('answer cache write failed'));
-    });
+    const keep = () =>
+      within(cache.set(question, reply), wait).catch(() => {
+        deps.report?.(new Error('answer cache write failed'));
+      });
+    if (deps.later) {
+      deps.later(keep);
+    } else {
+      await keep();
+    }
   }
   return reply;
 }

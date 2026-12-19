@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { answer, answerBasis } from '@/lib/ask/answer';
 import { type Cache, cacheOn } from '@/lib/ask/cache';
 import { handleAsk, summarize } from '@/lib/ask/handle';
@@ -24,6 +25,7 @@ export function POST(request: Request) {
     limit: checkLimit,
     answer,
     cache: answersKept,
+    later: after,
     report: (error) => {
       // biome-ignore lint/suspicious/noConsole: the function log is the only record of why a question failed
       console.error('ask failed', summarize(error));
