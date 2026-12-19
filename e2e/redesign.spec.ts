@@ -2066,7 +2066,7 @@ test.describe('ask box', () => {
     await context.close();
   });
 
-  test('the route refuses a bad body and is not answering yet', async ({
+  test('the route refuses a bad body, and answers nothing without a store to count in', async ({
     request,
   }) => {
     const bad = await request.post('/api/ask', { data: { nope: 1 } });

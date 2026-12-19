@@ -1,0 +1,85 @@
+import { expect, test } from 'bun:test';
+import { type Deps, handleAsk } from './handle';
+import type { AskReply } from './schema';
+
+const REPLY: AskReply = { answer: 'Yes.', notes: ['A fact'], inScope: true };
+
+function ask(body: unknown, headers: Record<string, string> = {}) {
+  return new Request('http://site.test/api/ask', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+function deps(over: Partial<Deps> = {}): Deps & { seen: string[] } {
+  const seen: string[] = [];
+  return {
+    seen,
+    enabled: true,
+    limit: (ip) => {
+      seen.push(`limit:${ip}`);
+      return Promise.resolve({ ok: true });
+    },
+    answer: (question) => {
+      seen.push(`answer:${question}`);
+      return Promise.resolve(REPLY);
+    },
+    ...over,
+  };
+}
+
+test('a question is limited by address, then answered', async () => {
+  const d = deps();
+  const response = await handleAsk(
+    ask({ question: ' Hi? ' }, { 'x-forwarded-for': '9.9.9.9, 10.0.0.1' }),
+    d
+  );
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(REPLY);
+  expect(d.seen).toEqual(['limit:9.9.9.9', 'answer:Hi?']);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+});
+
+test('a body that is not a question is refused before anything is spent', async () => {
+  for (const body of [{ nope: 1 }, { question: '' }, 'not json']) {
+    const d = deps();
+    const response = await handleAsk(ask(body), d);
+    expect(response.status).toBe(400);
+    expect(d.seen).toEqual([]);
+  }
+  const long = await handleAsk(ask({ question: 'x'.repeat(301) }), deps());
+  expect(long.status).toBe(400);
+});
+
+test('over the limit is 429 and the model is never called', async () => {
+  for (const reason of ['ip', 'global'] as const) {
+    const d = deps({ limit: () => Promise.resolve({ ok: false, reason }) });
+    const response = await handleAsk(ask({ question: 'Hi?' }), d);
+    expect(response.status).toBe(429);
+    expect(d.seen).toEqual([]);
+  }
+});
+
+test('with no limiter set up, nothing is answered', async () => {
+  const d = deps({
+    limit: () => Promise.resolve({ ok: false, reason: 'off' }),
+  });
+  const response = await handleAsk(ask({ question: 'Hi?' }), d);
+  expect(response.status).toBe(503);
+  expect(d.seen).toEqual([]);
+});
+
+test('switched off, nothing is answered', async () => {
+  const d = deps({ enabled: false });
+  const response = await handleAsk(ask({ question: 'Hi?' }), d);
+  expect(response.status).toBe(503);
+  expect(d.seen).toEqual([]);
+});
+
+test('a limiter or a model that throws is 503, never a crash', async () => {
+  const noLimit = deps({ limit: () => Promise.reject(new Error('redis')) });
+  expect((await handleAsk(ask({ question: 'Hi?' }), noLimit)).status).toBe(503);
+  const noModel = deps({ answer: () => Promise.reject(new Error('model')) });
+  expect((await handleAsk(ask({ question: 'Hi?' }), noModel)).status).toBe(503);
+});

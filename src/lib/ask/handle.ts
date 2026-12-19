@@ -1,0 +1,66 @@
+import type { Verdict } from './limit';
+import { type AskReply, parseQuestion } from './schema';
+
+const BAD_REQUEST = 400;
+const TOO_MANY = 429;
+const UNAVAILABLE = 503;
+
+export type Deps = {
+  /** The switch that also shows the box: ASK_ENABLED. */
+  enabled: boolean;
+  limit: (ip: string) => Promise<Verdict>;
+  answer: (question: string) => Promise<AskReply>;
+  /** Where a failure is written down; the visitor only sees "Not sent." */
+  report?: (error: unknown) => void;
+};
+
+async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+/** Vercel puts the visitor's address first in this header. */
+function addressOf(request: Request): string {
+  const first = request.headers.get('x-forwarded-for')?.split(',').at(0);
+  return first?.trim() || 'unknown';
+}
+
+const refuse = (error: string, status: number) =>
+  Response.json(
+    { error },
+    { status, headers: { 'cache-control': 'no-store' } }
+  );
+
+/**
+ * POST /api/ask { question } → 200 AskReply | 400 | 429 | 503.
+ * Checked in order of cost: the body, the switch, the limits, then the model.
+ * The box shows its "Not sent." line for anything but 200.
+ */
+export async function handleAsk(
+  request: Request,
+  deps: Deps
+): Promise<Response> {
+  const parsed = parseQuestion(await readJson(request));
+  if (!parsed.ok) {
+    return refuse('bad_request', BAD_REQUEST);
+  }
+  if (!deps.enabled) {
+    return refuse('unavailable', UNAVAILABLE);
+  }
+  try {
+    const verdict = await deps.limit(addressOf(request));
+    if (!verdict.ok) {
+      return verdict.reason === 'off'
+        ? refuse('unavailable', UNAVAILABLE)
+        : refuse('too_many', TOO_MANY);
+    }
+    const reply = await deps.answer(parsed.question);
+    return Response.json(reply, { headers: { 'cache-control': 'no-store' } });
+  } catch (error) {
+    deps.report?.(error);
+    return refuse('unavailable', UNAVAILABLE);
+  }
+}

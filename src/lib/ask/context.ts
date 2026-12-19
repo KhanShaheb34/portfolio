@@ -1,0 +1,124 @@
+import portfolio from '@/data/portfolio.json' with { type: 'json' };
+import { getAllPosts } from '@/lib/blog';
+import { conversation } from '@/lib/conversation';
+import { getAllExperiences } from '@/lib/experiences';
+import { getOrderedProjects } from '@/lib/projects';
+import { pageUrl } from '@/lib/share';
+
+const line = (label: string, value: string | null | undefined) =>
+  value ? `${label}: ${value}` : '';
+
+const list = (label: string, items: string[]) =>
+  items.length > 0 ? `${label}:\n${items.map((i) => `- ${i}`).join('\n')}` : '';
+
+/** Lines that have something in them, one per row. */
+const rows = (...parts: string[]) => parts.filter(Boolean).join('\n');
+
+function about(): string {
+  const { intro, socialLinks, interests, academic, hobbies } = portfolio;
+  const { education, research, teaching, certifications } = academic;
+  return rows(
+    '# About',
+    intro.paragraphs.join('\n'),
+    list(
+      'Interests',
+      interests.map((i) => `${i.title}: ${i.description}`)
+    ),
+    list(
+      'Outside work',
+      hobbies.map((h) => `${h.title}: ${h.description}`)
+    ),
+    `Education: ${education.degree}, ${education.institution}. ${education.details}`,
+    list(
+      'Research',
+      research.map((r) => `${r.title}. ${r.description} ${r.url}`)
+    ),
+    list(
+      'Teaching',
+      teaching.map((t) => `${t.title}, ${t.institution}. ${t.details}`)
+    ),
+    list('Certifications and awards', certifications),
+    list(
+      'Reach me',
+      socialLinks.map((link) => `${link.text}: ${link.href}`)
+    )
+  );
+}
+
+function talk(): string {
+  return rows(
+    '# The conversation on the home page',
+    ...conversation.blocks.map(
+      (block) =>
+        `Q: ${block.question}\nA: ${block.sentences.map((s) => s.text).join(' ')}`
+    ),
+    list(
+      'Notes beside it',
+      conversation.notes.map((note) => `${note.group}: ${note.text}`)
+    )
+  );
+}
+
+function work(): string {
+  return rows(
+    '# Work, newest first',
+    ...getAllExperiences().map((role) =>
+      rows(
+        `## ${role.position}, ${role.company}`,
+        `${role.duration}. ${role.type}. ${role.location}.`,
+        role.description,
+        role.longDescription,
+        list('Did', role.responsibilities),
+        list('Results', role.achievements),
+        list('Not done yet', role.pending ?? []),
+        line('Used', role.technologies.join(', ')),
+        line('Link', role.link)
+      )
+    )
+  );
+}
+
+function projects(): string {
+  return rows(
+    '# Projects',
+    ...getOrderedProjects().map((project) =>
+      rows(
+        `## ${project.title} (${project.status})`,
+        project.description,
+        project.longDescription,
+        list('Does', project.features),
+        list('Hard parts', project.challenges),
+        list('Results', project.impact),
+        list('Not done yet', project.pending ?? []),
+        line('Built with', project.technologies.join(', ')),
+        line('Page', pageUrl(`/projects/${project.slug}`)),
+        line('Code', project.github),
+        line('Live', project.live ?? project.demo)
+      )
+    )
+  );
+}
+
+function writing(): string {
+  return rows(
+    '# Writing and talks',
+    ...getAllPosts().map(
+      (post) => `- ${post.title} (${post.kind}, ${post.date}): ${post.excerpt}`
+    )
+  );
+}
+
+let built = '';
+
+/**
+ * Everything the agent may answer from, as plain text: the About page, the
+ * home conversation and its notes, every role, every project, and the titles
+ * and summaries of the writing. Worked out once; the site only changes with
+ * a build.
+ */
+export function buildSiteContext(): string {
+  if (!built) {
+    built = [about(), talk(), work(), projects(), writing()].join('\n\n');
+  }
+  return built;
+}
