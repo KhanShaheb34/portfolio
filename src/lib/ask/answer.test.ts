@@ -80,7 +80,7 @@ test('the site is the instructions and the question is only a question', async (
   expect(system).toContain('Kaz Software');
   expect(system).not.toContain(question);
   expect(user).toContain(question);
-  expect(calls.at(0)?.maxOutputTokens).toBeLessThanOrEqual(300);
+  expect(calls.at(0)?.maxOutputTokens).toBe(1000);
 });
 
 test('a reply that is not the agreed shape is a failure, not an answer', async () => {

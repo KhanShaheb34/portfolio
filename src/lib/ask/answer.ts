@@ -5,8 +5,11 @@ import { type AskReply, finalize } from './schema';
 
 /** Through the Vercel AI Gateway: small and quick is enough for this. */
 const MODEL = 'anthropic/claude-haiku-5.5';
-/** Sixty words and three short notes fit well inside this; it also caps the cost. */
-const MAX_TOKENS = 300;
+/**
+ * A reply needs about 150. The rest is room: a reply cut off mid-way is not
+ * valid and the question fails, which a 300 cap did on the longer answers.
+ */
+const MAX_TOKENS = 1000;
 /** The box gives up after twenty seconds; give up first. */
 const TIMEOUT_MS = 15_000;
 const MAX_NOTE = 60;
