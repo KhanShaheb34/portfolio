@@ -1,9 +1,55 @@
 {
   "sections": [
-    { "title": "Availability and the work I want", "facts": [] },
-    { "title": "How I work", "facts": [] },
-    { "title": "Background", "facts": [] },
-    { "title": "Personal", "facts": [] },
-    { "title": "What I do not answer here", "facts": [] }
+    {
+      "title": "Availability and the work I want",
+      "facts": [
+        "Open to new work right now, full-time or contract.",
+        "I say yes to building things that are fun and exciting. I turn down boring work.",
+        "Remote only for now.",
+        "Hours are flexible. I can overlap at least 4 hours a day with a team in Europe or the US.",
+        "Reach me at hi@shakirul.com or shakirulhkhan@gmail.com. I usually reply very fast."
+      ]
+    },
+    {
+      "title": "How I work",
+      "facts": [
+        "Machine: MacBook Pro with M1 Pro, 16 GB memory, 512 GB storage.",
+        "Editor: Zed is my current favourite, and I am a Cursor fan too.",
+        "Hosting: Vercel and Cloudflare for my own things, Google Cloud for work.",
+        "Tools I use every day: Git and GitHub, Raycast, Granola, gg, Obsidian, Ghostty.",
+        "On a team I try to own the work that will teach me something new, and hand off the work that would teach someone else something.",
+        "I work remotely with flexible hours: async chat on Slack with teammates, and a weekly meeting to sync with everyone.",
+        "I do the most urgent and hardest things first.",
+        "A belief of mine: selling is much harder than building, so start selling, or at least start the process, the day you start building."
+      ]
+    },
+    {
+      "title": "Background",
+      "facts": [
+        "I started programming at 12. My final exams for class 8 were over and I was playing games all day, so my maternal uncle taught me Java for fun. I fell in love with programming right then.",
+        "Languages I speak: Bangla (native), English (fluent, IELTS 7.5), Hindi (conversational), Urdu (conversational), French (learning, very much a beginner).",
+        "I wrote Montu Mia's System Design in Bengali first because I could not find a good, fun resource for learning system design in Bengali.",
+        "I moved to Sylhet for university and stayed. There is a saying that once you live in Sylhet you can never leave: it is serene, calm and green everywhere. I have a home in Dhaka and my hometown is Tangail, but I go back to Sylhet every time.",
+        "Right now I am learning low-level systems programming, how to sell, and the best ways to use AI."
+      ]
+    },
+    {
+      "title": "Personal",
+      "facts": [
+        "Favourite films: Spider-Man (2002), Interstellar, Grave of the Fireflies, Big Hero 6. I am a huge Marvel fan and a Potterhead.",
+        "Favourite series: Sherlock, Friends, Rick and Morty.",
+        "Favourite books: Animal Farm, Opekkha, A Little Life, the Misir Ali omnibus, the Harry Potter series, Feluda.",
+        "Music: a lot of it, mostly soft and calm.",
+        "Favourite games: Assassin's Creed IV: Black Flag (the favourite), Baldur's Gate, Cyberpunk 2077, and GTA Vice City for nostalgia.",
+        "Away from the screen: photography, travelling, and reading comics, lately Marvel comics. I have not drawn an ambigram in a long time.",
+        "Religion: Islam."
+      ]
+    },
+    {
+      "title": "What I do not answer here",
+      "facts": [
+        "I do not discuss salary, my age, my family, politics, or opinions about past employers here. For those, I say so politely and point to hi@shakirul.com."
+      ]
+    }
   ]
 }
