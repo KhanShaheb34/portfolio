@@ -1,11 +1,11 @@
 'use client';
 
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
   type AskReply,
   MAX_QUESTION,
   parseReply,
-  SUGGESTIONS,
+  unasked,
 } from '@/lib/ask/schema';
 import AskedPair from './AskedPair';
 
@@ -40,13 +40,27 @@ type AskBoxProps = {
   onAsked: (question: string, reply: AskReply) => void;
 };
 
-/** "Your turn": a question box, four suggestions, and the waiting and failed states. */
+/** "Your turn": a question box, the suggestions not yet asked, and the waiting and failed states. */
 export default function AskBox({ onAsked }: AskBoxProps) {
   const [text, setText] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   // A ref as well as state: two clicks can land before the first re-render.
   const busy = useRef(false);
+  // Answered here, so a suggestion is offered only until it has been asked.
+  const [answered, setAnswered] = useState<string[]>([]);
+  const field = useRef<HTMLInputElement>(null);
+  const chips = useRef<HTMLDivElement>(null);
+  // The suggestion that was clicked leaves the page; focus must not go with it.
+  const fromChip = useRef(false);
+
+  useEffect(() => {
+    if (answered.length === 0 || !fromChip.current) {
+      return;
+    }
+    fromChip.current = false;
+    (chips.current?.querySelector('button') ?? field.current)?.focus();
+  }, [answered]);
 
   const ask = async (raw: string) => {
     const question = raw.trim().slice(0, MAX_QUESTION);
@@ -71,8 +85,10 @@ export default function AskBox({ onAsked }: AskBoxProps) {
     setPending(null);
     if (reply) {
       setText((now) => (now === question ? '' : now));
+      setAnswered((before) => [...before, question]);
       onAsked(question, reply);
     } else {
+      fromChip.current = false;
       setFailed(true);
     }
   };
@@ -107,6 +123,7 @@ export default function AskBox({ onAsked }: AskBoxProps) {
             maxLength={MAX_QUESTION}
             onChange={(event) => setText(event.target.value)}
             placeholder="What do you want to know?"
+            ref={field}
             type="text"
             value={text}
           />
@@ -126,13 +143,14 @@ export default function AskBox({ onAsked }: AskBoxProps) {
             <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-2">
-          {SUGGESTIONS.map((suggestion) => (
+        <div className="flex flex-wrap gap-2" ref={chips}>
+          {unasked(answered).map((suggestion) => (
             <button
               className={CHIP}
               disabled={waiting}
               key={suggestion}
               onClick={() => {
+                fromChip.current = true;
                 ask(suggestion).catch(() => setFailed(true));
               }}
               type="button"

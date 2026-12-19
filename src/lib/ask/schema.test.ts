@@ -1,5 +1,12 @@
 import { expect, test } from 'bun:test';
-import { finalize, OUT_OF_SCOPE, parseQuestion, parseReply } from './schema';
+import {
+  finalize,
+  OUT_OF_SCOPE,
+  parseQuestion,
+  parseReply,
+  SUGGESTIONS,
+  unasked,
+} from './schema';
 
 test('question is trimmed and bounded', () => {
   expect(parseQuestion({ question: '  What do you teach?  ' })).toEqual({
@@ -55,4 +62,11 @@ test('a reply from the wire is checked before it is shown', () => {
   expect(parseReply({ answer: 1, notes: [], inScope: true })).toBeNull();
   expect(parseReply({ answer: 'a', notes: [1], inScope: true })).toBeNull();
   expect(parseReply(null)).toBeNull();
+});
+
+test('a suggestion that was asked is not offered again', () => {
+  expect(unasked([])).toEqual(SUGGESTIONS);
+  expect(unasked(["what's your  stack", 'Something else?'])).toEqual(
+    SUGGESTIONS.slice(1)
+  );
 });

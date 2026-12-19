@@ -1950,6 +1950,42 @@ test.describe('ask box', () => {
     await expect(page.getByLabel(ASK_LABEL)).toHaveValue('');
   });
 
+  test('a suggestion goes away once it is answered, and focus stays in the box', async ({
+    page,
+  }) => {
+    await reply(page, HTTP_OK, {
+      answer: 'Kept short.',
+      notes: [],
+      inScope: true,
+    });
+    await page.goto('/');
+    const stack = page.getByRole('button', { name: "What's your stack?" });
+    await stack.click();
+    await expect(page.getByText('Kept short.')).toBeVisible();
+    await expect(stack).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'What was hard about Peaches?' })
+    ).toBeFocused();
+
+    // Typed by hand, in other clothes, it is the same question.
+    await page.getByLabel(ASK_LABEL).fill('what do you teach');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'What do you teach?' })
+    ).toHaveCount(0);
+  });
+
+  test('a suggestion that failed is still offered', async ({ page }) => {
+    await reply(page, HTTP_SERVER_ERROR);
+    await page.goto('/');
+    const stack = page.getByRole('button', { name: "What's your stack?" });
+    await stack.click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Not sent.' })
+    ).toBeVisible();
+    await expect(stack).toBeVisible();
+  });
+
   test('a failure keeps the question', async ({ page }) => {
     await reply(page, HTTP_SERVER_ERROR);
     await page.goto('/');

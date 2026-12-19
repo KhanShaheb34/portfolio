@@ -1,9 +1,22 @@
 import { answer } from '@/lib/ask/answer';
+import { type Cache, cacheOn } from '@/lib/ask/cache';
+import { buildSiteContext } from '@/lib/ask/context';
 import { handleAsk, summarize } from '@/lib/ask/handle';
-import { checkLimit } from '@/lib/ask/limit';
+import { checkLimit, store } from '@/lib/ask/limit';
 
 /** The model answers in a few seconds; never hold a request longer than this. */
 export const maxDuration = 30;
+
+let cache: Cache | null = null;
+
+/** Answers are kept in the same store that counts the questions. */
+function answersKept(): Cache | undefined {
+  const redis = store();
+  if (redis) {
+    cache ??= cacheOn(redis, buildSiteContext());
+  }
+  return cache ?? undefined;
+}
 
 /** See `handleAsk` for what comes back. */
 export function POST(request: Request) {
@@ -11,6 +24,7 @@ export function POST(request: Request) {
     enabled: process.env.ASK_ENABLED === '1',
     limit: checkLimit,
     answer,
+    cache: answersKept(),
     report: (error) => {
       // biome-ignore lint/suspicious/noConsole: the function log is the only record of why a question failed
       console.error('ask failed', summarize(error));

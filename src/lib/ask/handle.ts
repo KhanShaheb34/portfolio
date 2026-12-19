@@ -1,3 +1,4 @@
+import type { Cache } from './cache';
 import type { Verdict } from './limit';
 import { type AskReply, parseQuestion } from './schema';
 
@@ -10,6 +11,8 @@ export type Deps = {
   enabled: boolean;
   limit: (ip: string) => Promise<Verdict>;
   answer: (question: string) => Promise<AskReply>;
+  /** Answers already given. Without one, every question goes to the model. */
+  cache?: Cache;
   /** Where a failure is written down; the visitor only sees "Not sent." */
   report?: (error: unknown) => void;
 };
@@ -52,8 +55,26 @@ const refuse = (error: string, status: number) =>
   );
 
 /**
+ * The kept answer if there is one, else a new one, kept for next time. The
+ * cache only saves a call: when it fails, the question is still answered.
+ */
+async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
+  const kept = await deps.cache?.get(question).catch((error: unknown) => {
+    deps.report?.(error);
+    return null;
+  });
+  if (kept) {
+    return kept;
+  }
+  const reply = await deps.answer(question);
+  await deps.cache?.set(question, reply).catch(deps.report);
+  return reply;
+}
+
+/**
  * POST /api/ask { question } → 200 AskReply | 400 | 429 | 503.
- * Checked in order of cost: the body, the switch, the limits, then the model.
+ * Checked in order of cost: the body, the switch, the limits, the answers
+ * already given, then the model.
  * The box shows its "Not sent." line for anything but 200.
  */
 export async function handleAsk(
@@ -74,7 +95,7 @@ export async function handleAsk(
         ? refuse('unavailable', UNAVAILABLE)
         : refuse('too_many', TOO_MANY);
     }
-    const reply = await deps.answer(parsed.question);
+    const reply = await answerOnce(parsed.question, deps);
     return Response.json(reply, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     deps.report?.(error);

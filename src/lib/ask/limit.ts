@@ -54,14 +54,18 @@ function uncounted(count: Count): boolean {
 let connected: Windows | null = null;
 
 /** The store, under either pair of names Upstash gives a Vercel project. */
-function connect(): Windows | null {
+export function store(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token =
     process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-  if (!(url && token)) {
+  return url && token ? new Redis({ url, token }) : null;
+}
+
+function connect(): Windows | null {
+  const redis = store();
+  if (!redis) {
     return null;
   }
-  const redis = new Redis({ url, token });
   const window = (name: string, count: number, span: '1 m' | '1 d') =>
     new Ratelimit({
       redis,

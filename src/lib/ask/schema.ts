@@ -13,6 +13,24 @@ export const SUGGESTIONS = [
   'How do you use AI when you code?',
 ];
 
+const SPACES = /\s+/g;
+const CLOSING_MARKS = /[\s?!.]+$/;
+
+/** One question however it was typed: case, spacing and closing marks aside. */
+export function sameQuestion(question: string): string {
+  return question
+    .trim()
+    .toLowerCase()
+    .replace(SPACES, ' ')
+    .replace(CLOSING_MARKS, '');
+}
+
+/** The suggestions the visitor has not asked yet. */
+export function unasked(asked: string[]): string[] {
+  const done = new Set(asked.map(sameQuestion));
+  return SUGGESTIONS.filter((one) => !done.has(sameQuestion(one)));
+}
+
 export type AskReply = { answer: string; notes: string[]; inScope: boolean };
 
 type Parsed = { ok: true; question: string } | { ok: false };

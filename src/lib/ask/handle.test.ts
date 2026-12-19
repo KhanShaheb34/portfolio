@@ -96,3 +96,62 @@ test('a failure is written down by name and status, without what was sent', () =
   expect(summarize('boom')).toBe('unknown failure');
   expect(summarize(new Error('x'.repeat(500))).length).toBeLessThanOrEqual(210);
 });
+
+function memory(kept: AskReply | null = null) {
+  const seen: string[] = [];
+  return {
+    seen,
+    cache: {
+      get: (question: string) => {
+        seen.push(`get:${question}`);
+        return Promise.resolve(kept);
+      },
+      set: (question: string) => {
+        seen.push(`set:${question}`);
+        return Promise.resolve();
+      },
+    },
+  };
+}
+
+test('a question answered before does not go to the model again', async () => {
+  const kept: AskReply = { answer: 'Kept.', notes: [], inScope: true };
+  const { cache, seen } = memory(kept);
+  const d = deps({ cache });
+  const response = await handleAsk(ask({ question: 'Hi?' }), d);
+  expect(await response.json()).toEqual(kept);
+  expect(d.seen).toEqual(['limit:unknown']);
+  expect(seen).toEqual(['get:Hi?']);
+});
+
+test('a new answer is kept for the next visitor', async () => {
+  const { cache, seen } = memory();
+  const d = deps({ cache });
+  const response = await handleAsk(ask({ question: 'Hi?' }), d);
+  expect(await response.json()).toEqual(REPLY);
+  expect(d.seen).toEqual(['limit:unknown', 'answer:Hi?']);
+  expect(seen).toEqual(['get:Hi?', 'set:Hi?']);
+});
+
+test('a kept answer still counts against the limits', async () => {
+  const { cache, seen } = memory(REPLY);
+  const d = deps({
+    cache,
+    limit: () => Promise.resolve({ ok: false, reason: 'ip' }),
+  });
+  expect((await handleAsk(ask({ question: 'Hi?' }), d)).status).toBe(429);
+  expect(seen).toEqual([]);
+});
+
+test('a store that cannot remember does not stop an answer', async () => {
+  const reported: unknown[] = [];
+  const broken = () => Promise.reject(new Error('store down'));
+  const d = deps({
+    cache: { get: broken, set: broken },
+    report: (error) => reported.push(error),
+  });
+  const response = await handleAsk(ask({ question: 'Hi?' }), d);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(REPLY);
+  expect(reported).toHaveLength(2);
+});
