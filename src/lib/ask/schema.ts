@@ -4,7 +4,7 @@ export const MAX_QUESTION = 300;
 const MAX_NOTES = 3;
 
 export const OUT_OF_SCOPE =
-  "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.";
+  "I don't have an answer to that one. Try one of the questions below, or write to hi@shakirul.com.";
 
 export const SUGGESTIONS = [
   "What's your stack?",

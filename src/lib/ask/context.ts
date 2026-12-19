@@ -1,3 +1,4 @@
+import askNotes from '@/data/ask-notes.json' with { type: 'json' };
 import portfolio from '@/data/portfolio.json' with { type: 'json' };
 import { getAllPosts } from '@/lib/blog';
 import { conversation } from '@/lib/conversation';
@@ -108,17 +109,50 @@ function writing(): string {
   );
 }
 
+type NoteSection = { title: string; facts: string[] };
+
+/**
+ * Facts that are true of me but have no page: src/data/ask-notes.json.
+ * Everything in that file can reach a visitor, so it holds nothing private.
+ */
+export function notesText(sections: NoteSection[]): string {
+  const filled = sections
+    .map(({ title, facts }) => ({
+      title,
+      facts: facts.map((fact) => fact.trim()).filter(Boolean),
+    }))
+    .filter(({ facts }) => facts.length > 0);
+  if (filled.length === 0) {
+    return '';
+  }
+  return rows(
+    '# More about me, not on the site',
+    ...filled.map(({ title, facts }) =>
+      rows(`## ${title}`, ...facts.map((fact) => `- ${fact}`))
+    )
+  );
+}
+
 let built = '';
 
 /**
  * Everything the agent may answer from, as plain text: the About page, the
- * home conversation and its notes, every role, every project, and the titles
- * and summaries of the writing. Worked out once; the site only changes with
+ * home conversation and its notes, every role, every project, the titles and
+ * summaries of the writing, and the personal notes. Worked out once; the site only changes with
  * a build.
  */
 export function buildSiteContext(): string {
   if (!built) {
-    built = [about(), talk(), work(), projects(), writing()].join('\n\n');
+    built = [
+      about(),
+      talk(),
+      work(),
+      projects(),
+      writing(),
+      notesText(askNotes.sections),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
   return built;
 }

@@ -3,7 +3,7 @@ import { type AskReply, parseReply, sameQuestion } from './schema';
 
 /** A week: long enough to spare the model, short enough to outgrow a poor answer. */
 const KEEP_SECONDS = 604_800;
-/** An hour for "I can only answer from the site": the model may have judged a fair question wrongly. */
+/** An hour for "I don't have an answer": the model may have judged a fair question wrongly. */
 const KEEP_REFUSAL_SECONDS = 3600;
 const HASH_LENGTH = 16;
 

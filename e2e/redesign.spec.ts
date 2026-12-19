@@ -40,7 +40,7 @@ const ZONE = 'Asia/Dhaka';
 const clockAt = (hhmm: string) => new Date(`2026-12-08T${hhmm}:00+06:00`);
 const ASK_LABEL = 'Your turn. Ask something.';
 const OUT_OF_SCOPE =
-  "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.";
+  "I don't have an answer to that one. Try one of the questions below, or write to hi@shakirul.com.";
 const SLOW_REPLY_MS = 500;
 const AWAY_REPLY_MS = 1500;
 const STALL_TIMEOUT_MS = 15_000;
@@ -2021,7 +2021,7 @@ test.describe('ask box', () => {
     await page.getByLabel(ASK_LABEL).fill('What is your favourite film?');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
     await expect(
-      page.getByText("I can only answer from what's on this site.")
+      page.getByText("I don't have an answer to that one.")
     ).toBeVisible();
     await expect(page.getByText('You asked', { exact: true })).toHaveCount(0);
   });

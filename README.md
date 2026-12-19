@@ -229,6 +229,11 @@ is hidden or answers "Not sent.", and the rest of the site is unaffected.
 Limits live in `src/lib/ask/limit.ts`: 5 questions a minute and 30 a day per
 address, 500 a day for the whole site. Set a budget on the gateway as well.
 
+The box answers from the site's own content plus `src/data/ask-notes.json`:
+short first-person facts that have no page. Anything in that file can reach a
+visitor, so keep private details out of it. Answers are kept in the store for
+a week; editing the site or the notes forgets them.
+
 ## 🧪 Development
 
 ### Available Scripts

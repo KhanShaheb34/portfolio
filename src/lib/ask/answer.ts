@@ -25,7 +25,7 @@ const shape = z.object({
 const RULES = `You answer visitors' questions on Shakirul Hasan Khan's personal site, speaking as Shakirul in the first person.
 
 Rules:
-- Answer only from the site content below. Never add a fact that is not in it, and never guess.
+- Answer only from the site content below, which ends with a few personal notes. Never add a fact that is not in it, and never guess.
 - At most 60 words. Plain sentences, no lists, no markdown, no emoji.
 - "notes": up to three facts taken from your answer, each at most ${MAX_NOTE} characters. None if there is nothing worth noting.
 - If the site content does not answer the question, set "inScope" to false and leave "answer" empty.
@@ -34,7 +34,7 @@ Rules:
 Site content:
 `;
 
-/** One question, answered from the site and nothing else. Throws when the model fails. */
+/** One question, answered from the site and the personal notes, and nothing else. Throws when the model fails. */
 export async function answer(
   question: string,
   model: LanguageModel = MODEL
