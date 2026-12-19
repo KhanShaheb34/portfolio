@@ -1,28 +1,8 @@
+import { postMeta } from '@/lib/share';
 import Image from "next/image";
 import coverImage from "./why-not-px.webp";
 
-export const metadata = {
-  title: "Why Should You Not Use px? | Shakirul Hasan Khan",
-  description:
-    "Fixed px sizes don't follow the root font size. rem does. em follows its parent.",
-  openGraph: {
-    title: "Why Should You Not Use px?",
-    description:
-      "Fixed px sizes don't follow the root font size. rem does. em follows its parent.",
-    type: "article",
-    publishedTime: "2024-01-10",
-    authors: ["Shakirul Hasan Khan"],
-    tags: ["css", "ui", "design", "guidelines"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: "@shaakirul",
-    creator: "@shaakirul",
-    title: "Why Should You Not Use px?",
-    description:
-      "Fixed px sizes don't follow the root font size. rem does. em follows its parent.",
-  },
-};
+export const metadata = postMeta('why-not-px');
 
 Using px or pixels in CSS sizing is generally not recommended.
 This document explores alternative units of measurement that can be employed instead of px.

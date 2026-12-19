@@ -29,6 +29,7 @@ export default defineConfig({
     env: {
       ...process.env,
       EXPOSE_TESTING_API: '1',
+      ASK_ENABLED: '1',
     },
   },
 });
