@@ -17,6 +17,8 @@ export type Deps = {
    * handler's guard: a store that cannot be opened is a 503, not a crash.
    */
   cache?: () => Cache | undefined;
+  /** How long a kept answer is waited for, read or written. */
+  cacheWaitMs?: number;
   /** Where a failure is written down; the visitor only sees "Not sent." */
   report?: (error: unknown) => void;
 };
@@ -57,25 +59,43 @@ const refuse = (error: string, status: number) =>
     { status, headers: { 'cache-control': 'no-store' } }
   );
 
+/** The store answers in tens of milliseconds; past this it is not going to. */
+const CACHE_WAIT_MS = 2000;
+
+/** The promise, or a rejection once it has taken too long. */
+function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timed out')), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 /**
  * The kept answer if there is one, else a new one, kept for next time. The
- * cache only saves a call: when it fails, the question is still answered.
+ * cache only saves a call: when it fails or hangs, the question is still
+ * answered.
  */
 async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
   const cache = deps.cache?.();
+  const wait = deps.cacheWaitMs ?? CACHE_WAIT_MS;
   // The store's own error can quote the command it was running, reply and
   // all, so a fixed line is reported in its place.
-  const kept = await cache?.get(question).catch(() => {
-    deps.report?.(new Error('answer cache read failed'));
-    return null;
-  });
+  const kept = cache
+    ? await within(cache.get(question), wait).catch(() => {
+        deps.report?.(new Error('answer cache read failed'));
+        return null;
+      })
+    : null;
   if (kept) {
     return kept;
   }
   const reply = await deps.answer(question);
-  await cache?.set(question, reply).catch(() => {
-    deps.report?.(new Error('answer cache write failed'));
-  });
+  if (cache) {
+    await within(cache.set(question, reply), wait).catch(() => {
+      deps.report?.(new Error('answer cache write failed'));
+    });
+  }
   return reply;
 }
 

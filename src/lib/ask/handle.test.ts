@@ -180,3 +180,23 @@ test('a store that cannot remember does not stop an answer', async () => {
     'Error: answer cache write failed',
   ]);
 });
+
+test('a store that never answers is given up on, and the question is still answered', async () => {
+  const reported: unknown[] = [];
+  const stalled = () =>
+    new Promise<never>(() => {
+      // Never settles, as a hung connection would not.
+    });
+  const d = deps({
+    cache: () => ({ get: stalled, set: stalled }),
+    cacheWaitMs: 10,
+    report: (error) => reported.push(error),
+  });
+  const response = await handleAsk(ask({ question: 'Hi?' }), d);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(REPLY);
+  expect(reported.map(String)).toEqual([
+    'Error: answer cache read failed',
+    'Error: answer cache write failed',
+  ]);
+});
