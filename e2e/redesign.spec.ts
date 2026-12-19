@@ -1812,12 +1812,12 @@ test.describe('footer', () => {
     await hills.scrollIntoViewIfNeeded();
     await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // Read in the same breath as the click: a replay would say "growing".
-    const after = await hills.evaluate((canvas: HTMLCanvasElement) => {
-      canvas.click();
-      return canvas.dataset.hills;
-    });
-    expect(after).toBe('grown');
+    // The caption is now plain text and tapping it cannot restart growth.
+    await expect(
+      page.getByRole('button', { name: 'Grow the hills again' })
+    ).toHaveCount(0);
+    await page.getByText('Tea hills, Sylhet').click();
+    await expect(hills).toHaveAttribute('data-hills', 'grown');
     await expect(page.getByTestId('footer-sky')).toHaveAttribute(
       'data-clouds',
       'out'
@@ -1832,7 +1832,7 @@ test.describe('footer', () => {
     await hills.scrollIntoViewIfNeeded();
     await expect(hills).toHaveAttribute('data-hills', 'grown', GROWN);
     // Replay, then ask for stillness in the same breath.
-    await hills.click();
+    await page.getByRole('button', { name: 'Grow the hills again' }).click();
     await expect(hills).toHaveAttribute('data-hills', 'growing');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(hills).toHaveAttribute('data-hills', 'grown', {
@@ -2357,7 +2357,23 @@ test.describe('home sky', () => {
     await context.close();
   });
 
-  for (const width of [1100, 1440, 1920]) {
+  test('the sky stays above the title on narrow tablets', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const sky = page.getByTestId('hero-sky');
+    for (const width of [761, 820, 900, 1023]) {
+      await page.setViewportSize({ width, height: 1024 });
+      await expect(sky).toBeVisible();
+      const strip = await boxOf(sky);
+      const header = await boxOf(page.getByRole('banner'));
+      const title = await boxOf(page.locator('h1'));
+      expect(strip.y).toBeGreaterThanOrEqual(header.y + header.height);
+      expect(strip.y + strip.height).toBeLessThan(title.y);
+      expect((await painted(page, 'cloud-58')).count).toBeGreaterThan(100);
+    }
+  });
+
+  for (const width of [1024, 1079, 1100, 1440, 1920]) {
     test(`at ${width}px the sky starts a small gap after the words and keeps clear of the controls`, async ({
       page,
     }) => {
@@ -2662,8 +2678,8 @@ test.describe('footer sky', () => {
     ).toBe(true);
     expect(birdsOf(out)?.animations.map((a) => a.iterations)).toEqual([1]);
 
-    // A click on the hills replays the lot in the same order.
-    await hills.click();
+    // A click on the caption replays the lot in the same order.
+    await page.getByRole('button', { name: 'Grow the hills again' }).click();
     await expect(hills).toHaveAttribute('data-hills', 'growing');
     await expect(sky).toHaveAttribute('data-clouds', 'waiting');
     expect(await cloudDots(page)).toBe(0);
@@ -2716,7 +2732,7 @@ test.describe('footer sky', () => {
     await expect(sky).toBeInViewport({ ratio: 0.9 });
     await expect(sky).toHaveAttribute('data-seen', '');
     // A replay holds them back again until the clouds are out.
-    await hills.click({ position: { x: 40, y: 20 } });
+    await page.getByRole('button', { name: 'Grow the hills again' }).click();
     await expect(sky).not.toHaveAttribute('data-seen', '');
     await expect(sky).toHaveAttribute('data-seen', '', GROWN);
   });
@@ -2753,17 +2769,15 @@ test.describe('footer sky', () => {
     expect(stacking.hills).toBeGreaterThan(stacking.sky);
     // The two captions stay on top of the picture, readable.
     const onTop = await page.evaluate(() =>
-      [...document.querySelectorAll('footer canvas[role="img"] ~ p')].map(
-        (chip) => {
-          const box = chip.getBoundingClientRect();
-          return (
-            document.elementFromPoint(
-              box.left + box.width / 2,
-              box.top + box.height / 2
-            ) === chip
-          );
-        }
-      )
+      [...document.querySelectorAll('footer [data-chip]')].map((chip) => {
+        const box = chip.getBoundingClientRect();
+        return (
+          document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2
+          ) === chip
+        );
+      })
     );
     expect(onTop).toEqual([true, true]);
     // It takes no room: the picture is the height it always was.

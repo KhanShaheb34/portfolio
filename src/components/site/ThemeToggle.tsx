@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { minutesOf } from '@/lib/sky';
 import {
+  chooseTime,
   DARK_SYSTEM,
+  hasChoice,
   shownTime,
   showTime,
   THEME_EVENT,
-  THEME_KEY,
+  unchosen,
 } from '@/lib/theme';
-import { fromStored, lookFor, TIMES, type TimeOfDay } from '@/lib/time-of-day';
+import { TIMES, type TimeOfDay } from '@/lib/time-of-day';
 
 import { useDismiss } from './useDismiss';
 
@@ -25,37 +26,6 @@ const FOLLOW = 'follow';
 type Option = TimeOfDay | typeof FOLLOW;
 const OPTIONS: Option[] = [FOLLOW, ...TIMES];
 
-/** The visitor's stored choice, or null when there is none or storage is blocked. */
-function chosen(): TimeOfDay | null {
-  try {
-    return fromStored(window.localStorage.getItem(THEME_KEY));
-  } catch {
-    return null;
-  }
-}
-
-/** The look with no choice made: night for a dark system, else by the clock. */
-function unchosen(): TimeOfDay {
-  return lookFor(
-    null,
-    window.matchMedia(DARK_SYSTEM).matches,
-    minutesOf(new Date())
-  );
-}
-
-/** Keep a choice, or with null forget it. Blocked storage is not an error. */
-function store(time: TimeOfDay | null) {
-  try {
-    if (time) {
-      window.localStorage.setItem(THEME_KEY, time);
-    } else {
-      window.localStorage.removeItem(THEME_KEY);
-    }
-  } catch {
-    // Storage is blocked: the choice lasts for this page only.
-  }
-}
-
 /**
  * The look of the site: four times of day, or following the clock. The
  * button shows the look in force and opens a small list of the five options.
@@ -63,13 +33,6 @@ function store(time: TimeOfDay | null) {
  * clock; a choice is stored and applied before the first paint (see
  * theme.ts), and "Follow the clock" forgets it.
  */
-/**
- * Set by a choice. It keeps the choice for as long as the site is open even
- * when storage is blocked and nothing can be read back. Shared by every
- * header: pages kept in the background each have their own button.
- */
-const session = { picked: false };
-
 export default function ThemeToggle() {
   // The server cannot know the time; the real one arrives after mount. Until
   // then the styles pick the icon from <html data-time>, so nothing flashes.
@@ -81,14 +44,15 @@ export default function ThemeToggle() {
   const panel = useId();
 
   useEffect(() => {
-    const sync = () => setTime(shownTime());
+    const sync = () => {
+      setTime(shownTime());
+      setFollowing(!hasChoice());
+    };
     sync();
-    // A choice made on an earlier page counts even where it could not be stored.
-    setFollowing(!(session.picked || chosen()));
     window.addEventListener(THEME_EVENT, sync);
     // With no choice made, keep up with the clock and the system setting.
     const follow = () => {
-      if (!(session.picked || chosen() || document.hidden)) {
+      if (!(hasChoice() || document.hidden)) {
         showTime(unchosen());
       }
     };
@@ -122,10 +86,8 @@ export default function ThemeToggle() {
 
   const choose = (option: Option) => {
     const follows = option === FOLLOW;
-    session.picked = !follows;
     setFollowing(follows);
-    store(follows ? null : option);
-    showTime(follows ? unchosen() : option);
+    chooseTime(follows ? null : option);
   };
 
   const current: Option = following ? FOLLOW : (time ?? FOLLOW);

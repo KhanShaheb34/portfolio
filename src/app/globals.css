@@ -574,7 +574,7 @@
     display: none;
   }
 
-  @media (min-width: 1080px) {
+  @media (min-width: 1024px) {
     .hero-sky {
       display: block;
       position: absolute;
@@ -611,10 +611,46 @@
     }
   }
 
+  @media (1024px <= width < 1080px) {
+    .hero-sky {
+      --birds-time: 20s;
+      --birds-wait: -3s;
+    }
+
+    :where(.hero-sky) .sky-cloud {
+      --drift-end: 133.333cqw;
+      scale: 0.75;
+      transform-origin: 0 0;
+    }
+  }
+
   /* The opening and the footer use identical landscape dimensions. */
   .tea-hills {
     width: 100%;
     height: clamp(280px, 27vw, 400px);
+  }
+
+  /* A single hint on touchscreens, once the disc has finished forming. */
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    .tea-hills[data-hills="grown"] ~ .hill-light::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      opacity: 0;
+      animation: light-hint 1.4s ease-out 0.25s;
+    }
+  }
+
+  @keyframes light-hint {
+    20% {
+      opacity: 0.28;
+    }
+    to {
+      opacity: 0;
+      scale: 1.45;
+    }
   }
 
   /* The sky over the footer hills, on every page and at every width. It
@@ -659,6 +695,11 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .sky-cloud,
+    .sky-birds {
+      transition: translate 580ms ease-out;
+    }
+
     .sky-cloud {
       animation: cloud-drift var(--drift) linear var(--head-start) infinite;
     }

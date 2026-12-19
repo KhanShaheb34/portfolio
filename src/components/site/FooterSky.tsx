@@ -35,8 +35,7 @@ const LOOK: SkyLook = {
  * Clouds and birds over the footer hills, on every page: four clouds on a
  * wide screen, two on a phone, and a flock that crosses once. They keep the
  * hills' order: the sky is empty while the hills grow, then the clouds grow
- * in dot by dot, then they start to drift and the birds set off. A click on
- * the hills replays all of it. It lies behind the
+ * in dot by dot, then they start to drift and the birds set off. The caption replays it. It lies behind the
  * hills canvas, whose sky is see-through, so the sun, the moon and the hills
  * are always drawn over it and it never touches the hills' own dots.
  */
