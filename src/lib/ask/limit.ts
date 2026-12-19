@@ -8,7 +8,8 @@ const SITE_PER_DAY = 500;
 /** One key for the whole site's allowance. */
 const EVERYONE = 'all';
 
-type Window = { limit: (key: string) => Promise<{ success: boolean }> };
+type Count = { success: boolean; reason?: string };
+type Window = { limit: (key: string) => Promise<Count> };
 export type Windows = { minute: Window; day: Window; site: Window };
 
 /** `off`: no store is set up, so nothing can be counted and nothing is answered. */
@@ -22,15 +23,32 @@ export type Verdict =
  */
 export async function judge(ip: string, windows: Windows): Promise<Verdict> {
   const minute = await windows.minute.limit(ip);
+  if (uncounted(minute)) {
+    return { ok: false, reason: 'off' };
+  }
   if (!minute.success) {
     return { ok: false, reason: 'ip' };
   }
   const day = await windows.day.limit(ip);
+  if (uncounted(day)) {
+    return { ok: false, reason: 'off' };
+  }
   if (!day.success) {
     return { ok: false, reason: 'ip' };
   }
   const site = await windows.site.limit(EVERYONE);
+  if (uncounted(site)) {
+    return { ok: false, reason: 'off' };
+  }
   return site.success ? { ok: true } : { ok: false, reason: 'global' };
+}
+
+/**
+ * The library lets a question through when the store is slow to answer. A
+ * question that was not counted is not answered.
+ */
+function uncounted(count: Count): boolean {
+  return count.reason === 'timeout';
 }
 
 let connected: Windows | null = null;

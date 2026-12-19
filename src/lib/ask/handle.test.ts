@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type Deps, handleAsk } from './handle';
+import { type Deps, handleAsk, summarize } from './handle';
 import type { AskReply } from './schema';
 
 const REPLY: AskReply = { answer: 'Yes.', notes: ['A fact'], inScope: true };
@@ -82,4 +82,17 @@ test('a limiter or a model that throws is 503, never a crash', async () => {
   expect((await handleAsk(ask({ question: 'Hi?' }), noLimit)).status).toBe(503);
   const noModel = deps({ answer: () => Promise.reject(new Error('model')) });
   expect((await handleAsk(ask({ question: 'Hi?' }), noModel)).status).toBe(503);
+});
+
+test('a failure is written down by name and status, without what was sent', () => {
+  const error = Object.assign(new Error('Free tier users do not have access'), {
+    name: 'GatewayError',
+    statusCode: 403,
+    requestBodyValues: { prompt: 'what a visitor typed' },
+    cause: new Error('the whole response body'),
+  });
+  const line = summarize(error);
+  expect(line).toBe('GatewayError 403: Free tier users do not have access');
+  expect(summarize('boom')).toBe('unknown failure');
+  expect(summarize(new Error('x'.repeat(500))).length).toBeLessThanOrEqual(210);
 });

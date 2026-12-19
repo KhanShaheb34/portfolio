@@ -14,6 +14,23 @@ export type Deps = {
   report?: (error: unknown) => void;
 };
 
+const MAX_REASON = 200;
+
+/**
+ * One line for the log: what failed and with which status. The error itself
+ * carries the visitor's question and the model's reply, which stay out.
+ */
+export function summarize(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return 'unknown failure';
+  }
+  const status =
+    'statusCode' in error && typeof error.statusCode === 'number'
+      ? ` ${error.statusCode}`
+      : '';
+  return `${error.name}${status}: ${error.message.slice(0, MAX_REASON)}`;
+}
+
 async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json();

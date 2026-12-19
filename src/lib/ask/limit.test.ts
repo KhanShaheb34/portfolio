@@ -44,3 +44,14 @@ test('the whole site has a daily allowance', async () => {
     reason: 'global',
   });
 });
+
+test('a count that timed out is a refusal, not a pass', async () => {
+  const slow = {
+    limit: () => Promise.resolve({ success: true, reason: 'timeout' }),
+  };
+  const fine = { limit: () => Promise.resolve({ success: true }) };
+  for (const stuck of ['minute', 'day', 'site'] as const) {
+    const all = { minute: fine, day: fine, site: fine, [stuck]: slow };
+    expect(await judge('1.2.3.4', all)).toEqual({ ok: false, reason: 'off' });
+  }
+});
