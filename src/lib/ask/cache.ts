@@ -3,6 +3,8 @@ import { type AskReply, parseReply, sameQuestion } from './schema';
 
 /** A week: long enough to spare the model, short enough to outgrow a poor answer. */
 const KEEP_SECONDS = 604_800;
+/** An hour for "I can only answer from the site": the model may have judged a fair question wrongly. */
+const KEEP_REFUSAL_SECONDS = 3600;
 const HASH_LENGTH = 16;
 
 /** Answers already given, so the same question does not go to the model twice. */
@@ -38,7 +40,9 @@ export function cacheOn(shelf: Shelf, context: string): Cache {
     get: async (question) =>
       parseReply(await shelf.get(keyFor(question, context))),
     set: async (question, reply) => {
-      await shelf.set(keyFor(question, context), reply, { ex: KEEP_SECONDS });
+      await shelf.set(keyFor(question, context), reply, {
+        ex: reply.inScope ? KEEP_SECONDS : KEEP_REFUSAL_SECONDS,
+      });
     },
   };
 }

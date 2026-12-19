@@ -153,5 +153,9 @@ test('a store that cannot remember does not stop an answer', async () => {
   const response = await handleAsk(ask({ question: 'Hi?' }), d);
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(REPLY);
-  expect(reported).toHaveLength(2);
+  // The store's own error can quote the command, reply included: not logged.
+  expect(reported.map(String)).toEqual([
+    'Error: answer cache read failed',
+    'Error: answer cache write failed',
+  ]);
 });

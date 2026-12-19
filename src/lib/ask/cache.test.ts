@@ -47,3 +47,13 @@ test('something in the store that is not a reply is not an answer', async () => 
   redis.kept.set(keyFor('Hi?', 'site'), { answer: 5 });
   expect(await cacheOn(redis, 'site').get('Hi?')).toBeNull();
 });
+
+test('a refusal is kept for an hour only, in case it was a wrong call', async () => {
+  const redis = shelf();
+  await cacheOn(redis, 'site').set('Hi?', {
+    answer: 'x',
+    notes: [],
+    inScope: false,
+  });
+  expect(redis.lifetimes).toEqual([3600]);
+});

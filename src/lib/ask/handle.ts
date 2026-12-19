@@ -59,15 +59,19 @@ const refuse = (error: string, status: number) =>
  * cache only saves a call: when it fails, the question is still answered.
  */
 async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
-  const kept = await deps.cache?.get(question).catch((error: unknown) => {
-    deps.report?.(error);
+  // The store's own error can quote the command it was running, reply and
+  // all, so a fixed line is reported in its place.
+  const kept = await deps.cache?.get(question).catch(() => {
+    deps.report?.(new Error('answer cache read failed'));
     return null;
   });
   if (kept) {
     return kept;
   }
   const reply = await deps.answer(question);
-  await deps.cache?.set(question, reply).catch(deps.report);
+  await deps.cache?.set(question, reply).catch(() => {
+    deps.report?.(new Error('answer cache write failed'));
+  });
   return reply;
 }
 
