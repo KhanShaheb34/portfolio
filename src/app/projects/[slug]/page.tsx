@@ -18,7 +18,7 @@ import {
   impactLines,
   type Project,
 } from '@/lib/projects';
-import { shareMeta } from '@/lib/share';
+import { NOT_THERE, shareMeta } from '@/lib/share';
 
 type ProjectPageProps = {
   params: Promise<{
@@ -139,8 +139,8 @@ export async function generateMetadata({ params }: ProjectPageProps) {
   if (!project) {
     return {
       title: 'Project Not Found',
-      // The layout says "index"; a page that is not there must not.
-      robots: { index: false, follow: false },
+      // The layout says "index" and gives the home page's address.
+      ...NOT_THERE,
     };
   }
 

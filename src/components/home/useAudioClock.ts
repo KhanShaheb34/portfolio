@@ -187,6 +187,11 @@ export function useAudioClock(fallback: number): AudioClock {
 
   const begin = useCallback(() => {
     // A new attempt: an earlier failure may have been a dropped connection.
+    // An element that failed keeps its error until it is told to load again.
+    const audio = audioRef.current;
+    if (audio && (state.current.failed || audio.error)) {
+      audio.load();
+    }
     const now = clock();
     state.current = {
       base: 0,

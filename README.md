@@ -124,7 +124,7 @@ My personal site. Every page is a short conversation on the left that becomes no
 │   │   ├── manifest.ts        # PWA manifest
 │   │   ├── sitemap.ts         # Dynamic sitemap
 │   │   ├── robots.ts          # Robots.txt
-│   │   └── opengraph-image.tsx # OG image generator
+│   │   └── share/[name]/route.tsx # Link preview pictures
 │   │
 │   ├── components/            # React components
 │   │   ├── home/              # Home conversation: playback, listen mode, notes
@@ -300,7 +300,7 @@ This is a standard Next.js application and can be deployed to:
 3. **Modify colors** in `src/app/globals.css`
 4. **Replace blog posts** in `src/app/posts/`
 5. **Update metadata** in `src/app/layout.tsx`
-6. **Update OG image** in `src/app/opengraph-image.tsx`
+6. **Update the link preview pictures** in `src/lib/share.ts` and `src/app/share/[name]/route.tsx`
 7. **Deploy** to your hosting provider
 
 ### Design Customization

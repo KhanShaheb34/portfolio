@@ -1708,7 +1708,9 @@ test.describe('listen mode', () => {
     await expect(page.locator('[data-seg][data-state="f"]').nth(3)).toBeVisible(
       { timeout: STALL_TIMEOUT_MS }
     );
-    await expect(page.getByTestId('status')).toHaveText('Speaking');
+    await expect(page.getByTestId('status')).toHaveText(
+      'Playing without sound'
+    );
     // The timer has taken over, so the voice must not start up again out of step.
     expect(await audio.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
   });

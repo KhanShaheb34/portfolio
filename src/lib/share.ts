@@ -15,6 +15,19 @@ export const SITE_NAME = 'Shakirul Hasan Khan';
 const HANDLE = '@shaakirul';
 export const CARD_SIZE = { width: 1200, height: 630 };
 
+/**
+ * For a page that is not there. Left alone it would inherit the home page's
+ * address, link preview and "index" from the layout, and so pass itself off
+ * as a copy of the home page.
+ */
+export const NOT_THERE: Metadata = {
+  description: null,
+  robots: { index: false, follow: false },
+  alternates: null,
+  openGraph: null,
+  twitter: null,
+};
+
 /** The full address of a page: "/" is the bare site address. */
 export function pageUrl(path: string): string {
   return path === '/' ? SITE_URL : `${SITE_URL}${path}`;

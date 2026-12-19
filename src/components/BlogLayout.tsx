@@ -9,6 +9,7 @@ import Transcript from '@/components/transcript/Transcript';
 import { type BlogPostMeta, getNextPost } from '@/lib/blog';
 import { formatLongDate } from '@/lib/dates';
 import { getProjectBySlug } from '@/lib/projects';
+import { pageUrl } from '@/lib/share';
 
 type BlogLayoutProps = {
   post: BlogPostMeta;
@@ -23,7 +24,7 @@ function listWords(items: string[]): string {
 }
 
 export default function BlogLayout({ post, children }: BlogLayoutProps) {
-  const postUrl = `https://shakirul.com/posts/${post.slug}`;
+  const postUrl = pageUrl(`/posts/${post.slug}`);
   const next = getNextPost(post.slug);
   const montu = getProjectBySlug('montu-mia');
   const published = formatLongDate(post.date);

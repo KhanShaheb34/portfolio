@@ -16,7 +16,7 @@ import {
   getExperienceSlugs,
   getNextExperience,
 } from '@/lib/experiences';
-import { shareMeta } from '@/lib/share';
+import { NOT_THERE, shareMeta } from '@/lib/share';
 
 type WorkPageProps = {
   params: Promise<{ slug: string }>;
@@ -31,8 +31,8 @@ export async function generateMetadata({
   if (!experience) {
     return {
       title: 'Work not found',
-      // The layout says "index"; a page that is not there must not.
-      robots: { index: false, follow: false },
+      // The layout says "index" and gives the home page's address.
+      ...NOT_THERE,
     };
   }
 

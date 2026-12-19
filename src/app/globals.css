@@ -408,6 +408,12 @@
     }
   }
 
+  /* The same when the scripts were asked for and never came: the demo on a
+     project page, and the links to it. See NAV_FALLBACK_SCRIPT. */
+  html[data-static] :is(.needs-scripts, #demo) {
+    display: none;
+  }
+
   /* Home conversation: a line is waiting (w), being spoken (s) or final (f). */
   /* Only the opacity is animated. Animating the blur as well made the browser
      re-blur every line on every frame, which is slow on a phone. */

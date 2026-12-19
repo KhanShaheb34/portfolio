@@ -142,9 +142,35 @@ function picture(card: Card) {
   );
 }
 
+/**
+ * Until the next build a picture never changes, so anything in front of the
+ * site may keep it: a link preview that is slow to arrive is dropped.
+ */
+const KEEP =
+  'public, max-age=3600, s-maxage=31536000, stale-while-revalidate=86400';
+
 /** One picture per page, made when the site is built. */
 export function generateStaticParams() {
   return Object.keys(allCards()).map((name) => ({ name }));
+}
+
+/**
+ * The finished PNG, as base64 so it can be stored. Drawing takes a second or
+ * more; storing it is what makes the build keep each picture.
+ */
+async function drawn(name: string): Promise<string | null> {
+  'use cache';
+  const cards = allCards();
+  const card = Object.hasOwn(cards, name) ? cards[name] : null;
+  if (!card) {
+    return null;
+  }
+  const image = await new ImageResponse(picture(card), CARD_SIZE).arrayBuffer();
+  // Thousands of dots make a heavy file; chat apps skip pictures that are.
+  const png = await sharp(Buffer.from(image))
+    .png({ palette: true, colours: COLOURS, dither: 0 })
+    .toBuffer();
+  return png.toString('base64');
 }
 
 export async function GET(
@@ -152,17 +178,12 @@ export async function GET(
   { params }: { params: Promise<{ name: string }> }
 ) {
   const { name } = await params;
-  const cards = allCards();
-  const card = Object.hasOwn(cards, name) ? cards[name] : null;
-  if (!card) {
+  // Only real names reach the store, so made-up ones cannot fill it.
+  const png = Object.hasOwn(allCards(), name) ? await drawn(name) : null;
+  if (!png) {
     return new Response('Not found', { status: NOT_FOUND });
   }
-  const drawn = await new ImageResponse(picture(card), CARD_SIZE).arrayBuffer();
-  // Thousands of dots make a heavy file; chat apps skip pictures that are.
-  const png = await sharp(Buffer.from(drawn))
-    .png({ palette: true, colours: COLOURS, dither: 0 })
-    .toBuffer();
-  return new Response(new Uint8Array(png), {
-    headers: { 'Content-Type': 'image/png' },
+  return new Response(new Uint8Array(Buffer.from(png, 'base64')), {
+    headers: { 'Content-Type': 'image/png', 'Cache-Control': KEEP },
   });
 }
