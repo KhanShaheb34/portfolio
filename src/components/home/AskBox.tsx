@@ -14,11 +14,13 @@ const TIMEOUT_MS = 20_000;
 const CHIP =
   'h-11 cursor-pointer rounded-[22px] border border-line bg-transparent px-4 text-[0.9375rem] text-ink hover:border-ink disabled:cursor-default disabled:opacity-50';
 
-/** The reply, or null for anything that is not one: no network, an error status, a timeout. */
+const TOO_MANY = 429;
+
+/** The reply; 'limit' when the visitor is over one; null for anything else: no network, an error, a timeout. */
 async function send(
   question: string,
   signal: AbortSignal
-): Promise<AskReply | null> {
+): Promise<AskReply | 'limit' | null> {
   try {
     const response = await fetch('/api/ask', {
       method: 'POST',
@@ -26,6 +28,9 @@ async function send(
       body: JSON.stringify({ question }),
       signal,
     });
+    if (response.status === TOO_MANY) {
+      return 'limit';
+    }
     if (!response.ok) {
       return null;
     }
@@ -36,31 +41,40 @@ async function send(
 }
 
 type AskBoxProps = {
+  /** The questions answered so far; a suggestion is offered only until it is one of them. */
+  asked: string[];
   /** Called once per answered question. */
   onAsked: (question: string, reply: AskReply) => void;
 };
 
 /** "Your turn": a question box, the suggestions not yet asked, and the waiting and failed states. */
-export default function AskBox({ onAsked }: AskBoxProps) {
+export default function AskBox({ asked, onAsked }: AskBoxProps) {
   const [text, setText] = useState('');
   const [pending, setPending] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'no' | 'unsent' | 'limit'>('no');
   // A ref as well as state: two clicks can land before the first re-render.
   const busy = useRef(false);
-  // Answered here, so a suggestion is offered only until it has been asked.
-  const [answered, setAnswered] = useState<string[]>([]);
   const field = useRef<HTMLInputElement>(null);
   const chips = useRef<HTMLDivElement>(null);
-  // The suggestion that was clicked leaves the page; focus must not go with it.
-  const fromChip = useRef(false);
+  // Where the question came from: the field, or a suggestion's place in the row.
+  const origin = useRef<'field' | number>('field');
+  // Set when the wait ends, if focus should go back to where it came from.
+  const refocus = useRef<'field' | number | null>(null);
 
+  // The field and the suggestions are locked while waiting, which drops focus
+  // on the floor. Hand it back when the wait ends: to the field, or to the
+  // suggestion now standing where the asked one stood.
   useEffect(() => {
-    if (answered.length === 0 || !fromChip.current) {
+    const back = refocus.current;
+    if (pending !== null || back === null) {
       return;
     }
-    fromChip.current = false;
-    (chips.current?.querySelector('button') ?? field.current)?.focus();
-  }, [answered]);
+    refocus.current = null;
+    const left = [...(chips.current?.querySelectorAll('button') ?? [])];
+    const target =
+      back === 'field' ? field.current : (left.at(back) ?? left.at(-1));
+    (target ?? field.current)?.focus({ preventScroll: true });
+  }, [pending]);
 
   const ask = async (raw: string) => {
     const question = raw.trim().slice(0, MAX_QUESTION);
@@ -68,9 +82,9 @@ export default function AskBox({ onAsked }: AskBoxProps) {
       return;
     }
     busy.current = true;
-    // The question stays in the box until it is answered, so a failure loses nothing.
-    setText(question);
-    setFailed(false);
+    // The box empties and locks until this one is answered.
+    setText('');
+    setFailed('no');
     setPending(question);
 
     // Not cancelled when the visitor leaves the page: Next may keep it alive,
@@ -82,20 +96,26 @@ export default function AskBox({ onAsked }: AskBoxProps) {
     clearTimeout(timer);
     busy.current = false;
 
-    setPending(null);
-    if (reply) {
-      setText((now) => (now === question ? '' : now));
-      setAnswered((before) => [...before, question]);
-      onAsked(question, reply);
-    } else {
-      fromChip.current = false;
-      setFailed(true);
+    // Focus still in the box, or nowhere: it is ours to put back. A visitor
+    // who moved to something else on the page is left there.
+    const at = document.activeElement;
+    if (!at || at === document.body || at.closest('.askpad')) {
+      refocus.current = origin.current;
     }
+    setPending(null);
+    if (reply === null || reply === 'limit') {
+      // Back in the box, so a failure loses nothing.
+      setText(question);
+      setFailed(reply === null ? 'unsent' : 'limit');
+      return;
+    }
+    onAsked(question, reply);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    ask(text).catch(() => setFailed(true));
+    origin.current = 'field';
+    ask(text).catch(() => setFailed('unsent'));
   };
 
   const waiting = pending !== null;
@@ -118,7 +138,8 @@ export default function AskBox({ onAsked }: AskBoxProps) {
         <div className="flex flex-wrap gap-2.5">
           <input
             autoComplete="off"
-            className="h-12 min-w-0 flex-[1_1_240px] rounded-xl border border-line bg-field px-4 text-[1.0625rem] text-ink placeholder:text-muted"
+            className="h-12 min-w-0 flex-[1_1_240px] rounded-xl border border-line bg-field px-4 text-[1.0625rem] text-ink placeholder:text-muted disabled:opacity-50"
+            disabled={waiting}
             id="ask-q"
             maxLength={MAX_QUESTION}
             onChange={(event) => setText(event.target.value)}
@@ -135,7 +156,7 @@ export default function AskBox({ onAsked }: AskBoxProps) {
             Ask
           </button>
         </div>
-        {failed ? (
+        {failed === 'unsent' ? (
           <p className="m-0 text-[0.9375rem] leading-normal" role="alert">
             <strong className="font-semibold">Not sent.</strong> I couldn't
             reach the agent just now. Your question is still in the box. Try
@@ -143,15 +164,26 @@ export default function AskBox({ onAsked }: AskBoxProps) {
             <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.
           </p>
         ) : null}
+        {failed === 'limit' ? (
+          <p className="m-0 text-[0.9375rem] leading-normal" role="alert">
+            <strong className="font-semibold">Not sent.</strong> That's the
+            limit on questions for now. Yours is still in the box. Try again in
+            a little while, or write to{' '}
+            <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2" ref={chips}>
-          {unasked(answered).map((suggestion) => (
+          {unasked(asked).map((suggestion) => (
             <button
               className={CHIP}
               disabled={waiting}
               key={suggestion}
-              onClick={() => {
-                fromChip.current = true;
-                ask(suggestion).catch(() => setFailed(true));
+              onClick={(event) => {
+                const row = [
+                  ...(chips.current?.querySelectorAll('button') ?? []),
+                ];
+                origin.current = row.indexOf(event.currentTarget);
+                ask(suggestion).catch(() => setFailed('unsent'));
               }}
               type="button"
             >

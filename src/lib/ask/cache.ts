@@ -27,8 +27,8 @@ const short = (text: string) =>
   createHash('sha256').update(text).digest('hex').slice(0, HASH_LENGTH);
 
 /**
- * Hashes of the site's content and of the question. The content is in the key
- * so an edit to the site forgets every answer; the question is hashed so the
+ * Hashes of what an answer rests on (model, rules, site) and of the question.
+ * The first is in the key so a change to any of them forgets every answer; the question is hashed so the
  * store never holds what a visitor typed.
  */
 export function keyFor(question: string, context: string): string {

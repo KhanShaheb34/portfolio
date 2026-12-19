@@ -34,6 +34,14 @@ Rules:
 Site content:
 `;
 
+/**
+ * Everything an answer depends on: the model, the rules and the site. Kept
+ * answers are filed under it, so a change to any of the three forgets them.
+ */
+export function answerBasis(): string {
+  return `${MODEL}\n${RULES}${buildSiteContext()}`;
+}
+
 /** One question, answered from the site and the personal notes, and nothing else. Throws when the model fails. */
 export async function answer(
   question: string,

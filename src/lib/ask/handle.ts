@@ -11,17 +11,20 @@ export type Deps = {
   enabled: boolean;
   limit: (ip: string) => Promise<Verdict>;
   answer: (question: string) => Promise<AskReply>;
-  /** Answers already given. Without one, every question goes to the model. */
-  cache?: Cache;
+  /**
+   * Opens the answers already given. Without one, every question goes to the
+   * model. Called only for a question that passed the limits, and inside the
+   * handler's guard: a store that cannot be opened is a 503, not a crash.
+   */
+  cache?: () => Cache | undefined;
   /** Where a failure is written down; the visitor only sees "Not sent." */
   report?: (error: unknown) => void;
 };
 
-const MAX_REASON = 200;
-
 /**
- * One line for the log: what failed and with which status. The error itself
- * carries the visitor's question and the model's reply, which stay out.
+ * One line for the log: the kind of failure and its status. The message is
+ * left out with the rest of the error: a provider can quote the request in
+ * it, and that is the visitor's question.
  */
 export function summarize(error: unknown): string {
   if (!(error instanceof Error)) {
@@ -31,7 +34,7 @@ export function summarize(error: unknown): string {
     'statusCode' in error && typeof error.statusCode === 'number'
       ? ` ${error.statusCode}`
       : '';
-  return `${error.name}${status}: ${error.message.slice(0, MAX_REASON)}`;
+  return `${error.name}${status}`;
 }
 
 async function readJson(request: Request): Promise<unknown> {
@@ -59,9 +62,10 @@ const refuse = (error: string, status: number) =>
  * cache only saves a call: when it fails, the question is still answered.
  */
 async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
+  const cache = deps.cache?.();
   // The store's own error can quote the command it was running, reply and
   // all, so a fixed line is reported in its place.
-  const kept = await deps.cache?.get(question).catch(() => {
+  const kept = await cache?.get(question).catch(() => {
     deps.report?.(new Error('answer cache read failed'));
     return null;
   });
@@ -69,7 +73,7 @@ async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
     return kept;
   }
   const reply = await deps.answer(question);
-  await deps.cache?.set(question, reply).catch(() => {
+  await cache?.set(question, reply).catch(() => {
     deps.report?.(new Error('answer cache write failed'));
   });
   return reply;

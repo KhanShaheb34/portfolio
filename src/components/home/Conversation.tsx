@@ -209,7 +209,10 @@ function ConversationBody({
                   </AskedPair>
                 ))}
               </div>
-              <AskBox onAsked={onAsked} />
+              <AskBox
+                asked={asked.map((one) => one.question)}
+                onAsked={onAsked}
+              />
               <AskFallback className="ask-fallback" />
             </>
           ) : (

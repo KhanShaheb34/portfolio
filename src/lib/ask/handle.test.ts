@@ -84,17 +84,38 @@ test('a limiter or a model that throws is 503, never a crash', async () => {
   expect((await handleAsk(ask({ question: 'Hi?' }), noModel)).status).toBe(503);
 });
 
-test('a failure is written down by name and status, without what was sent', () => {
-  const error = Object.assign(new Error('Free tier users do not have access'), {
-    name: 'GatewayError',
-    statusCode: 403,
-    requestBodyValues: { prompt: 'what a visitor typed' },
-    cause: new Error('the whole response body'),
-  });
-  const line = summarize(error);
-  expect(line).toBe('GatewayError 403: Free tier users do not have access');
+test('a failure is written down by name and status, and nothing else', () => {
+  // A gateway error can quote the request in its message, question and all.
+  const error = Object.assign(
+    new Error('Invalid prompt: "what a visitor typed"'),
+    {
+      name: 'GatewayError',
+      statusCode: 403,
+      requestBodyValues: { prompt: 'what a visitor typed' },
+      cause: new Error('the whole response body'),
+    }
+  );
+  expect(summarize(error)).toBe('GatewayError 403');
+  expect(summarize(new Error('what a visitor typed'))).toBe('Error');
   expect(summarize('boom')).toBe('unknown failure');
-  expect(summarize(new Error('x'.repeat(500))).length).toBeLessThanOrEqual(210);
+});
+
+test('a store that cannot even be opened is 503, and is not opened for a refused request', async () => {
+  let opened = 0;
+  const cache = () => {
+    opened += 1;
+    throw new Error('bad store address');
+  };
+  const reported: unknown[] = [];
+  const d = deps({ cache, report: (error) => reported.push(error) });
+  expect((await handleAsk(ask({ question: 'Hi?' }), d)).status).toBe(503);
+  expect(opened).toBe(1);
+  expect(reported).toHaveLength(1);
+
+  const off = deps({ cache, enabled: false });
+  expect((await handleAsk(ask({ question: 'Hi?' }), off)).status).toBe(503);
+  expect((await handleAsk(ask({}), d)).status).toBe(400);
+  expect(opened).toBe(1);
 });
 
 function memory(kept: AskReply | null = null) {
@@ -117,7 +138,7 @@ function memory(kept: AskReply | null = null) {
 test('a question answered before does not go to the model again', async () => {
   const kept: AskReply = { answer: 'Kept.', notes: [], inScope: true };
   const { cache, seen } = memory(kept);
-  const d = deps({ cache });
+  const d = deps({ cache: () => cache });
   const response = await handleAsk(ask({ question: 'Hi?' }), d);
   expect(await response.json()).toEqual(kept);
   expect(d.seen).toEqual(['limit:unknown']);
@@ -126,7 +147,7 @@ test('a question answered before does not go to the model again', async () => {
 
 test('a new answer is kept for the next visitor', async () => {
   const { cache, seen } = memory();
-  const d = deps({ cache });
+  const d = deps({ cache: () => cache });
   const response = await handleAsk(ask({ question: 'Hi?' }), d);
   expect(await response.json()).toEqual(REPLY);
   expect(d.seen).toEqual(['limit:unknown', 'answer:Hi?']);
@@ -136,7 +157,7 @@ test('a new answer is kept for the next visitor', async () => {
 test('a kept answer still counts against the limits', async () => {
   const { cache, seen } = memory(REPLY);
   const d = deps({
-    cache,
+    cache: () => cache,
     limit: () => Promise.resolve({ ok: false, reason: 'ip' }),
   });
   expect((await handleAsk(ask({ question: 'Hi?' }), d)).status).toBe(429);
@@ -147,7 +168,7 @@ test('a store that cannot remember does not stop an answer', async () => {
   const reported: unknown[] = [];
   const broken = () => Promise.reject(new Error('store down'));
   const d = deps({
-    cache: { get: broken, set: broken },
+    cache: () => ({ get: broken, set: broken }),
     report: (error) => reported.push(error),
   });
   const response = await handleAsk(ask({ question: 'Hi?' }), d);

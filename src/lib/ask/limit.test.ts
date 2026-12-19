@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { judge, type Windows } from './limit';
+import { judge, store, type Windows } from './limit';
 
 function windows(full: Partial<Record<keyof Windows, boolean>>) {
   const asked: string[] = [];
@@ -54,4 +54,12 @@ test('a count that timed out is a refusal, not a pass', async () => {
     const all = { minute: fine, day: fine, site: fine, [stuck]: slow };
     expect(await judge('1.2.3.4', all)).toEqual({ ok: false, reason: 'off' });
   }
+});
+
+test('the store is opened once and reused', () => {
+  process.env.UPSTASH_REDIS_REST_URL = 'https://store.test';
+  process.env.UPSTASH_REDIS_REST_TOKEN = 'made-up';
+  const first = store();
+  expect(first).not.toBeNull();
+  expect(store()).toBe(first);
 });

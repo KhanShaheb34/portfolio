@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { MockLanguageModelV4 } from 'ai/test';
-import { answer } from './answer';
+import { answer, answerBasis } from './answer';
 import { OUT_OF_SCOPE } from './schema';
 
 type Call = { prompt: unknown; maxOutputTokens?: number };
@@ -85,4 +85,11 @@ test('the site is the instructions and the question is only a question', async (
 
 test('a reply that is not the agreed shape is a failure, not an answer', async () => {
   await expect(answer('Hi?', model('I would rather chat.'))).rejects.toThrow();
+});
+
+test('what an answer rests on names the model, the rules and the site', () => {
+  const basis = answerBasis();
+  expect(basis).toContain('anthropic/claude-haiku-5.5');
+  expect(basis).toContain('At most 60 words');
+  expect(basis).toContain('Peaches');
 });

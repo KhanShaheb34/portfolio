@@ -1,6 +1,5 @@
-import { answer } from '@/lib/ask/answer';
+import { answer, answerBasis } from '@/lib/ask/answer';
 import { type Cache, cacheOn } from '@/lib/ask/cache';
-import { buildSiteContext } from '@/lib/ask/context';
 import { handleAsk, summarize } from '@/lib/ask/handle';
 import { checkLimit, store } from '@/lib/ask/limit';
 
@@ -13,7 +12,7 @@ let cache: Cache | null = null;
 function answersKept(): Cache | undefined {
   const redis = store();
   if (redis) {
-    cache ??= cacheOn(redis, buildSiteContext());
+    cache ??= cacheOn(redis, answerBasis());
   }
   return cache ?? undefined;
 }
@@ -24,7 +23,7 @@ export function POST(request: Request) {
     enabled: process.env.ASK_ENABLED === '1',
     limit: checkLimit,
     answer,
-    cache: answersKept(),
+    cache: answersKept,
     report: (error) => {
       // biome-ignore lint/suspicious/noConsole: the function log is the only record of why a question failed
       console.error('ask failed', summarize(error));

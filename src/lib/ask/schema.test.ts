@@ -70,3 +70,7 @@ test('a suggestion that was asked is not offered again', () => {
     SUGGESTIONS.slice(1)
   );
 });
+
+test('the refusal does not point at suggestions that may be gone', () => {
+  expect(OUT_OF_SCOPE).not.toContain('below');
+});
