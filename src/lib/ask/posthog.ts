@@ -2,6 +2,8 @@ import { questionEvent } from './event';
 import type { Asked } from './handle';
 
 const CAPTURE = 'https://us.i.posthog.com/i/v0/e/';
+/** PostHog answers in well under a second; past this the send is cancelled. */
+const WAIT_MS = 2000;
 
 type Deps = {
   /** The project key; without one nothing is sent. */
@@ -9,8 +11,15 @@ type Deps = {
   /** `fetch`, or a stand-in for it. */
   send: (
     url: string,
-    init: { method: string; headers: Record<string, string>; body: string }
+    init: {
+      method: string;
+      headers: Record<string, string>;
+      body: string;
+      signal: AbortSignal;
+    }
   ) => Promise<{ ok: boolean; status: number }>;
+  /** How long the send may take before it is cancelled. */
+  waitMs?: number;
 };
 
 /**
@@ -27,6 +36,7 @@ export async function reportQuestion(asked: Asked, deps: Deps): Promise<void> {
   const response = await deps.send(CAPTURE, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(deps.waitMs ?? WAIT_MS),
     body: JSON.stringify({
       api_key: deps.key,
       event: event.name,

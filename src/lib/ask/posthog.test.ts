@@ -62,3 +62,22 @@ test('a refusal from PostHog is an error, without the question in it', async () 
   );
   expect(failure).toBe('Error: PostHog answered 400');
 });
+
+test('a send that takes too long is cancelled, not just left behind', async () => {
+  let signal: AbortSignal | undefined;
+  const send = (_url: string, init: { signal?: AbortSignal }) => {
+    signal = init.signal;
+    return new Promise<never>((_, reject) => {
+      init.signal?.addEventListener('abort', () =>
+        reject(new Error('aborted'))
+      );
+    });
+  };
+  const outcome = await reportQuestion(ASKED, {
+    key: 'phc_test',
+    send,
+    waitMs: 20,
+  }).catch(() => 'rejected');
+  expect(outcome).toBe('rejected');
+  expect(signal?.aborted).toBe(true);
+});

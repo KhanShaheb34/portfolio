@@ -327,3 +327,16 @@ test('the reply does not wait for the record', async () => {
   await Promise.all(later.map((work) => work()));
   expect(recorded).toHaveLength(1);
 });
+
+test('a failure of our own keeps its name in the log line', async () => {
+  const reported: unknown[] = [];
+  await handleAsk(
+    ask({ question: 'Hi?' }),
+    deps({
+      report: (error) => reported.push(error),
+      record: () => Promise.reject(new Error('Hi? leaked')),
+    })
+  );
+  expect(reported.map(summarize)).toEqual(['question record failed']);
+  expect(summarize(new Error('Hi? leaked'))).toBe('Error');
+});

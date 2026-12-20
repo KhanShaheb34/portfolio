@@ -45,13 +45,24 @@ export type Deps = {
 };
 
 /**
+ * A failure of our own, with a fixed line that is safe to log. A store's or a
+ * provider's error can quote what it was sending, so those are replaced by
+ * one of these before they are reported.
+ */
+export class KnownFailure extends Error {}
+
+/**
  * One line for the log: the kind of failure and its status. The message is
  * left out with the rest of the error: a provider can quote the request in
- * it, and that is the visitor's question.
+ * it, and that is the visitor's question. A failure of our own is the
+ * exception: its message is a fixed line, and says which part failed.
  */
 export function summarize(error: unknown): string {
   if (!(error instanceof Error)) {
     return 'unknown failure';
+  }
+  if (error instanceof KnownFailure) {
+    return error.message;
   }
   const status =
     'statusCode' in error && typeof error.statusCode === 'number'
@@ -107,7 +118,7 @@ async function answerOnce(
   // all, so a fixed line is reported in its place.
   const kept = cache
     ? await within(cache.get(question), wait).catch(() => {
-        deps.report?.(new Error('answer cache read failed'));
+        deps.report?.(new KnownFailure('answer cache read failed'));
         return null;
       })
     : null;
@@ -118,7 +129,7 @@ async function answerOnce(
   if (cache) {
     const keep = () =>
       within(cache.set(question, reply), wait).catch(() => {
-        deps.report?.(new Error('answer cache write failed'));
+        deps.report?.(new KnownFailure('answer cache write failed'));
       });
     if (deps.later) {
       deps.later(keep);
@@ -139,7 +150,7 @@ async function recordIt(asked: Asked, deps: Deps): Promise<void> {
   // reported in its place.
   const write = () =>
     within(record(asked), deps.cacheWaitMs ?? CACHE_WAIT_MS).catch(() => {
-      deps.report?.(new Error('question record failed'));
+      deps.report?.(new KnownFailure('question record failed'));
     });
   if (deps.later) {
     deps.later(write);
