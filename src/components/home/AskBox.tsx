@@ -1,6 +1,8 @@
 'use client';
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { track } from '@/lib/analytics';
+import { questionEvent } from '@/lib/ask/event';
 import {
   type AskReply,
   MAX_QUESTION,
@@ -109,6 +111,12 @@ export default function AskBox({ asked, onAsked }: AskBoxProps) {
       setFailed(reply === null ? 'unsent' : 'limit');
       return;
     }
+    const event = questionEvent(
+      question,
+      reply,
+      origin.current === 'field' ? 'typed' : 'chip'
+    );
+    track(event.name, event.properties);
     onAsked(question, reply);
   };
 
@@ -138,7 +146,7 @@ export default function AskBox({ asked, onAsked }: AskBoxProps) {
         <div className="flex flex-wrap gap-2.5">
           <input
             autoComplete="off"
-            className="h-12 min-w-0 flex-[1_1_240px] rounded-xl border border-line bg-field px-4 text-[1.0625rem] text-ink placeholder:text-muted disabled:opacity-50"
+            className="ph-no-capture h-12 min-w-0 flex-[1_1_240px] rounded-xl border border-line bg-field px-4 text-[1.0625rem] text-ink placeholder:text-muted disabled:opacity-50"
             disabled={waiting}
             id="ask-q"
             maxLength={MAX_QUESTION}
