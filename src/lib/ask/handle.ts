@@ -1,0 +1,143 @@
+import type { Cache } from './cache';
+import type { Verdict } from './limit';
+import { type AskReply, parseQuestion } from './schema';
+
+const BAD_REQUEST = 400;
+const TOO_MANY = 429;
+const UNAVAILABLE = 503;
+
+export type Deps = {
+  /** The switch that also shows the box: ASK_ENABLED. */
+  enabled: boolean;
+  limit: (ip: string) => Promise<Verdict>;
+  answer: (question: string) => Promise<AskReply>;
+  /**
+   * Opens the answers already given. Without one, every question goes to the
+   * model. Called only for a question that passed the limits, and inside the
+   * handler's guard: a store that cannot be opened is a 503, not a crash.
+   */
+  cache?: () => Cache | undefined;
+  /** How long a kept answer is waited for, read or written. */
+  cacheWaitMs?: number;
+  /**
+   * Runs work once the response has gone (Next's `after`), so the reply does
+   * not wait for the store to keep it. Without one, the write is waited for.
+   */
+  later?: (work: () => Promise<void>) => void;
+  /** Where a failure is written down; the visitor only sees "Not sent." */
+  report?: (error: unknown) => void;
+};
+
+/**
+ * One line for the log: the kind of failure and its status. The message is
+ * left out with the rest of the error: a provider can quote the request in
+ * it, and that is the visitor's question.
+ */
+export function summarize(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return 'unknown failure';
+  }
+  const status =
+    'statusCode' in error && typeof error.statusCode === 'number'
+      ? ` ${error.statusCode}`
+      : '';
+  return `${error.name}${status}`;
+}
+
+async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+/** Vercel puts the visitor's address first in this header. */
+function addressOf(request: Request): string {
+  const first = request.headers.get('x-forwarded-for')?.split(',').at(0);
+  return first?.trim() || 'unknown';
+}
+
+const refuse = (error: string, status: number) =>
+  Response.json(
+    { error },
+    { status, headers: { 'cache-control': 'no-store' } }
+  );
+
+/** The store answers in tens of milliseconds; past this it is not going to. */
+const CACHE_WAIT_MS = 2000;
+
+/** The promise, or a rejection once it has taken too long. */
+function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timed out')), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * The kept answer if there is one, else a new one, kept for next time. The
+ * cache only saves a call: when it fails or hangs, the question is still
+ * answered.
+ */
+async function answerOnce(question: string, deps: Deps): Promise<AskReply> {
+  const cache = deps.cache?.();
+  const wait = deps.cacheWaitMs ?? CACHE_WAIT_MS;
+  // The store's own error can quote the command it was running, reply and
+  // all, so a fixed line is reported in its place.
+  const kept = cache
+    ? await within(cache.get(question), wait).catch(() => {
+        deps.report?.(new Error('answer cache read failed'));
+        return null;
+      })
+    : null;
+  if (kept) {
+    return kept;
+  }
+  const reply = await deps.answer(question);
+  if (cache) {
+    const keep = () =>
+      within(cache.set(question, reply), wait).catch(() => {
+        deps.report?.(new Error('answer cache write failed'));
+      });
+    if (deps.later) {
+      deps.later(keep);
+    } else {
+      await keep();
+    }
+  }
+  return reply;
+}
+
+/**
+ * POST /api/ask { question } → 200 AskReply | 400 | 429 | 503.
+ * Checked in order of cost: the body, the switch, the limits, the answers
+ * already given, then the model.
+ * The box shows its "Not sent." line for anything but 200.
+ */
+export async function handleAsk(
+  request: Request,
+  deps: Deps
+): Promise<Response> {
+  const parsed = parseQuestion(await readJson(request));
+  if (!parsed.ok) {
+    return refuse('bad_request', BAD_REQUEST);
+  }
+  if (!deps.enabled) {
+    return refuse('unavailable', UNAVAILABLE);
+  }
+  try {
+    const verdict = await deps.limit(addressOf(request));
+    if (!verdict.ok) {
+      return verdict.reason === 'off'
+        ? refuse('unavailable', UNAVAILABLE)
+        : refuse('too_many', TOO_MANY);
+    }
+    const reply = await answerOnce(parsed.question, deps);
+    return Response.json(reply, { headers: { 'cache-control': 'no-store' } });
+  } catch (error) {
+    deps.report?.(error);
+    return refuse('unavailable', UNAVAILABLE);
+  }
+}

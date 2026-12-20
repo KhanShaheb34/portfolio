@@ -1,25 +1,34 @@
-import { parseQuestion } from '@/lib/ask/schema';
+import { after } from 'next/server';
+import { answer, answerBasis } from '@/lib/ask/answer';
+import { type Cache, cacheOn } from '@/lib/ask/cache';
+import { handleAsk, summarize } from '@/lib/ask/handle';
+import { checkLimit, store } from '@/lib/ask/limit';
 
-const BAD_REQUEST = 400;
-const UNAVAILABLE = 503;
+/** The model answers in a few seconds; never hold a request longer than this. */
+export const maxDuration = 30;
 
-async function readJson(request: Request): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    return null;
+let cache: Cache | null = null;
+
+/** Answers are kept in the same store that counts the questions. */
+function answersKept(): Cache | undefined {
+  const redis = store();
+  if (redis) {
+    cache ??= cacheOn(redis, answerBasis());
   }
+  return cache ?? undefined;
 }
 
-/**
- * POST /api/ask { question } → 200 AskReply | 400 | 503.
- * The answering code is not wired up yet, so every well-formed question gets
- * 503 and the Ask box shows its "Not sent." line.
- */
-export async function POST(request: Request) {
-  const parsed = parseQuestion(await readJson(request));
-  if (!parsed.ok) {
-    return Response.json({ error: 'bad_request' }, { status: BAD_REQUEST });
-  }
-  return Response.json({ error: 'unavailable' }, { status: UNAVAILABLE });
+/** See `handleAsk` for what comes back. */
+export function POST(request: Request) {
+  return handleAsk(request, {
+    enabled: process.env.ASK_ENABLED === '1',
+    limit: checkLimit,
+    answer,
+    cache: answersKept,
+    later: after,
+    report: (error) => {
+      // biome-ignore lint/suspicious/noConsole: the function log is the only record of why a question failed
+      console.error('ask failed', summarize(error));
+    },
+  });
 }

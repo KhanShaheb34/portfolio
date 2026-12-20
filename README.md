@@ -210,6 +210,30 @@ Create a `.env.local` file for environment-specific configuration:
 # NEXT_PUBLIC_POSTHOG_KEY=your_posthog_key
 ```
 
+The Ask box on the home page needs three things. Without all of them the box
+is hidden or answers "Not sent.", and the rest of the site is unaffected.
+
+```bash
+# Shows the box and lets /api/ask answer. Read at build time: redeploy after changing it.
+# ASK_ENABLED=1
+
+# The model, through the Vercel AI Gateway. On Vercel the project's own OIDC
+# token is used and no key is needed; set a key for local runs.
+# AI_GATEWAY_API_KEY=your_gateway_key
+
+# The rate-limit store (Upstash Redis from the Vercel Marketplace sets these).
+# UPSTASH_REDIS_REST_URL=...
+# UPSTASH_REDIS_REST_TOKEN=...
+```
+
+Limits live in `src/lib/ask/limit.ts`: 5 questions a minute and 30 a day per
+address, 500 a day for the whole site. Set a budget on the gateway as well.
+
+The box answers from the site's own content plus `src/data/ask-notes.json`:
+short first-person facts that have no page. Anything in that file can reach a
+visitor, so keep private details out of it. Answers are kept in the store for
+a week; editing the site or the notes forgets them.
+
 ## 🧪 Development
 
 ### Available Scripts

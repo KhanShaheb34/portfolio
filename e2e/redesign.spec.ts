@@ -40,7 +40,7 @@ const ZONE = 'Asia/Dhaka';
 const clockAt = (hhmm: string) => new Date(`2026-12-08T${hhmm}:00+06:00`);
 const ASK_LABEL = 'Your turn. Ask something.';
 const OUT_OF_SCOPE =
-  "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.";
+  "I don't have an answer to that one. Ask me something else, or write to hi@shakirul.com.";
 const SLOW_REPLY_MS = 500;
 const AWAY_REPLY_MS = 1500;
 const STALL_TIMEOUT_MS = 15_000;
@@ -53,6 +53,7 @@ const QUICK_MS = 600;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
+const HTTP_TOO_MANY = 429;
 const HTTP_UNAVAILABLE = 503;
 const TWELVE_THINGS = /^Twelve things so far\./;
 const EIGHT_ROLES = /^Eight roles since 2020\./;
@@ -1950,6 +1951,127 @@ test.describe('ask box', () => {
     await expect(page.getByLabel(ASK_LABEL)).toHaveValue('');
   });
 
+  test('a suggestion goes away once it is answered, and focus stays in the box', async ({
+    page,
+  }) => {
+    await reply(page, HTTP_OK, {
+      answer: 'Kept short.',
+      notes: [],
+      inScope: true,
+    });
+    await page.goto('/');
+    const stack = page.getByRole('button', { name: "What's your stack?" });
+    await stack.click();
+    await expect(page.getByText('Kept short.')).toBeVisible();
+    await expect(stack).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'What was hard about Peaches?' })
+    ).toBeFocused();
+
+    // Typed by hand, in other clothes, it is the same question.
+    await page.getByLabel(ASK_LABEL).fill('what do you teach');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'What do you teach?' })
+    ).toHaveCount(0);
+  });
+
+  test('a sent question leaves the box, which waits for the answer', async ({
+    page,
+  }) => {
+    let release = () => {
+      // Replaced below, once the request is held.
+    };
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/ask', async (r) => {
+      await held;
+      await r.fulfill({
+        status: HTTP_OK,
+        json: { answer: 'Kept short.', notes: [], inScope: true },
+      });
+    });
+    await page.goto('/');
+    const field = page.getByLabel(ASK_LABEL);
+    await field.fill('Do you teach?');
+    await field.press('Enter');
+    await expect(page.getByText('Thinking', { exact: true })).toBeVisible();
+    await expect(field).toHaveValue('');
+    await expect(field).toBeDisabled();
+    release();
+    await expect(page.getByText('Kept short.')).toBeVisible();
+    // Ready for the next one, without reaching for the mouse.
+    await expect(field).toBeEnabled();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('');
+  });
+
+  test('an answer does not pull focus back from somewhere else on the page', async ({
+    page,
+  }) => {
+    let release = () => {
+      // Replaced below, once the request is held.
+    };
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/ask', async (r) => {
+      await held;
+      await r.fulfill({
+        status: HTTP_OK,
+        json: { answer: 'Kept short.', notes: [], inScope: true },
+      });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: "What's your stack?" }).click();
+    const replay = page.getByRole('button', { name: 'Replay' });
+    await replay.focus();
+    release();
+    await expect(page.getByText('Kept short.')).toBeVisible();
+    await expect(replay).toBeFocused();
+  });
+
+  test('focus moves to the suggestion that took the place of the one asked', async ({
+    page,
+  }) => {
+    await reply(page, HTTP_OK, {
+      answer: 'Kept short.',
+      notes: [],
+      inScope: true,
+    });
+    await page.goto('/');
+    await page
+      .getByRole('button', { name: 'What was hard about Peaches?' })
+      .click();
+    await expect(page.getByText('Kept short.')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'What do you teach?' })
+    ).toBeFocused();
+  });
+
+  test('over the limit says so, and keeps the question', async ({ page }) => {
+    await reply(page, HTTP_TOO_MANY, { error: 'too_many' });
+    await page.goto('/');
+    await page.getByLabel(ASK_LABEL).fill('One more?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'limit on questions' })
+    ).toBeVisible();
+    await expect(page.getByLabel(ASK_LABEL)).toHaveValue('One more?');
+  });
+
+  test('a suggestion that failed is still offered', async ({ page }) => {
+    await reply(page, HTTP_SERVER_ERROR);
+    await page.goto('/');
+    const stack = page.getByRole('button', { name: "What's your stack?" });
+    await stack.click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Not sent.' })
+    ).toBeVisible();
+    await expect(stack).toBeVisible();
+  });
+
   test('a failure keeps the question', async ({ page }) => {
     await reply(page, HTTP_SERVER_ERROR);
     await page.goto('/');
@@ -1985,7 +2107,7 @@ test.describe('ask box', () => {
     await page.getByLabel(ASK_LABEL).fill('What is your favourite film?');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
     await expect(
-      page.getByText("I can only answer from what's on this site.")
+      page.getByText("I don't have an answer to that one.")
     ).toBeVisible();
     await expect(page.getByText('You asked', { exact: true })).toHaveCount(0);
   });
@@ -2066,7 +2188,7 @@ test.describe('ask box', () => {
     await context.close();
   });
 
-  test('the route refuses a bad body and is not answering yet', async ({
+  test('the route refuses a bad body, and answers nothing without a store to count in', async ({
     request,
   }) => {
     const bad = await request.post('/api/ask', { data: { nope: 1 } });
