@@ -421,9 +421,15 @@
     transition: opacity 0.45s ease;
   }
 
-  [data-seg][data-state="w"] {
+  [data-seg]:not([data-word])[data-state="w"] {
     opacity: 0;
     visibility: hidden;
+  }
+
+  /* A word still to come is only transparent, so a link around it keeps its
+     name. Inside a waiting sentence it is hidden with the sentence. */
+  [data-seg][data-word][data-state="w"] {
+    opacity: 0;
   }
 
   [data-seg][data-state="s"] {

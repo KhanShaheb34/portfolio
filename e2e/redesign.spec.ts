@@ -1077,6 +1077,15 @@ test.describe('scrubbing the recording', () => {
     await expect(
       page.locator('[data-sent="2-1"] [data-word][data-state="s"]').first()
     ).not.toHaveCSS('filter', 'none');
+    // A word still to come is transparent, not hidden: a link around it
+    // keeps its name for a screen reader and for the keyboard.
+    const waiting = page
+      .locator('[data-sent="2-1"] [data-word][data-state="w"]')
+      .first();
+    await expect(waiting).toHaveCSS('visibility', 'visible');
+    await expect(waiting).toHaveCSS('opacity', '0');
+    // A sentence still to come stays hidden as a whole.
+    await expect(page.locator('[data-sent="2-2"]')).toBeHidden();
     // Read whole, the text is unchanged.
     await expect(page.locator('[data-sent="2-0"]')).toHaveText('I also write.');
   });

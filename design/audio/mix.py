@@ -159,10 +159,6 @@ def build(clips, spoken):
          "-map", "[v2]", "-ar", "44100", "-ac", "1", "-b:a", "128k", f"{HERE}/voice-only.mp3"],
         check=True,
     )
-    subprocess.run(
-        ["cp", f"{HERE}/conversation-mix.mp3", "public/audio/conversation-mix.mp3"],
-        check=True,
-    )
     return total
 
 
@@ -185,4 +181,10 @@ if __name__ == "__main__":
     with open(PAGE, "w") as out:
         json.dump(page, out, indent=2, ensure_ascii=False)
         out.write("\n")
+    # The page's recording is replaced last, once its timings are written, so a
+    # run that stops part way leaves the old recording with the old timings.
+    subprocess.run(
+        ["cp", f"{HERE}/conversation-mix.mp3", "public/audio/conversation-mix.mp3"],
+        check=True,
+    )
     print(f"{total:.1f} s; now run: bunx biome format --write {PAGE}")
