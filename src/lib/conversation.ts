@@ -162,11 +162,12 @@ function spokenState([start, end]: Range, t: number): SegState {
   return t < settle ? 's' : 'f';
 }
 
-function wordState([start, end]: Range, t: number): SegState {
+/** Paused, the word being said is shown sharp: a blur that never clears reads as broken. */
+function wordState([start, end]: Range, t: number, playing: boolean): SegState {
   if (t < start - WORD_LEAD) {
     return 'w';
   }
-  return t < end ? 's' : 'f';
+  return playing && t < end ? 's' : 'f';
 }
 
 /** A sentence with word times is there from its first word to its last. */
@@ -207,7 +208,7 @@ function listenSnapshot(
   );
   const words = c.blocks.map((block) =>
     block.sentences.map((sentence) =>
-      (sentence.words ?? []).map((word) => wordState(word, t))
+      (sentence.words ?? []).map((word) => wordState(word, t, playing))
     )
   );
   const notes = c.notes.map((note) => {

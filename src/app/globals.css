@@ -452,6 +452,12 @@
     filter: blur(2.5px);
   }
 
+  /* A link is not there, for the pointer, the keyboard or a screen reader,
+     until its first word is. */
+  [data-seg] a:has(> [data-word]:first-child[data-state="w"]) {
+    visibility: hidden;
+  }
+
   /* Inside the conversation the highlight sweeps in when its sentence is final. */
   [data-seg] .hl {
     animation: none;

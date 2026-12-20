@@ -31,7 +31,7 @@ const LOOK_NAME = {
   night: 'Night',
 } as const;
 const FOLLOW = 'Follow the clock';
-const WORD_BY_WORD = /^f+s{1,2}w+$/;
+const WORD_BY_WORD = /^f+w+$/;
 const ALL_SAID = /^f+$/;
 const NONE_SAID = /^w+$/;
 const JUST_STARTED = /^0:0\d \/ 1:53$/;
@@ -1068,15 +1068,14 @@ test.describe('scrubbing the recording', () => {
         .evaluateAll((all) =>
           all.map((word) => word.getAttribute('data-state')).join('')
         );
-    // Said, being said, still to come: in that order, one word at a time.
+    // Said, then still to come. Paused, no word is left blurred.
     expect(await words('2-1')).toMatch(WORD_BY_WORD);
     expect(await words('2-0')).toMatch(ALL_SAID);
     expect(await words('2-2')).toMatch(NONE_SAID);
-    // The sentence itself is not blurred, only the word being said.
     await expect(page.locator('[data-sent="2-1"]')).toHaveCSS('filter', 'none');
     await expect(
-      page.locator('[data-sent="2-1"] [data-word][data-state="s"]').first()
-    ).not.toHaveCSS('filter', 'none');
+      page.locator('[data-sent="2-1"] [data-word][data-state="s"]')
+    ).toHaveCount(0);
     // A word still to come is transparent, not hidden: a link around it
     // keeps its name for a screen reader and for the keyboard.
     const waiting = page
@@ -1088,6 +1087,46 @@ test.describe('scrubbing the recording', () => {
     await expect(page.locator('[data-sent="2-2"]')).toBeHidden();
     // Read whole, the text is unchanged.
     await expect(page.locator('[data-sent="2-0"]')).toHaveText('I also write.');
+  });
+
+  test('a link is not there until its first word is', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    // 1:49: "I'm also on" has been said; GitHub, LinkedIn and X have not.
+    await page.getByRole('slider').fill('109');
+    const transcript = page.locator('[data-col="transcript"]');
+    await expect(
+      transcript.locator('[data-sent="5-2"] [data-word]').first()
+    ).toHaveAttribute('data-state', 'f');
+    await expect(transcript.getByRole('link', { name: 'GitHub' })).toHaveCount(
+      0
+    );
+    await expect(
+      transcript.locator('[data-sent="5-2"] a').first()
+    ).toBeHidden();
+    // The address in the sentence before was said in full.
+    await expect(
+      transcript.getByRole('link', { name: 'hi@shakirul.com' })
+    ).toBeVisible();
+  });
+
+  test('the end of the recording is the end everywhere', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('slider').press('End');
+    await expect(page.getByTestId('elapsed')).toHaveText('1:53 / 1:53');
+    await expect(page.getByTestId('status')).toHaveText('Noted');
+    expect(await voicePaused(page)).toBe(true);
+    // From the end the button starts again from the beginning.
+    await page.getByRole('button', { name: 'Listen again' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await page.waitForTimeout(QUICK_MS);
+    expect(await position(page)).toBeLessThan(5);
+    await expect(page.getByTestId('elapsed')).toHaveText(JUST_STARTED);
   });
 
   test('moving along the ruler moves the voice, the lines and the notes, and never starts the voice', async ({
@@ -1107,7 +1146,7 @@ test.describe('scrubbing the recording', () => {
       'aria-valuetext',
       '0:45 of 1:53. And outside of work?'
     );
-    // The third question (00:42) has been asked; the fourth (00:59) has not.
+    // The third question (00:44) has been asked; the fourth (01:00) has not.
     const asked = await page.evaluate(() =>
       [...document.querySelectorAll('[data-col="transcript"] p[data-seg]')].map(
         (q) => q.getAttribute('data-state')

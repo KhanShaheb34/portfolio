@@ -300,3 +300,38 @@ test('words are only timed while listening', () => {
     snapshot(conversation, { mode: 'silent', elapsed: [1, ...idle] }).words
   ).toBeNull();
 });
+
+test('listen: paused, the word being said is sharp', () => {
+  const [start, end] = conversation.blocks
+    .at(0)
+    ?.sentences.at(0)
+    ?.words?.at(2) ?? [0, 0];
+  const time = conversation.voiceOffset + (start + end) / 2;
+  const word = (playing: boolean) =>
+    snapshot(conversation, { mode: 'listen', time, playing })
+      .words?.at(0)
+      ?.at(0)
+      ?.at(2);
+  expect(word(true)).toBe('s');
+  expect(word(false)).toBe('f');
+});
+
+test('the time beside a question is a second of the recording inside it', () => {
+  for (const block of conversation.blocks.slice(1)) {
+    const [minutes, seconds] = block.time.split(':').map(Number);
+    const shown = (minutes ?? 0) * 60 + (seconds ?? 0);
+    const asked = conversation.voiceOffset + (block.ask?.at(0) ?? 0);
+    expect(shown).toBeGreaterThanOrEqual(asked);
+    expect(shown - asked).toBeLessThan(1);
+    expect(questionAt(conversation, shown)).toBe(block.question);
+  }
+});
+
+test('the Peaches note waits for the sentence that says internal beta', () => {
+  const note = conversation.notes.find((n) => n.text.includes('Internal beta'));
+  const sentence = conversation.blocks
+    .at(note?.after.block ?? 0)
+    ?.sentences.at(note?.after.sentence ?? 0);
+  expect(sentence?.text).toBe("It's in internal beta right now.");
+  expect(note?.silentAt).toBe(sentence?.silent.at(1));
+});

@@ -31,7 +31,10 @@ export type AudioClock = {
   markFailed: () => void;
   /** True once the timer has taken over from the audio. */
   usingTimer: () => boolean;
-  /** The audio's length, or `fallback` seconds when there is no usable audio. */
+  /**
+   * The recording's length in seconds: the one the page's timings were made
+   * for, not the audio element's, which differs by a little in each browser.
+   */
   length: () => number;
   /** Where the voice is now, in seconds. */
   time: (playing: boolean) => number;
@@ -112,7 +115,7 @@ const isAbort = (error: unknown) =>
  * and a wall-clock timer of the same length if it cannot load, cannot play,
  * or stops delivering.
  */
-export function useAudioClock(fallback: number): AudioClock {
+export function useAudioClock(recorded: number): AudioClock {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const state = useRef<State>({
     base: 0,
@@ -131,15 +134,7 @@ export function useAudioClock(fallback: number): AudioClock {
 
   const usingTimer = useCallback(() => state.current.failed, []);
 
-  const length = useCallback(() => {
-    const audio = audioRef.current;
-    const usable =
-      audio &&
-      !state.current.failed &&
-      Number.isFinite(audio.duration) &&
-      audio.duration > 0;
-    return usable ? audio.duration : fallback;
-  }, [fallback]);
+  const length = useCallback(() => recorded, [recorded]);
 
   const time = useCallback(
     (playing: boolean) => {
@@ -148,7 +143,7 @@ export function useAudioClock(fallback: number): AudioClock {
       if (audio && !s.failed) {
         const position = audio.currentTime || 0;
         if (!(playing && hasStalled(audio, s, clock()))) {
-          return position;
+          return Math.min(length(), position);
         }
         // Give up on the voice. The timer carries on from here, and the audio
         // is cancelled so it cannot start up later, out of step with the page.
@@ -253,6 +248,8 @@ export function useAudioClock(fallback: number): AudioClock {
   }, []);
 
   const finish = useCallback(() => {
+    // The file may run a moment past the length the page counts to.
+    audioRef.current?.pause();
     state.current.base = length();
     return state.current.base;
   }, [length]);

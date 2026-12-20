@@ -12,6 +12,8 @@ take (words-shakirul.json).
 """
 
 import json
+import math
+import re
 import subprocess
 
 HERE = "design/audio"
@@ -59,6 +61,10 @@ SPOKEN_AS = {
 UNWRITTEN = {"um,", "Yeah,"}
 
 
+def plain(word):
+    return re.sub(r"[^a-z0-9]", "", word.lower())
+
+
 def word_times(texts):
     """For each sentence of each answer, the seconds of the take each written word covers."""
     heard = [
@@ -67,13 +73,23 @@ def word_times(texts):
         if "[" not in w["text"] and "]" not in w["text"] and w["text"] not in UNWRITTEN
     ]
     out = []
+    if len(texts) != len(ME_TURNS):
+        raise SystemExit(f"{len(texts)} answers written, {len(ME_TURNS)} recorded")
     for (_, _, sentences), written in zip(ME_TURNS, texts):
         turn = []
+        if len(written) != len(sentences):
+            raise SystemExit(f"{len(written)} sentences written, {len(sentences)} recorded: {written[0]!r}")
         for n, ((a, b), text) in enumerate(zip(sentences, written)):
             said = [w for w in heard if a - 0.1 <= w["start"] < b]
             times = []
             for token in text.split(" "):
-                group = [said.pop(0) for _ in range(SPOKEN_AS.get(token, 1))]
+                count = SPOKEN_AS.get(token, 1)
+                if len(said) < count:
+                    raise SystemExit(f"the take runs out of words at {token!r} in {text!r}")
+                group = [said.pop(0) for _ in range(count)]
+                # Same count is not enough: the word heard must be the word written.
+                if count == 1 and plain(group[0]["text"]) != plain(token):
+                    raise SystemExit(f"written {token!r}, heard {group[0]['text']!r} in {text!r}")
                 times.append([max(a, group[0]["start"]), group[-1]["end"]])
             if said:
                 raise SystemExit(f"words left over in {text!r}: {said}")
@@ -170,7 +186,8 @@ if __name__ == "__main__":
     page["voiceOffset"] = LEAD_IN
     page["duration"] = round(total, 1)
     for block, times in zip(page["blocks"], blocks):
-        at = round(times["voiceStart"])
+        # The first whole second inside the question, so seeking there lands in it.
+        at = math.ceil(LEAD_IN + times["ask"][0]) if times["ask"] else 0
         block["time"] = f"{at // 60:02d}:{at % 60:02d}"
         block["voiceStart"] = times["voiceStart"]
         if times["ask"]:
