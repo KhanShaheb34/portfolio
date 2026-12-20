@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { SegState } from '@/lib/conversation';
-import { type Mark, splitPhrases, wordPieces } from '@/lib/text';
+import { linkAddresses, type Mark, splitPhrases, wordPieces } from '@/lib/text';
 
 type RichTextProps = {
   text: string;
   /** One phrase, or several, to mark in peach. A phrase not in the text is ignored. */
   highlight?: string | string[];
   links?: { phrase: string; href: string }[];
+  /** Also link any web address written out in the text, as an answer may. */
+  addresses?: boolean;
   /**
    * One state per word of `text`, split on spaces: each word is then its own
    * span and arrives by itself. Left out, the text is rendered whole.
@@ -44,6 +46,7 @@ export default function RichText({
   text,
   highlight,
   links,
+  addresses,
   words,
 }: RichTextProps) {
   const phrases =
@@ -52,7 +55,8 @@ export default function RichText({
     ...phrases.map((phrase) => ({ kind: 'hl' as const, phrase })),
     ...(links ?? []).map((l) => ({ kind: 'link' as const, ...l })),
   ];
-  const segments = splitPhrases(text, marks);
+  const cut = splitPhrases(text, marks);
+  const segments = addresses ? linkAddresses(cut) : cut;
   const pieces = words ? wordPieces(segments) : null;
   let offset = 0;
   return segments.map((seg, index) => {

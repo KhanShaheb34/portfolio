@@ -48,6 +48,44 @@ export function splitPhrases(text: string, marks: Mark[]): Segment[] {
   return out;
 }
 
+const ADDRESS = /https?:\/\/[^\s<>"']+/g;
+/** What ends a sentence or a bracket, and so is not part of the address before it. */
+const CLOSING = /[.,;:!?)\]]+$/;
+const SCHEME = /^https?:\/\//;
+const LAST_SLASH = /\/$/;
+
+/**
+ * Turns the web addresses in plain pieces into links, each shown without its
+ * scheme: "github.com/name", not "https://github.com/name". Pieces that are
+ * already links or highlights are left alone.
+ */
+export function linkAddresses(segments: Segment[]): Segment[] {
+  return segments.flatMap((segment) => {
+    if (segment.kind !== 'text') {
+      return [segment];
+    }
+    const out: Segment[] = [];
+    let cursor = 0;
+    for (const match of segment.text.matchAll(ADDRESS)) {
+      const href = match[0].replace(CLOSING, '');
+      const start = match.index;
+      if (start > cursor) {
+        out.push({ kind: 'text', text: segment.text.slice(cursor, start) });
+      }
+      out.push({
+        kind: 'link',
+        text: href.replace(SCHEME, '').replace(LAST_SLASH, ''),
+        href,
+      });
+      cursor = start + href.length;
+    }
+    if (cursor < segment.text.length) {
+      out.push({ kind: 'text', text: segment.text.slice(cursor) });
+    }
+    return out;
+  });
+}
+
 const SPACES = /(\s+)/;
 const ONLY_SPACES = /^\s+$/;
 
