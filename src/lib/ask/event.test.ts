@@ -94,3 +94,15 @@ test('a suggestion says whether it was clicked or typed', () => {
     questionEvent("What's your stack?", ANSWERED, 'chip').properties.source
   ).toBe('chip');
 });
+
+test('unusual but valid email addresses are not reported', () => {
+  expect(reported('Mail "jo smith"@example.com now')).toBe('Mail [email] now');
+  expect(reported('Mail jo@[192.168.0.1] now')).toBe('Mail [email] now');
+  expect(reported("Mail o'brien@example.com now")).toBe('Mail [email] now');
+  expect(reported('Mail a%b@example.com now')).toBe('Mail [email] now');
+});
+
+test('a seven-digit or slash-separated phone number is not reported', () => {
+  expect(reported('Call 555-0123 now')).toBe('Call [phone] now');
+  expect(reported('Call +49 30/12345678 now')).toBe('Call [phone] now');
+});

@@ -13,8 +13,11 @@ type QuestionEvent = {
   };
 };
 
-/** Anything around an @: letters of any alphabet, not only a to z. */
-const EMAIL = /[^\s@,;:<>()]+@[^\s@,;:<>()?!]+/gu;
+/**
+ * Anything around an @: letters of any alphabet, not only a to z, and a name
+ * in quotes, which may hold spaces.
+ */
+const EMAIL = /(?:"[^"]*"|[^\s@,;:<>()]+)@[^\s@,;:<>()?!]+/gu;
 /**
  * Seven or more digits, of any script, with the usual phone punctuation
  * between them: spaces, dots, brackets, slashes and every kind of dash.
