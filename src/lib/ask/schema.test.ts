@@ -13,6 +13,7 @@ test('question is trimmed and bounded', () => {
   expect(parseQuestion({ question: '  What do you teach?  ' })).toEqual({
     ok: true,
     question: 'What do you teach?',
+    source: 'typed',
   });
   expect(parseQuestion({ question: '   ' }).ok).toBe(false);
   expect(parseQuestion({ question: 'x'.repeat(301) }).ok).toBe(false);
@@ -80,4 +81,15 @@ test('a curly apostrophe is the same question as a straight one', () => {
   expect(sameQuestion('What’s your stack?')).toBe(
     sameQuestion("What's your stack?")
   );
+});
+
+test('a question says whether it was a clicked suggestion; anything else is typed', () => {
+  const source = (value: unknown) => {
+    const parsed = parseQuestion({ question: 'Hi?', source: value });
+    return parsed.ok ? parsed.source : null;
+  };
+  expect(source('chip')).toBe('chip');
+  expect(source('typed')).toBe('typed');
+  expect(source('other')).toBe('typed');
+  expect(source(7)).toBe('typed');
 });

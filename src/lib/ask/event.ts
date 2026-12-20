@@ -1,7 +1,9 @@
-import { type AskReply, SUGGESTIONS, sameQuestion } from './schema';
-
-/** How the question was asked: a click on a suggestion, or the field. */
-type Source = 'chip' | 'typed';
+import {
+  type AskReply,
+  type Source,
+  SUGGESTIONS,
+  sameQuestion,
+} from './schema';
 
 type QuestionEvent = {
   name: 'question asked';
@@ -22,17 +24,24 @@ const EMAIL = /(?:"[^"]*"|[^\s@,;:<>()]+)@[^\s@,;:<>()?!]+/gu;
  * Seven or more digits, of any script, with the usual phone punctuation
  * between them: spaces, dots, brackets, slashes and every kind of dash.
  */
-const PHONE = /[+\uff0b]?\p{Nd}(?:[\s\p{Pd}()./\u00b7]*\p{Nd}){6,}/gu;
+const PHONE = /[+\uff0b]?\(?\p{Nd}(?:[\s\p{Pd}()./\u00b7]*\p{Nd}){6,}/gu;
 /** "2019-2023": two years, which is what the digits above would also match. */
 const YEARS = /^(?:19|20)\d\d\s*\p{Pd}\s*(?:19|20)\d\d$/u;
+
+/** Characters that take no room on screen: zero-width ones, soft hyphens. */
+const INVISIBLE = /\p{Cf}/gu;
 
 /**
  * The question without the contact details a visitor may have typed into it.
  * What people ask is worth keeping; whom to write back to is not ours to store.
  * It errs towards removing: a long number that is not a phone number goes too.
+ * The text is first put into its plain form (full-width characters narrowed,
+ * invisible ones dropped), so neither can hide a number or an address.
  */
 function withoutContacts(question: string): string {
   return question
+    .normalize('NFKC')
+    .replace(INVISIBLE, '')
     .replace(EMAIL, '[email]')
     .replace(PHONE, (run) => (YEARS.test(run) ? run : '[phone]'));
 }

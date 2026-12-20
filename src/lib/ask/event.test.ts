@@ -106,3 +106,12 @@ test('a seven-digit or slash-separated phone number is not reported', () => {
   expect(reported('Call 555-0123 now')).toBe('Call [phone] now');
   expect(reported('Call +49 30/12345678 now')).toBe('Call [phone] now');
 });
+
+test('contact details hidden behind invisible or full-width characters are not reported', () => {
+  expect(reported('Call 0171​2345​678 now')).toBe('Call [phone] now');
+  expect(reported('Call 0171­2345⁠678 now')).toBe('Call [phone] now');
+  expect(reported('Call （０１７）１２３－４５６７ now')).toBe(
+    'Call [phone] now'
+  );
+  expect(reported('Mail jo​@example．org now')).toBe('Mail [email] now');
+});

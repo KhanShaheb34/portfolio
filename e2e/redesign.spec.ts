@@ -2162,6 +2162,30 @@ test.describe('ask box', () => {
     await expect(field).toHaveClass(NOT_RECORDED);
   });
 
+  test('the question says whether it was clicked or typed', async ({
+    page,
+  }) => {
+    const bodies: unknown[] = [];
+    await page.route('**/api/ask', (r) => {
+      bodies.push(r.request().postDataJSON());
+      return r.fulfill({
+        status: HTTP_OK,
+        json: { answer: 'Noted.', notes: [], inScope: true },
+      });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: "What's your stack?" }).click();
+    await expect(page.getByText('Noted.')).toHaveCount(1);
+    const field = page.getByLabel(ASK_LABEL);
+    await field.fill('And by hand?');
+    await field.press('Enter');
+    await expect(page.getByText('Noted.')).toHaveCount(2);
+    expect(bodies).toEqual([
+      { question: "What's your stack?", source: 'chip' },
+      { question: 'And by hand?', source: 'typed' },
+    ]);
+  });
+
   test('a web address in an answer is a link', async ({ page }) => {
     await reply(page, HTTP_OK, {
       answer: 'My GitHub is https://github.com/KhanShaheb34.',
