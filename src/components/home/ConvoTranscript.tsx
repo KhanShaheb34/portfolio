@@ -9,6 +9,8 @@ type ConvoTranscriptProps = {
   shown: boolean[];
   questions: SegState[];
   sentences: SegState[][];
+  /** Per block, sentence and word while listening; null when lines arrive whole. */
+  words: SegState[][][] | null;
   /** Hidden on a phone while the Notes tab is open. */
   off: boolean;
   /** One ref callback per block, for the scroll observer. */
@@ -24,6 +26,7 @@ export default function ConvoTranscript({
   shown,
   questions,
   sentences,
+  words,
   off,
   blockRefs,
   children,
@@ -59,22 +62,29 @@ export default function ConvoTranscript({
                 {block.question}
               </p>
               <p className="m-0 text-pretty phone:text-[1.125rem] text-[1.3125rem] leading-[1.6]">
-                {block.sentences.map((sentence, s) => (
-                  <span key={sentence.text}>
-                    {s > 0 ? ' ' : null}
-                    <span
-                      data-seg
-                      data-sent={`${b}-${s}`}
-                      data-state={sentences.at(b)?.at(s) ?? 'f'}
-                    >
-                      <RichText
-                        highlight={sentence.highlight}
-                        links={sentence.links}
-                        text={sentence.text}
-                      />
+                {block.sentences.map((sentence, s) => {
+                  const timed = words?.at(b)?.at(s);
+                  // A sentence with no word times arrives whole.
+                  const byWord = timed?.length ? timed : undefined;
+                  return (
+                    <span key={sentence.text}>
+                      {s > 0 ? ' ' : null}
+                      <span
+                        data-by-word={byWord ? '' : undefined}
+                        data-seg
+                        data-sent={`${b}-${s}`}
+                        data-state={sentences.at(b)?.at(s) ?? 'f'}
+                      >
+                        <RichText
+                          highlight={sentence.highlight}
+                          links={sentence.links}
+                          text={sentence.text}
+                          words={byWord}
+                        />
+                      </span>
                     </span>
-                  </span>
-                ))}
+                  );
+                })}
               </p>
               {index >= 0 && note ? (
                 <div className="inline-note mt-2 phone:flex hidden items-start gap-3 rounded-[10px] bg-panel px-4 py-4 text-[0.9375rem] leading-6">

@@ -37,3 +37,9 @@ test('personal notes are listed by section, and empty sections are left out', ()
 test('no notes, no heading', () => {
   expect(notesText([{ title: 'Favourites', facts: [] }])).toBe('');
 });
+
+test('context names no dictation app', () => {
+  const context = buildSiteContext();
+  expect(context).not.toContain('Wispr');
+  expect(context).toContain('dictate when my hands are tired');
+});

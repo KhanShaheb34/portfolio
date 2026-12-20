@@ -421,14 +421,41 @@
     transition: opacity 0.45s ease;
   }
 
-  [data-seg][data-state="w"] {
+  [data-seg]:not([data-word])[data-state="w"] {
     opacity: 0;
     visibility: hidden;
+  }
+
+  /* A word still to come is only transparent, so a link around it keeps its
+     name. Inside a waiting sentence it is hidden with the sentence. */
+  [data-seg][data-word][data-state="w"] {
+    opacity: 0;
   }
 
   [data-seg][data-state="s"] {
     opacity: 0.6;
     filter: blur(3.5px);
+  }
+
+  /* While listening a sentence arrives a word at a time: the sentence stays
+     sharp and each word blurs in just before it is said. */
+  [data-seg][data-by-word][data-state="s"] {
+    opacity: 1;
+    filter: none;
+  }
+
+  [data-seg][data-word] {
+    transition: opacity 0.2s ease;
+  }
+
+  [data-seg][data-word][data-state="s"] {
+    filter: blur(2.5px);
+  }
+
+  /* A link is not there, for the pointer, the keyboard or a screen reader,
+     until its first word is. */
+  [data-seg] a:has(> [data-word]:first-child[data-state="w"]) {
+    visibility: hidden;
   }
 
   /* Inside the conversation the highlight sweeps in when its sentence is final. */
@@ -560,6 +587,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     [data-seg],
+    [data-seg][data-word],
     [data-seg] .hl,
     [data-note],
     .nbox,

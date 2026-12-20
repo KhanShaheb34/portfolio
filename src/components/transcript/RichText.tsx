@@ -1,11 +1,18 @@
 import Link from 'next/link';
-import { type Mark, splitPhrases } from '@/lib/text';
+import type { ReactNode } from 'react';
+import type { SegState } from '@/lib/conversation';
+import { type Mark, splitPhrases, wordPieces } from '@/lib/text';
 
 type RichTextProps = {
   text: string;
   /** One phrase, or several, to mark in peach. A phrase not in the text is ignored. */
   highlight?: string | string[];
   links?: { phrase: string; href: string }[];
+  /**
+   * One state per word of `text`, split on spaces: each word is then its own
+   * span and arrives by itself. Left out, the text is rendered whole.
+   */
+  words?: SegState[];
 };
 
 export function TextLink({
@@ -13,7 +20,7 @@ export function TextLink({
   children,
 }: {
   href: string;
-  children: string;
+  children: ReactNode;
 }) {
   if (href.startsWith('/') && href !== '/resume') {
     return (
@@ -33,31 +40,57 @@ export function TextLink({
 }
 
 /** Plain text with optional highlighted phrases and inline links. */
-export default function RichText({ text, highlight, links }: RichTextProps) {
+export default function RichText({
+  text,
+  highlight,
+  links,
+  words,
+}: RichTextProps) {
   const phrases =
     typeof highlight === 'string' ? [highlight] : (highlight ?? []);
   const marks: Mark[] = [
     ...phrases.map((phrase) => ({ kind: 'hl' as const, phrase })),
     ...(links ?? []).map((l) => ({ kind: 'link' as const, ...l })),
   ];
+  const segments = splitPhrases(text, marks);
+  const pieces = words ? wordPieces(segments) : null;
   let offset = 0;
-  return splitPhrases(text, marks).map((seg) => {
+  return segments.map((seg, index) => {
     const key = `${offset}-${seg.kind}`;
+    let at = offset;
     offset += seg.text.length;
+    const inside =
+      pieces?.at(index)?.map((piece) => {
+        const pieceKey = `${at}-w`;
+        at += piece.text.length;
+        if (piece.word === null) {
+          return piece.text;
+        }
+        return (
+          <span
+            data-seg
+            data-state={words?.at(piece.word) ?? 'f'}
+            data-word
+            key={pieceKey}
+          >
+            {piece.text}
+          </span>
+        );
+      }) ?? seg.text;
     if (seg.kind === 'hl') {
       return (
         <mark className="hl" key={key}>
-          {seg.text}
+          {inside}
         </mark>
       );
     }
     if (seg.kind === 'link' && seg.href) {
       return (
         <TextLink href={seg.href} key={key}>
-          {seg.text}
+          {inside}
         </TextLink>
       );
     }
-    return <span key={key}>{seg.text}</span>;
+    return <span key={key}>{inside}</span>;
   });
 }
