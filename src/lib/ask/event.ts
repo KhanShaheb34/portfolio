@@ -1,37 +1,49 @@
 import { type AskReply, SUGGESTIONS, sameQuestion } from './schema';
 
+/** How the question was asked: a click on a suggestion, or the field. */
+type Source = 'chip' | 'typed';
+
 type QuestionEvent = {
   name: 'question asked';
-  properties: { question: string; answered: boolean; suggested: boolean };
+  properties: {
+    question: string;
+    answered: boolean;
+    suggested: boolean;
+    source: Source;
+  };
 };
 
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-/** A run of digits with the usual phone punctuation; counted below. */
-const PHONE_LIKE = /\+?\d[\d\s().-]{7,}\d/g;
-const NOT_DIGITS = /\D/g;
-const PHONE_DIGITS = 9;
+/** Anything around an @: letters of any alphabet, not only a to z. */
+const EMAIL = /[^\s@,;:<>()]+@[^\s@,;:<>()?!]+/gu;
+/**
+ * Seven or more digits, of any script, with the usual phone punctuation
+ * between them: spaces, dots, brackets, slashes and every kind of dash.
+ */
+const PHONE = /[+\uff0b]?\p{Nd}(?:[\s\p{Pd}()./\u00b7]*\p{Nd}){6,}/gu;
+/** "2019-2023": two years, which is what the digits above would also match. */
+const YEARS = /^(?:19|20)\d\d\s*\p{Pd}\s*(?:19|20)\d\d$/u;
 
 /**
  * The question without the contact details a visitor may have typed into it.
  * What people ask is worth keeping; whom to write back to is not ours to store.
+ * It errs towards removing: a long number that is not a phone number goes too.
  */
 function withoutContacts(question: string): string {
   return question
     .replace(EMAIL, '[email]')
-    .replace(PHONE_LIKE, (run) =>
-      run.replace(NOT_DIGITS, '').length >= PHONE_DIGITS ? '[phone]' : run
-    );
+    .replace(PHONE, (run) => (YEARS.test(run) ? run : '[phone]'));
 }
 
 /**
  * What analytics is told about an answered question: the text, less any email
- * address or phone number, whether it got
- * an answer or the "I don't have an answer" line, and whether it is one of the
- * suggestions, which would otherwise crowd out what visitors thought to ask.
+ * address or phone number, whether it got an answer or the "I don't have an
+ * answer" line, whether it is one of the suggestions, which would otherwise
+ * crowd out what visitors thought to ask, and whether it was clicked or typed.
  */
 export function questionEvent(
   question: string,
-  reply: AskReply
+  reply: AskReply,
+  source: Source
 ): QuestionEvent {
   const asked = sameQuestion(question);
   return {
@@ -40,6 +52,7 @@ export function questionEvent(
       question: withoutContacts(question.trim()),
       answered: reply.inScope,
       suggested: SUGGESTIONS.some((one) => sameQuestion(one) === asked),
+      source,
     },
   };
 }

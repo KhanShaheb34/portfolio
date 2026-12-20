@@ -15,12 +15,16 @@ export const SUGGESTIONS = [
 
 const SPACES = /\s+/g;
 const CLOSING_MARKS = /[\s?!.]+$/;
+/** The apostrophes a phone keyboard types in place of the plain one. */
+const APOSTROPHES = /[\u2018\u2019\u02bc\u2032\uff07]/g;
 
-/** One question however it was typed: case, spacing and closing marks aside. */
+/** One question however it was typed: case, spacing, closing marks
+ * and the kind of apostrophe aside. */
 export function sameQuestion(question: string): string {
   return question
     .trim()
     .toLowerCase()
+    .replace(APOSTROPHES, "'")
     .replace(SPACES, ' ')
     .replace(CLOSING_MARKS, '');
 }

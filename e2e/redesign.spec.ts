@@ -42,6 +42,7 @@ const ZONE = 'Asia/Dhaka';
 /** A moment on one fixed day in that zone. */
 const clockAt = (hhmm: string) => new Date(`2026-12-08T${hhmm}:00+06:00`);
 const ASK_LABEL = 'Your turn. Ask something.';
+const NOT_RECORDED = /ph-no-capture/;
 const OUT_OF_SCOPE =
   "I don't have an answer to that one. Ask me something else, or write to hi@shakirul.com.";
 const SLOW_REPLY_MS = 500;
@@ -2136,6 +2137,29 @@ test.describe('ask box', () => {
       page.getByRole('alert').filter({ hasText: 'limit on questions' })
     ).toBeVisible();
     await expect(page.getByLabel(ASK_LABEL)).toHaveValue('One more?');
+  });
+
+  test('what a visitor asks, and what comes back, is kept out of session recordings', async ({
+    page,
+  }) => {
+    await reply(page, HTTP_OK, {
+      answer: 'Kept to ourselves.',
+      notes: ['A note of the answer'],
+      inScope: true,
+    });
+    await page.goto('/');
+    const field = page.getByLabel(ASK_LABEL);
+    await field.fill('Is this private?');
+    await field.press('Enter');
+    await expect(page.getByText('Kept to ourselves.')).toBeVisible();
+    // The class PostHog leaves out of recordings and click capture.
+    const hidden = '.ph-no-capture';
+    const within = (text: string) =>
+      page.locator(hidden).filter({ hasText: text }).first();
+    await expect(within('Is this private?')).toBeVisible();
+    await expect(within('Kept to ourselves.')).toBeVisible();
+    await expect(within('A note of the answer')).toBeVisible();
+    await expect(field).toHaveClass(NOT_RECORDED);
   });
 
   test('a suggestion that failed is still offered', async ({ page }) => {
