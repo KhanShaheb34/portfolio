@@ -460,7 +460,7 @@ test('a direct notes link selects the visible phone panel below the tabs', async
   await page.goto('/#notes');
   await settled(page);
   await expect(
-    page.getByRole('button', { name: 'Notes · 16' })
+    page.getByRole('button', { name: 'Notes · 15' })
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#notes h2')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
@@ -589,7 +589,7 @@ test('time spent buffering is never added to the paused position on Back', async
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
     await expect(page.getByRole('slider')).toHaveValue('0');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:26');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:53');
   } finally {
     release?.();
   }

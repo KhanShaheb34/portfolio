@@ -13,7 +13,7 @@ My personal site. Every page is a short conversation on the left that becomes no
 ## ✨ Features
 
 - **Transcript and Notes Layout** - Two columns on desktop, one column (two tabs on the home page) below 760px
-- **A Home Page That Plays** - Sentences arrive one at a time and drop lines into the notes; Listen plays a voice-over that the page follows. Audio never starts on its own
+- **A Home Page That Plays** - Sentences arrive one at a time and drop lines into the notes; Listen plays a recorded conversation, an interviewer and me, that the page follows. Audio never starts on its own
 - **Nothing Behind Interaction** - With scripts off or reduced motion, every page shows its full text and notes
 - **Four Looks: Morning, Day, Evening, Night** - Follows the clock (night when the system is dark) until a look is picked, then remembers the choice
 - **Tea Hills Footer** - A canvas painting of about 50,000 dots that grows when the footer scrolls into view
@@ -152,7 +152,7 @@ My personal site. Every page is a short conversation on the left that becomes no
 │   └── mdx-components.tsx     # Custom MDX components
 │
 ├── public/                    # Static assets
-│   ├── audio/                # The home page voice-over
+│   ├── audio/                # The home page recording
 │   └── icons/                # Favicon and app icons
 │
 ├── e2e/                       # Playwright tests
@@ -172,7 +172,7 @@ Update your personal information in the JSON files located in `src/data/`:
 - **`portfolio.json`** - Intro, social links, interests, academic info, hobbies
 - **`projects.json`** - Project showcase with descriptions, tech stack, and links
 - **`experiences.json`** - Work experience with responsibilities and achievements
-- **`conversation.json`** - The home page: questions, answers split into sentences, highlighted phrases, notes, and the timings for silent playback and for the voice-over
+- **`conversation.json`** - The home page: questions, answers split into sentences, highlighted phrases, notes, and the timings for silent playback and for the recording (`python3 design/audio/mix.py` rebuilds the recording from the two voice takes and prints the timings)
 
 Projects and roles take two optional fields: `highlight` (a phrase from `description` to mark in peach) and `pending` (unticked lines under "What happened").
 

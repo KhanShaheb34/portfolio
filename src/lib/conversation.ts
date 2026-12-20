@@ -16,6 +16,8 @@ export type Block = {
   time: string;
   question: string;
   voiceStart: number;
+  /** When the interviewer asks it aloud. The first question is not spoken. */
+  ask?: Range;
   silentDuration: number;
   sentences: Sentence[];
 };
@@ -144,13 +146,20 @@ function silentSnapshot(c: Conversation, elapsed: (number | null)[]): Snapshot {
   };
 }
 
-function listenState(sentence: Sentence, t: number): SegState {
-  const [start, end] = sentence.voice;
+function spokenState([start, end]: Range, t: number): SegState {
   if (t < start - SPEAK_LEAD) {
     return 'w';
   }
   const settle = start + Math.min(SPEAK_MAX, (end - start) * SPEAK_SHARE);
   return t < settle ? 's' : 'f';
+}
+
+/** A question arrives as the interviewer asks it; an unspoken one is just there. */
+function askedState(block: Block, t: number): SegState {
+  if (block.ask) {
+    return spokenState(block.ask, t);
+  }
+  return t >= block.voiceStart ? 'f' : 'w';
 }
 
 function listenSnapshot(
@@ -164,11 +173,9 @@ function listenSnapshot(
     return { ...doneSnapshot(c), percent, active: playing };
   }
   const t = time - c.voiceOffset;
-  const questions = c.blocks.map(
-    (block): SegState => (t >= block.voiceStart ? 'f' : 'w')
-  );
+  const questions = c.blocks.map((block) => askedState(block, t));
   const sentences = c.blocks.map((block) =>
-    block.sentences.map((sentence) => listenState(sentence, t))
+    block.sentences.map((sentence) => spokenState(sentence.voice, t))
   );
   const notes = c.notes.map((note) => {
     const sentence = c.blocks

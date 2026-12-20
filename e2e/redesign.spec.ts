@@ -31,7 +31,7 @@ const LOOK_NAME = {
   night: 'Night',
 } as const;
 const FOLLOW = 'Follow the clock';
-const JUST_STARTED = /^0:0\d \/ 1:26$/;
+const JUST_STARTED = /^0:0\d \/ 1:53$/;
 const SHORT_HEX = /^#(.)(.)(.)$/;
 const TIMES = ['morning', 'day', 'evening', 'night'] as const;
 type TimeOfDay = (typeof TIMES)[number];
@@ -1061,15 +1061,15 @@ test.describe('scrubbing the recording', () => {
     await page.getByRole('button', { name: 'Pause' }).click();
     const slider = page.getByRole('slider');
     await slider.fill('45');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:45 / 1:26');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:45 / 1:53');
     expect(await position(page)).toBeCloseTo(45, 0);
     expect(await voicePaused(page)).toBe(true);
     await expect(page.getByTestId('status')).toHaveText('Paused');
     await expect(slider).toHaveAttribute(
       'aria-valuetext',
-      '0:45 of 1:26. And outside of work?'
+      '0:45 of 1:53. And outside of work?'
     );
-    // The third question (00:37) has been asked; the fourth (00:51) has not.
+    // The third question (00:42) has been asked; the fourth (00:59) has not.
     const asked = await page.evaluate(() =>
       [...document.querySelectorAll('[data-col="transcript"] p[data-seg]')].map(
         (q) => q.getAttribute('data-state')
@@ -1093,12 +1093,12 @@ test.describe('scrubbing the recording', () => {
     await slider.fill('20');
     await slider.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:25 / 1:26');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:25 / 1:53');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:15 / 1:26');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:15 / 1:53');
     await page.keyboard.press('Home');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:26');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:53');
     expect(await voicePaused(page)).toBe(true);
   });
 
@@ -1384,7 +1384,7 @@ test.describe('home', () => {
     });
     const page = await context.newPage();
     await page.goto('/');
-    await page.getByRole('button', { name: 'Notes · 16' }).click();
+    await page.getByRole('button', { name: 'Notes · 15' }).click();
     await expect(
       page.getByRole('heading', { name: 'Notes', exact: true })
     ).toBeVisible();
@@ -2181,7 +2181,7 @@ test.describe('ask box', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'What do you teach?' }).click();
     await expect(page.getByText('Python and system design.')).toBeVisible();
-    await page.getByRole('button', { name: 'Notes · 17' }).click();
+    await page.getByRole('button', { name: 'Notes · 16' }).click();
     await expect(
       page.getByText('Teaches Python and system design')
     ).toBeVisible();

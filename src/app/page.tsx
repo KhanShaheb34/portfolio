@@ -13,7 +13,7 @@ const structuredData = {
   name: 'Shakirul Hasan Khan',
   jobTitle: 'Software Engineer',
   description:
-    "Software engineer from Bangladesh. I work at Ramble, write Montu Mia's System Design, and I'm starting Thinking Lab in Sylhet.",
+    "Software engineer from Bangladesh. I work at Ramble, write Montu Mia's System Design, and build small tools like gg and trak.sh.",
   url: 'https://shakirul.com',
   sameAs: [
     'https://github.com/KhanShaheb34',
