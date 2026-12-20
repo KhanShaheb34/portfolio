@@ -207,11 +207,13 @@ Create a `.env.local` file for environment-specific configuration:
 
 ```bash
 # Optional. Without it the analytics library is never downloaded. With it,
-# PostHog gets page views and a "question asked" event for each question the
-# Ask box answers: its text with email addresses and phone numbers removed,
-# whether it was answered, whether it was one of the suggestions, and whether
-# it was clicked or typed. The Ask conversation is left out of session
-# recordings.
+# the browser sends PostHog page views, and the Ask route sends a "question
+# asked" event for each question it answers: the text with email addresses
+# and phone numbers removed, whether it was answered, whether it was a
+# suggestion, whether it was clicked or typed, and whether the answer was a
+# stored one. That event comes from the server, so a tracker blocker cannot
+# stop it, and it is tied to no visitor. The Ask conversation is left out of
+# session recordings.
 # NEXT_PUBLIC_POSTHOG_KEY=your_posthog_key
 ```
 

@@ -37,12 +37,18 @@ export function unasked(asked: string[]): string[] {
 
 export type AskReply = { answer: string; notes: string[]; inScope: boolean };
 
-type Parsed = { ok: true; question: string } | { ok: false };
+/** How the question was asked: a click on a suggestion, or the field. */
+export type Source = 'chip' | 'typed';
+
+type Parsed = { ok: true; question: string; source: Source } | { ok: false };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/** The request body: one question, trimmed, 1 to 300 characters. */
+/**
+ * The request body: one question, trimmed, 1 to 300 characters, and whether
+ * it was a clicked suggestion. Anything else in `source` counts as typed.
+ */
 export function parseQuestion(body: unknown): Parsed {
   if (!isRecord(body) || typeof body.question !== 'string') {
     return { ok: false };
@@ -51,7 +57,11 @@ export function parseQuestion(body: unknown): Parsed {
   if (question.length === 0 || question.length > MAX_QUESTION) {
     return { ok: false };
   }
-  return { ok: true, question };
+  return {
+    ok: true,
+    question,
+    source: body.source === 'chip' ? 'chip' : 'typed',
+  };
 }
 
 /** The response body as it arrives in the browser; null when it is not a reply. */

@@ -1,12 +1,11 @@
 'use client';
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { track } from '@/lib/analytics';
-import { questionEvent } from '@/lib/ask/event';
 import {
   type AskReply,
   MAX_QUESTION,
   parseReply,
+  type Source,
   unasked,
 } from '@/lib/ask/schema';
 import AskedPair from './AskedPair';
@@ -21,13 +20,14 @@ const TOO_MANY = 429;
 /** The reply; 'limit' when the visitor is over one; null for anything else: no network, an error, a timeout. */
 async function send(
   question: string,
+  source: Source,
   signal: AbortSignal
 ): Promise<AskReply | 'limit' | null> {
   try {
     const response = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, source }),
       signal,
     });
     if (response.status === TOO_MANY) {
@@ -94,7 +94,12 @@ export default function AskBox({ asked, onAsked }: AskBoxProps) {
     // guarantees the box never stays on "Thinking".
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const reply = await send(question, controller.signal);
+    // The route keeps a record of what is asked, and of how it was asked.
+    const reply = await send(
+      question,
+      origin.current === 'field' ? 'typed' : 'chip',
+      controller.signal
+    );
     clearTimeout(timer);
     busy.current = false;
 
@@ -111,12 +116,6 @@ export default function AskBox({ asked, onAsked }: AskBoxProps) {
       setFailed(reply === null ? 'unsent' : 'limit');
       return;
     }
-    const event = questionEvent(
-      question,
-      reply,
-      origin.current === 'field' ? 'typed' : 'chip'
-    );
-    track(event.name, event.properties);
     onAsked(question, reply);
   };
 

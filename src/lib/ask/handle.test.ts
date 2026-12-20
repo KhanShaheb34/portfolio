@@ -225,3 +225,105 @@ test('the reply does not wait for the store to keep it', async () => {
   expect(kept).toBe(1);
   expect(reported.map(String)).toEqual(['Error: answer cache write failed']);
 });
+
+test('an answered question is recorded, with where it came from', async () => {
+  const kept = new Map<string, AskReply>();
+  const cache = {
+    get: (question: string) => Promise.resolve(kept.get(question) ?? null),
+    set: (question: string, reply: AskReply) => {
+      kept.set(question, reply);
+      return Promise.resolve();
+    },
+  };
+  const recorded: unknown[] = [];
+  const d = deps({
+    cache: () => cache,
+    record: (asked) => {
+      recorded.push(asked);
+      return Promise.resolve();
+    },
+  });
+  const headers = { host: 'site.test' };
+  await handleAsk(ask({ question: 'Hi?', source: 'chip' }, headers), d);
+  await handleAsk(ask({ question: 'Hi?' }, headers), d);
+  expect(recorded).toEqual([
+    {
+      question: 'Hi?',
+      reply: REPLY,
+      source: 'chip',
+      cached: false,
+      host: 'site.test',
+    },
+    {
+      question: 'Hi?',
+      reply: REPLY,
+      source: 'typed',
+      cached: true,
+      host: 'site.test',
+    },
+  ]);
+});
+
+test('a refused or failed question is not recorded', async () => {
+  const recorded: unknown[] = [];
+  const record = (asked: unknown) => {
+    recorded.push(asked);
+    return Promise.resolve();
+  };
+  await handleAsk(ask({ question: '' }), deps({ record }));
+  await handleAsk(ask({ question: 'Hi?' }), deps({ record, enabled: false }));
+  await handleAsk(
+    ask({ question: 'Hi?' }),
+    deps({ record, limit: () => Promise.resolve({ ok: false, reason: 'ip' }) })
+  );
+  await handleAsk(
+    ask({ question: 'Hi?' }),
+    deps({ record, answer: () => Promise.reject(new Error('down')) })
+  );
+  expect(recorded).toEqual([]);
+});
+
+test('a record that fails or hangs does not stop an answer', async () => {
+  const reported: unknown[] = [];
+  const report = (error: unknown) => reported.push(error);
+  const failing = await handleAsk(
+    ask({ question: 'Hi?' }),
+    deps({ report, record: () => Promise.reject(new Error('Hi? leaked')) })
+  );
+  const hanging = await handleAsk(
+    ask({ question: 'Hi?' }),
+    deps({
+      report,
+      cacheWaitMs: 20,
+      record: () =>
+        new Promise<void>(() => {
+          // Never settles, as a hung connection would not.
+        }),
+    })
+  );
+  expect(failing.status).toBe(200);
+  expect(hanging.status).toBe(200);
+  expect(reported.map(String)).toEqual([
+    'Error: question record failed',
+    'Error: question record failed',
+  ]);
+});
+
+test('the reply does not wait for the record', async () => {
+  const later: Array<() => Promise<void>> = [];
+  const recorded: unknown[] = [];
+  const response = await handleAsk(
+    ask({ question: 'Hi?' }),
+    deps({
+      later: (work) => later.push(work),
+      record: (asked) => {
+        recorded.push(asked);
+        return Promise.resolve();
+      },
+    })
+  );
+  expect(response.status).toBe(200);
+  expect(recorded).toEqual([]);
+  await Promise.all(later.map((work) => work()));
+  expect(recorded).toHaveLength(1);
+});

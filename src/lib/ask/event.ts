@@ -1,7 +1,9 @@
-import { type AskReply, SUGGESTIONS, sameQuestion } from './schema';
-
-/** How the question was asked: a click on a suggestion, or the field. */
-type Source = 'chip' | 'typed';
+import {
+  type AskReply,
+  type Source,
+  SUGGESTIONS,
+  sameQuestion,
+} from './schema';
 
 type QuestionEvent = {
   name: 'question asked';
