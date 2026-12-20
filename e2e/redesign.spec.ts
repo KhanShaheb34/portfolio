@@ -2186,6 +2186,41 @@ test.describe('ask box', () => {
     ]);
   });
 
+  test('a web address in an answer is a link', async ({ page }) => {
+    await reply(page, HTTP_OK, {
+      answer: 'My GitHub is https://github.com/KhanShaheb34.',
+      notes: [],
+      inScope: true,
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: "What's your stack?" }).click();
+    const link = page.getByRole('link', { name: 'github.com/KhanShaheb34' });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute(
+      'href',
+      'https://github.com/KhanShaheb34'
+    );
+    await expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  test('a web address in a note of an answer is a link', async ({ page }) => {
+    await reply(page, HTTP_OK, {
+      answer: 'It is on GitHub.',
+      notes: ['Portfolio source: https://github.com/KhanShaheb34/portfolio'],
+      inScope: true,
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: "What's your stack?" }).click();
+    const link = page.getByRole('link', {
+      name: 'github.com/KhanShaheb34/portfolio',
+    });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute(
+      'href',
+      'https://github.com/KhanShaheb34/portfolio'
+    );
+  });
+
   test('a suggestion that failed is still offered', async ({ page }) => {
     await reply(page, HTTP_SERVER_ERROR);
     await page.goto('/');

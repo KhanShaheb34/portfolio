@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { firstSentence, numberWord, splitPhrases, wordPieces } from './text';
+import {
+  firstSentence,
+  linkAddresses,
+  numberWord,
+  splitPhrases,
+  wordPieces,
+} from './text';
 
 test('splits around a highlight', () => {
   expect(
@@ -96,4 +102,46 @@ test('wordPieces counts the same words a split on spaces does', () => {
   const numbered = pieces.flat().filter((piece) => piece.word !== null);
   expect(numbered.map((piece) => piece.text)).toEqual(text.split(' '));
   expect(numbered.at(-1)?.word).toBe(text.split(' ').length - 1);
+});
+
+test('web addresses in plain text become links, shown without the scheme', () => {
+  const text =
+    'My GitHub is https://github.com/KhanShaheb34. The code is at https://github.com/KhanShaheb34/portfolio.';
+  expect(linkAddresses([{ kind: 'text', text }])).toEqual([
+    { kind: 'text', text: 'My GitHub is ' },
+    {
+      kind: 'link',
+      text: 'github.com/KhanShaheb34',
+      href: 'https://github.com/KhanShaheb34',
+    },
+    { kind: 'text', text: '. The code is at ' },
+    {
+      kind: 'link',
+      text: 'github.com/KhanShaheb34/portfolio',
+      href: 'https://github.com/KhanShaheb34/portfolio',
+    },
+    { kind: 'text', text: '.' },
+  ]);
+});
+
+test('the same address twice is linked twice, and closing marks stay outside', () => {
+  const out = linkAddresses([
+    { kind: 'text', text: 'See https://trak.sh/ (or https://trak.sh)!' },
+  ]);
+  expect(out).toEqual([
+    { kind: 'text', text: 'See ' },
+    { kind: 'link', text: 'trak.sh', href: 'https://trak.sh/' },
+    { kind: 'text', text: ' (or ' },
+    { kind: 'link', text: 'trak.sh', href: 'https://trak.sh' },
+    { kind: 'text', text: ')!' },
+  ]);
+});
+
+test('pieces that are already links or highlights are left as they are', () => {
+  const pieces = [
+    { kind: 'link' as const, text: 'https://a.test', href: 'https://b.test' },
+    { kind: 'hl' as const, text: 'https://a.test' },
+    { kind: 'text' as const, text: 'no address here' },
+  ];
+  expect(linkAddresses(pieces)).toEqual(pieces);
 });
