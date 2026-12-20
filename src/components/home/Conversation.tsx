@@ -205,7 +205,7 @@ function ConversationBody({
                 {asked.map((pair) => (
                   <AskedPair key={pair.id} question={pair.question}>
                     <p className="ask-in m-0 text-pretty phone:text-[1.1875rem] text-[1.3125rem] leading-[1.6]">
-                      <RichText links={EMAIL} text={pair.answer} />
+                      <RichText addresses links={EMAIL} text={pair.answer} />
                     </p>
                   </AskedPair>
                 ))}
@@ -235,7 +235,7 @@ function ConversationBody({
                   <span aria-hidden="true" className="ck" />
                   <span>
                     <span className="sr-only">Done: </span>
-                    {note.text}
+                    <RichText addresses text={note.text} />
                   </span>
                 </div>
               ))}
