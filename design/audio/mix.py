@@ -5,7 +5,10 @@ Run from the repository root:  python3 design/audio/mix.py
 Each voice was generated as one take with long pauses between its turns
 (ElevenLabs v4: "Archel" for Shakirul, "Jenna" for the interviewer). This cuts
 the takes at those pauses, lays the turns out as a conversation over the music,
-and prints the times conversation.json needs, in seconds from the first word.
+and writes the times into src/data/conversation.json, in seconds from the
+first word: when each question is asked, and when each sentence and each of
+its words is spoken. The word times come from a transcription of Shakirul's
+take (words-shakirul.json).
 """
 
 import json
@@ -15,6 +18,8 @@ HERE = "design/audio"
 ME = f"{HERE}/voice-shakirul.mp3"
 HOST = f"{HERE}/voice-interviewer.mp3"
 MUSIC = f"{HERE}/music-only.mp3"
+WORDS = f"{HERE}/words-shakirul.json"
+PAGE = "src/data/conversation.json"
 
 LEAD_IN = 1.2  # music alone before the first word
 TAIL = 2.6  # music alone after the last word, fading out
@@ -43,11 +48,49 @@ MM_HM = (4.11, 4.84)
 MM_HM_AT = (1, 28.60)  # answer index, and the second of Shakirul's take it lands on
 
 
-def layout():
+# Written words the voice says as several, and sounds the page leaves out.
+SPOKEN_AS = {
+    "gg": 2,  # "G G"
+    "trak.sh": 4,  # "track dot S H"
+    "type.win,": 3,
+    "Bengali.AI.": 4,
+    "hi@shakirul.com.": 5,
+}
+UNWRITTEN = {"um,", "Yeah,"}
+
+
+def word_times(texts):
+    """For each sentence of each answer, the seconds of the take each written word covers."""
+    heard = [
+        w
+        for w in json.load(open(WORDS))["words"]
+        if "[" not in w["text"] and "]" not in w["text"] and w["text"] not in UNWRITTEN
+    ]
+    out = []
+    for (_, _, sentences), written in zip(ME_TURNS, texts):
+        turn = []
+        for n, ((a, b), text) in enumerate(zip(sentences, written)):
+            said = [w for w in heard if a - 0.1 <= w["start"] < b]
+            times = []
+            for token in text.split(" "):
+                group = [said.pop(0) for _ in range(SPOKEN_AS.get(token, 1))]
+                times.append([max(a, group[0]["start"]), group[-1]["end"]])
+            if said:
+                raise SystemExit(f"words left over in {text!r}: {said}")
+            # A word ends where the next begins, and the last where the sentence does.
+            for i, pair in enumerate(times):
+                pair[1] = min(pair[1], times[i + 1][0] if i + 1 < len(times) else b, b)
+            turn.append(times)
+        out.append(turn)
+    return out
+
+
+def layout(texts):
     """Where every clip starts, in seconds from the first word."""
     clips = []  # (source, start in source, end in source, start in the recording)
     blocks = []
     cursor = 0.0
+    timed = word_times(texts)
     for index, (start, end, sentences) in enumerate(ME_TURNS):
         ask = None
         if index > 0:
@@ -66,6 +109,10 @@ def layout():
                 "voice": [
                     [round(cursor + a - start, 2), round(cursor + b - start, 2)]
                     for a, b in sentences
+                ],
+                "words": [
+                    [[round(cursor + a - start, 2), round(cursor + b - start, 2)] for a, b in words]
+                    for words in timed[index]
                 ],
             }
         )
@@ -120,6 +167,22 @@ def build(clips, spoken):
 
 
 if __name__ == "__main__":
-    clips, blocks, spoken = layout()
+    page = json.load(open(PAGE))
+    texts = [[s["text"] for s in b["sentences"]] for b in page["blocks"]]
+    clips, blocks, spoken = layout(texts)
     total = build(clips, spoken)
-    print(json.dumps({"voiceOffset": LEAD_IN, "duration": round(total, 1), "blocks": blocks}, indent=1))
+    page["voiceOffset"] = LEAD_IN
+    page["duration"] = round(total, 1)
+    for block, times in zip(page["blocks"], blocks):
+        at = round(times["voiceStart"])
+        block["time"] = f"{at // 60:02d}:{at % 60:02d}"
+        block["voiceStart"] = times["voiceStart"]
+        if times["ask"]:
+            block["ask"] = times["ask"]
+        for sentence, voice, words in zip(block["sentences"], times["voice"], times["words"]):
+            sentence["voice"] = voice
+            sentence["words"] = words
+    with open(PAGE, "w") as out:
+        json.dump(page, out, indent=2, ensure_ascii=False)
+        out.write("\n")
+    print(f"{total:.1f} s; now run: bunx biome format --write {PAGE}")

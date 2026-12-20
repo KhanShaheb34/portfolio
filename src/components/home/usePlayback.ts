@@ -61,7 +61,7 @@ function watchCalm(onChange: () => void) {
  */
 function calmed(c: Conversation, timed: Snapshot): Snapshot {
   const { questions, sentences, notes } = snapshot(c, { mode: 'done' });
-  return { ...timed, questions, sentences, notes };
+  return { ...timed, questions, sentences, words: null, notes };
 }
 
 /** Queue block `index` behind whatever is still playing. */

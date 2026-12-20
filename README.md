@@ -172,7 +172,7 @@ Update your personal information in the JSON files located in `src/data/`:
 - **`portfolio.json`** - Intro, social links, interests, academic info, hobbies
 - **`projects.json`** - Project showcase with descriptions, tech stack, and links
 - **`experiences.json`** - Work experience with responsibilities and achievements
-- **`conversation.json`** - The home page: questions, answers split into sentences, highlighted phrases, notes, and the timings for silent playback and for the recording (`python3 design/audio/mix.py` rebuilds the recording from the two voice takes and prints the timings)
+- **`conversation.json`** - The home page: questions, answers split into sentences, highlighted phrases, notes, and the timings for silent playback and for the recording (`python3 design/audio/mix.py` rebuilds the recording from the two voice takes and writes its timings, down to each word, into this file)
 
 Projects and roles take two optional fields: `highlight` (a phrase from `description` to mark in peach) and `pending` (unticked lines under "What happened").
 

@@ -10,6 +10,8 @@ type Sentence = {
   links?: PhraseLink[];
   silent: Range;
   voice: Range;
+  /** When each word of `text` (split on spaces) is spoken. */
+  words?: Range[];
 };
 
 export type Block = {
@@ -62,6 +64,8 @@ export type Clock =
 export type Snapshot = {
   questions: SegState[];
   sentences: SegState[][];
+  /** Per block, sentence and word, while listening; null when lines arrive whole. */
+  words: SegState[][][] | null;
   notes: boolean[];
   percent: number;
   done: boolean;
@@ -71,6 +75,8 @@ export type Snapshot = {
 export const conversation = conversationData as Conversation;
 
 const SPEAK_LEAD = 0.1;
+/** A word shows, blurred, this long before it is said. */
+const WORD_LEAD = 0.15;
 const SPEAK_MAX = 0.9;
 const SPEAK_SHARE = 0.5;
 const ALMOST_OVER = 0.995;
@@ -88,6 +94,7 @@ function doneSnapshot(c: Conversation): Snapshot {
   return {
     questions: c.blocks.map(() => 'f'),
     sentences: c.blocks.map((b) => b.sentences.map(() => 'f')),
+    words: null,
     notes: c.notes.map(() => true),
     percent: FULL,
     done: true,
@@ -139,6 +146,7 @@ function silentSnapshot(c: Conversation, elapsed: (number | null)[]): Snapshot {
   return {
     questions,
     sentences,
+    words: null,
     notes,
     percent: oneDecimal(silentShare(c, elapsed) * FULL),
     done: finals === total,
@@ -152,6 +160,26 @@ function spokenState([start, end]: Range, t: number): SegState {
   }
   const settle = start + Math.min(SPEAK_MAX, (end - start) * SPEAK_SHARE);
   return t < settle ? 's' : 'f';
+}
+
+function wordState([start, end]: Range, t: number): SegState {
+  if (t < start - WORD_LEAD) {
+    return 'w';
+  }
+  return t < end ? 's' : 'f';
+}
+
+/** A sentence with word times is there from its first word to its last. */
+function sentenceState(sentence: Sentence, t: number): SegState {
+  const first = sentence.words?.at(0);
+  const last = sentence.words?.at(-1);
+  if (!(first && last)) {
+    return spokenState(sentence.voice, t);
+  }
+  if (t < first[0] - WORD_LEAD) {
+    return 'w';
+  }
+  return t < last[1] ? 's' : 'f';
 }
 
 /** A question arrives as the interviewer asks it; an unspoken one is just there. */
@@ -175,7 +203,12 @@ function listenSnapshot(
   const t = time - c.voiceOffset;
   const questions = c.blocks.map((block) => askedState(block, t));
   const sentences = c.blocks.map((block) =>
-    block.sentences.map((sentence) => spokenState(sentence.voice, t))
+    block.sentences.map((sentence) => sentenceState(sentence, t))
+  );
+  const words = c.blocks.map((block) =>
+    block.sentences.map((sentence) =>
+      (sentence.words ?? []).map((word) => wordState(word, t))
+    )
   );
   const notes = c.notes.map((note) => {
     const sentence = c.blocks
@@ -187,6 +220,7 @@ function listenSnapshot(
   return {
     questions,
     sentences,
+    words,
     notes,
     percent,
     done: finals === total,

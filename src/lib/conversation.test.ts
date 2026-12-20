@@ -46,11 +46,11 @@ test('silent: nothing started is not active and not done', () => {
 test('listen: follows the audio clock minus the lead-in', () => {
   const a = snapshot(conversation, {
     mode: 'listen',
-    time: 3.0,
+    time: 3.3,
     playing: true,
   });
   expect(a.sentences.at(0)?.slice(0, 2)).toEqual(['f', 'w']);
-  expect(a.percent).toBe(2.6);
+  expect(a.percent).toBe(2.9);
   const b = snapshot(conversation, {
     mode: 'listen',
     time: 3.7,
@@ -217,4 +217,86 @@ test('every question but the first is asked aloud, before its answer', () => {
     expect(start).toBe(block.voiceStart);
     expect(end).toBeLessThan(block.sentences.at(0)?.voice.at(0) ?? 0);
   }
+});
+
+test('every sentence has a time for each written word, in order', () => {
+  for (const block of conversation.blocks) {
+    for (const sentence of block.sentences) {
+      const words = sentence.words ?? [];
+      expect(words).toHaveLength(sentence.text.split(' ').length);
+      const [from, to] = sentence.voice;
+      let last = from - 0.2;
+      for (const [start, end] of words) {
+        expect(start).toBeGreaterThanOrEqual(last);
+        expect(end).toBeGreaterThan(start);
+        expect(end).toBeLessThanOrEqual(to + 0.01);
+        last = start;
+      }
+    }
+  }
+});
+
+test('listen: words arrive one at a time, just ahead of the voice', () => {
+  const first = conversation.blocks.at(0)?.sentences.at(0);
+  const [, , third] = first?.words ?? [];
+  const [start, end] = third ?? [0, 0];
+  const at = (t: number) =>
+    snapshot(conversation, {
+      mode: 'listen',
+      time: conversation.voiceOffset + t,
+      playing: true,
+    });
+  // "Shakirul", the third word of "Hi, I'm Shakirul Hasan Khan."
+  expect(
+    at(start - 0.3)
+      .words?.at(0)
+      ?.at(0)
+      ?.at(2)
+  ).toBe('w');
+  expect(
+    at(start - 0.1)
+      .words?.at(0)
+      ?.at(0)
+      ?.at(2)
+  ).toBe('s');
+  expect(
+    at(end - 0.01)
+      .words?.at(0)
+      ?.at(0)
+      ?.at(2)
+  ).toBe('s');
+  expect(
+    at(end + 0.01)
+      .words?.at(0)
+      ?.at(0)
+      ?.at(2)
+  ).toBe('f');
+  // Words already said are clear, the ones to come are not there yet.
+  expect(
+    at(start + 0.05)
+      .words?.at(0)
+      ?.at(0)
+  ).toEqual(['f', 'f', 's', 'w', 'w']);
+});
+
+test('listen: a sentence is final only once its last word is', () => {
+  const sentence = conversation.blocks.at(0)?.sentences.at(2);
+  const [, end] = sentence?.words?.at(-1) ?? [0, 0];
+  const state = (t: number) =>
+    snapshot(conversation, {
+      mode: 'listen',
+      time: conversation.voiceOffset + t,
+      playing: true,
+    })
+      .sentences.at(0)
+      ?.at(2);
+  expect(state(end - 0.05)).toBe('s');
+  expect(state(end + 0.05)).toBe('f');
+});
+
+test('words are only timed while listening', () => {
+  expect(snapshot(conversation, { mode: 'done' }).words).toBeNull();
+  expect(
+    snapshot(conversation, { mode: 'silent', elapsed: [1, ...idle] }).words
+  ).toBeNull();
 });

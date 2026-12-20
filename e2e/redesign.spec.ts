@@ -31,6 +31,9 @@ const LOOK_NAME = {
   night: 'Night',
 } as const;
 const FOLLOW = 'Follow the clock';
+const WORD_BY_WORD = /^f+s{1,2}w+$/;
+const ALL_SAID = /^f+$/;
+const NONE_SAID = /^w+$/;
 const JUST_STARTED = /^0:0\d \/ 1:53$/;
 const SHORT_HEX = /^#(.)(.)(.)$/;
 const TIMES = ['morning', 'day', 'evening', 'night'] as const;
@@ -1050,6 +1053,32 @@ test.describe('scrubbing the recording', () => {
       page.locator('[data-convo-root] [data-ruler] > *')
     ).toHaveCount(2);
     await expect(page.getByTestId('elapsed')).toHaveText(JUST_STARTED);
+  });
+
+  test('while listening, a sentence arrives word by word', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await voiceStarted(page);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    // 50 s is part way through "Montu Mia's System Design is how I teach…".
+    await page.getByRole('slider').fill('50');
+    const words = (sentence: string) =>
+      page
+        .locator(`[data-sent="${sentence}"] [data-word]`)
+        .evaluateAll((all) =>
+          all.map((word) => word.getAttribute('data-state')).join('')
+        );
+    // Said, being said, still to come: in that order, one word at a time.
+    expect(await words('2-1')).toMatch(WORD_BY_WORD);
+    expect(await words('2-0')).toMatch(ALL_SAID);
+    expect(await words('2-2')).toMatch(NONE_SAID);
+    // The sentence itself is not blurred, only the word being said.
+    await expect(page.locator('[data-sent="2-1"]')).toHaveCSS('filter', 'none');
+    await expect(
+      page.locator('[data-sent="2-1"] [data-word][data-state="s"]').first()
+    ).not.toHaveCSS('filter', 'none');
+    // Read whole, the text is unchanged.
+    await expect(page.locator('[data-sent="2-0"]')).toHaveText('I also write.');
   });
 
   test('moving along the ruler moves the voice, the lines and the notes, and never starts the voice', async ({

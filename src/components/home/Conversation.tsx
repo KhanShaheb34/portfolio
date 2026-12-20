@@ -197,6 +197,7 @@ function ConversationBody({
           questions={snap.questions}
           sentences={snap.sentences}
           shown={snap.notes}
+          words={snap.words}
         >
           {askEnabled ? (
             <>

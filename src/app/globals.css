@@ -431,6 +431,21 @@
     filter: blur(3.5px);
   }
 
+  /* While listening a sentence arrives a word at a time: the sentence stays
+     sharp and each word blurs in just before it is said. */
+  [data-seg][data-by-word][data-state="s"] {
+    opacity: 1;
+    filter: none;
+  }
+
+  [data-seg][data-word] {
+    transition: opacity 0.2s ease;
+  }
+
+  [data-seg][data-word][data-state="s"] {
+    filter: blur(2.5px);
+  }
+
   /* Inside the conversation the highlight sweeps in when its sentence is final. */
   [data-seg] .hl {
     animation: none;
@@ -560,6 +575,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     [data-seg],
+    [data-seg][data-word],
     [data-seg] .hl,
     [data-note],
     .nbox,

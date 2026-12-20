@@ -48,6 +48,39 @@ export function splitPhrases(text: string, marks: Mark[]): Segment[] {
   return out;
 }
 
+const SPACES = /(\s+)/;
+const ONLY_SPACES = /^\s+$/;
+
+/** A run of text inside a segment: part of word number `word`, or the space between two. */
+export type WordPiece = { text: string; word: number | null };
+
+/**
+ * Cuts each segment into words and the spaces between them, numbering the
+ * words the way a split on spaces would. A word that straddles two segments,
+ * such as a linked address and the full stop after it, keeps one number.
+ */
+export function wordPieces(segments: Segment[]): WordPiece[][] {
+  // `open` is true while the text so far ends inside a word.
+  const at = { word: 0, open: false };
+  return segments.map((segment) => {
+    const pieces: WordPiece[] = [];
+    for (const text of segment.text.split(SPACES)) {
+      if (text === '') {
+        continue;
+      }
+      if (ONLY_SPACES.test(text)) {
+        at.word += at.open ? 1 : 0;
+        at.open = false;
+        pieces.push({ text, word: null });
+      } else {
+        at.open = true;
+        pieces.push({ text, word: at.word });
+      }
+    }
+    return pieces;
+  });
+}
+
 const WORDS = [
   'zero',
   'one',
