@@ -235,7 +235,7 @@ function ConversationBody({
                   <span aria-hidden="true" className="ck" />
                   <span>
                     <span className="sr-only">Done: </span>
-                    {note.text}
+                    <RichText addresses text={note.text} />
                   </span>
                 </div>
               ))}
