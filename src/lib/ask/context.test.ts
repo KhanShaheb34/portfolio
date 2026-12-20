@@ -15,6 +15,18 @@ test('context carries the facts the agent may use', () => {
   expect(context.length).toBeLessThan(40_000);
 });
 
+test('context gives the addresses a visitor may ask for', () => {
+  const context = buildSiteContext();
+  for (const address of [
+    'https://shakirul.com/resume',
+    'https://shakirul.com/posts/confusion-about-load-balancers',
+    'https://interactivecares.com/recorded-events/502',
+    'https://montumia.com',
+  ]) {
+    expect(context).toContain(address);
+  }
+});
+
 test('context leaves out what only the page needs', () => {
   const context = buildSiteContext();
   // Timings, image paths and internal flags are not facts about the person.

@@ -18,7 +18,7 @@ export default function AskedPair({ question, children }: AskedPairProps) {
       <span className="lab phone:hidden flex-[0_0_48px] pt-[3px] normal-case tracking-normal">
         you
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="wrap-anywhere flex min-w-0 flex-1 flex-col gap-2">
         <p className="m-0 text-[0.9375rem] text-muted leading-[1.375rem]">
           {question}
         </p>

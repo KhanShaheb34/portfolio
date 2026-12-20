@@ -74,6 +74,9 @@ export type Snapshot = {
 
 export const conversation = conversationData as Conversation;
 
+/** The status while the timer stands in for a voice that would not load. */
+export const WITHOUT_SOUND = 'Playing without sound';
+
 const SPEAK_LEAD = 0.1;
 /** A word shows, blurred, this long before it is said. */
 const WORD_LEAD = 0.15;
@@ -183,12 +186,16 @@ function sentenceState(sentence: Sentence, t: number): SegState {
   return t < last[1] ? 's' : 'f';
 }
 
-/** A question arrives as the interviewer asks it; an unspoken one is just there. */
-function askedState(block: Block, t: number): SegState {
-  if (block.ask) {
-    return spokenState(block.ask, t);
+/**
+ * A question arrives as the interviewer asks it; an unspoken one is just there.
+ * Paused, a question that has started is shown sharp, as a word is.
+ */
+function askedState(block: Block, t: number, playing: boolean): SegState {
+  if (!block.ask) {
+    return t >= block.voiceStart ? 'f' : 'w';
   }
-  return t >= block.voiceStart ? 'f' : 'w';
+  const state = spokenState(block.ask, t);
+  return state === 's' && !playing ? 'f' : state;
 }
 
 function listenSnapshot(
@@ -202,7 +209,7 @@ function listenSnapshot(
     return { ...doneSnapshot(c), percent, active: playing };
   }
   const t = time - c.voiceOffset;
-  const questions = c.blocks.map((block) => askedState(block, t));
+  const questions = c.blocks.map((block) => askedState(block, t, playing));
   const sentences = c.blocks.map((block) =>
     block.sentences.map((sentence) => sentenceState(sentence, t))
   );

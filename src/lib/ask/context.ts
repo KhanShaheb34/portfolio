@@ -42,7 +42,8 @@ function about(): string {
     list(
       'Reach me',
       socialLinks.map((link) => `${link.text}: ${link.href}`)
-    )
+    ),
+    line('Resume, a PDF to download', pageUrl('/resume'))
   );
 }
 
@@ -104,7 +105,10 @@ function writing(): string {
   return rows(
     '# Writing and talks',
     ...getAllPosts().map(
-      (post) => `- ${post.title} (${post.kind}, ${post.date}): ${post.excerpt}`
+      (post) =>
+        `- ${post.title} (${post.kind}, ${post.date}): ${post.excerpt} ${
+          post.externalUrl ?? pageUrl(`/posts/${post.slug}`)
+        }`
     )
   );
 }

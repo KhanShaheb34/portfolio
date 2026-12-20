@@ -316,6 +316,15 @@ test('listen: paused, the word being said is sharp', () => {
   expect(word(false)).toBe('f');
 });
 
+test('listen: paused, the question being asked is sharp', () => {
+  const [start] = conversation.blocks.at(1)?.ask ?? [0, 0];
+  const time = conversation.voiceOffset + start;
+  const question = (playing: boolean) =>
+    snapshot(conversation, { mode: 'listen', time, playing }).questions.at(1);
+  expect(question(true)).toBe('s');
+  expect(question(false)).toBe('f');
+});
+
 test('the time beside a question is a second of the recording inside it', () => {
   for (const block of conversation.blocks.slice(1)) {
     const [minutes, seconds] = block.time.split(':').map(Number);

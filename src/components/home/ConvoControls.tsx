@@ -1,6 +1,11 @@
 import { type KeyboardEvent, useId } from 'react';
 import Ruler from '@/components/transcript/Ruler';
-import { type Conversation, clockText, questionAt } from '@/lib/conversation';
+import {
+  type Conversation,
+  clockText,
+  questionAt,
+  WITHOUT_SOUND,
+} from '@/lib/conversation';
 
 type ConvoControlsProps = {
   status: string;
@@ -135,7 +140,13 @@ export default function ConvoControls({
         ) : null}
         <span
           aria-live="polite"
-          className="lab phone:sr-only ml-auto"
+          className={
+            // A phone has no room for the status, except the one that explains
+            // why nothing can be heard.
+            status === WITHOUT_SOUND
+              ? 'lab ml-auto'
+              : 'lab phone:sr-only ml-auto'
+          }
           data-testid="status"
         >
           {position === null ? null : status}

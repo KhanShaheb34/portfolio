@@ -2002,6 +2002,9 @@ test.describe('footer', () => {
   });
 });
 
+const LONG_ADDRESS = /portfolioportfolio/;
+const PHONE_WIDTH = 390;
+
 test.describe('ask box', () => {
   test.beforeEach(async ({ page }) => {
     // Reduced motion: the conversation starts finished.
@@ -2219,6 +2222,32 @@ test.describe('ask box', () => {
       'href',
       'https://github.com/KhanShaheb34/portfolio'
     );
+  });
+
+  test('a long address in an answer or a note stays inside a phone screen', async ({
+    page,
+  }) => {
+    // One unbroken run: no slash or hyphen for a line to break at.
+    const address = `https://github.com/${'portfolio'.repeat(8)}`;
+    await reply(page, HTTP_OK, {
+      answer: `It is at ${address}`,
+      notes: [`Source: ${address}`],
+      inScope: true,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.getByRole('button', { name: "What's your stack?" }).click();
+    const rightEdge = async () => {
+      const box = await page
+        .getByRole('link', { name: LONG_ADDRESS })
+        .locator('visible=true')
+        .first()
+        .boundingBox();
+      return (box?.x ?? 0) + (box?.width ?? Number.POSITIVE_INFINITY);
+    };
+    expect(await rightEdge()).toBeLessThanOrEqual(PHONE_WIDTH);
+    await page.getByRole('button', { name: NOTES_TAB }).click();
+    expect(await rightEdge()).toBeLessThanOrEqual(PHONE_WIDTH);
   });
 
   test('a suggestion that failed is still offered', async ({ page }) => {
