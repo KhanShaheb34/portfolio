@@ -1,6 +1,8 @@
 'use client';
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { track } from '@/lib/analytics';
+import { questionEvent } from '@/lib/ask/event';
 import {
   type AskReply,
   MAX_QUESTION,
@@ -109,6 +111,8 @@ export default function AskBox({ asked, onAsked }: AskBoxProps) {
       setFailed(reply === null ? 'unsent' : 'limit');
       return;
     }
+    const event = questionEvent(question, reply);
+    track(event.name, event.properties);
     onAsked(question, reply);
   };
 
