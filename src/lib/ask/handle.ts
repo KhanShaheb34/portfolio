@@ -30,6 +30,8 @@ export type Deps = {
   cache?: () => Cache | undefined;
   /** How long a kept answer is waited for, read or written. */
   cacheWaitMs?: number;
+  /** How long the question record may take before it is given up on. */
+  recordWaitMs?: number;
   /**
    * Runs work once the response has gone (Next's `after`), so the reply does
    * not wait for the store to keep it. Without one, the write is waited for.
@@ -93,6 +95,8 @@ const refuse = (error: string, status: number) =>
 
 /** The store answers in tens of milliseconds; past this it is not going to. */
 const CACHE_WAIT_MS = 2000;
+/** The one wait for the question record: the handler and the sender share it. */
+export const RECORD_WAIT_MS = 2000;
 
 /** The promise, or a rejection once it has taken too long. */
 function within<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -149,7 +153,7 @@ async function recordIt(asked: Asked, deps: Deps): Promise<void> {
   // The record's own error can quote what it was sending, so a fixed line is
   // reported in its place.
   const write = () =>
-    within(record(asked), deps.cacheWaitMs ?? CACHE_WAIT_MS).catch(() => {
+    within(record(asked), deps.recordWaitMs ?? RECORD_WAIT_MS).catch(() => {
       deps.report?.(new KnownFailure('question record failed'));
     });
   if (deps.later) {

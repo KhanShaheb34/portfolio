@@ -16,6 +16,7 @@ import {
   type Conversation,
   type Snapshot,
   snapshot,
+  WITHOUT_SOUND,
 } from '@/lib/conversation';
 import { clock, useAudioClock } from './useAudioClock';
 
@@ -480,7 +481,7 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
   }, [played, finish]);
 
   const stoppedStatus = endedAt(play) ? 'Noted' : 'Paused';
-  const speakingStatus = voiceless ? 'Playing without sound' : 'Speaking';
+  const speakingStatus = voiceless ? WITHOUT_SOUND : 'Speaking';
   return {
     live,
     snap,

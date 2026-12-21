@@ -39,7 +39,22 @@ test('scripts that arrive late leave a page already being read alone', async ({
   await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
 });
 
+const SEEN_WIDTH = 60;
+
 test.describe('the voice', () => {
+  test('on a phone, playing without sound says so where it can be seen', async ({
+    page,
+  }) => {
+    await page.route('**/conversation-mix.mp3', (route) => route.abort());
+    await page.setViewportSize({ width: 390, height: 844 });
+    await homePastOpening(page);
+    const status = page.getByTestId('status');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await expect(status).toHaveText('Playing without sound');
+    const box = await status.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(SEEN_WIDTH);
+  });
+
   test('a voice that failed to load says so, and loads on the next Listen', async ({
     page,
   }) => {

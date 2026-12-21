@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test';
 import { type Deps, handleAsk, summarize } from './handle';
 import type { AskReply } from './schema';
 
+const RECORD_TEST_LIMIT_MS = 1000;
+
 const REPLY: AskReply = { answer: 'Yes.', notes: ['A fact'], inScope: true };
 
 function ask(body: unknown, headers: Record<string, string> = {}) {
@@ -283,6 +285,22 @@ test('a refused or failed question is not recorded', async () => {
   expect(recorded).toEqual([]);
 });
 
+test('a hung record is given up on after its own wait, not the cache wait', async () => {
+  const started = Date.now();
+  const response = await handleAsk(
+    ask({ question: 'Hi?' }),
+    deps({
+      recordWaitMs: 20,
+      record: () =>
+        new Promise<void>(() => {
+          // Never settles, as a hung connection would not.
+        }),
+    })
+  );
+  expect(response.status).toBe(200);
+  expect(Date.now() - started).toBeLessThan(RECORD_TEST_LIMIT_MS);
+});
+
 test('a record that fails or hangs does not stop an answer', async () => {
   const reported: unknown[] = [];
   const report = (error: unknown) => reported.push(error);
@@ -294,7 +312,7 @@ test('a record that fails or hangs does not stop an answer', async () => {
     ask({ question: 'Hi?' }),
     deps({
       report,
-      cacheWaitMs: 20,
+      recordWaitMs: 20,
       record: () =>
         new Promise<void>(() => {
           // Never settles, as a hung connection would not.

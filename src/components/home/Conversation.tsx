@@ -228,12 +228,12 @@ function ConversationBody({
           shown={snap.notes}
         >
           {askedNotes.length > 0 ? (
-            <div className="ph-no-capture flex flex-col gap-2">
+            <div className="ph-no-capture wrap-anywhere flex flex-col gap-2">
               <h3 className="lab">You asked</h3>
               {askedNotes.map((note) => (
                 <div className="note-in flex gap-2.5" key={note.id}>
                   <span aria-hidden="true" className="ck" />
-                  <span>
+                  <span className="min-w-0">
                     <span className="sr-only">Done: </span>
                     <RichText addresses text={note.text} />
                   </span>
