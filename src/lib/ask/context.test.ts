@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { pageUrl } from '@/lib/share';
 import { buildSiteContext, notesText } from './context';
 
 test('context carries the facts the agent may use', () => {
@@ -18,8 +19,9 @@ test('context carries the facts the agent may use', () => {
 test('context gives the addresses a visitor may ask for', () => {
   const context = buildSiteContext();
   for (const address of [
-    'https://shakirul.com/resume',
-    'https://shakirul.com/posts/confusion-about-load-balancers',
+    // Pages of this site sit on whichever domain this build serves.
+    pageUrl('/resume'),
+    pageUrl('/posts/confusion-about-load-balancers'),
     'https://interactivecares.com/recorded-events/502',
     'https://montumia.com',
   ]) {
