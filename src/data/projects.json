@@ -40,7 +40,8 @@
     "impact": [
       "3,800+ subscribers across the site and LinkedIn",
       "1,100+ on the site list, 2,700+ on LinkedIn",
-      "About 13,000 visitors in 2026",
+      "About 13,000 visitors in 2026, 8 minutes each on average",
+      "LinkedIn newsletter passed 300,000 impressions in 2026",
       "149 GitHub stars"
     ],
     "status": "active"
@@ -99,7 +100,9 @@
       "Making a typing game feel like a cabinet, not a quiz",
       "Races that stay fair when the network is not"
     ],
-    "impact": ["Live at type.win"],
+    "impact": [
+      "Word Fall, Type Race and a daily quote, all playable at type.win"
+    ],
     "status": "active"
   },
   "ramble": {
@@ -108,7 +111,7 @@
     "badge": "AI",
     "featured": true,
     "top": true,
-    "description": "Peaches is the meeting agent inside Ramble. I own that feature. Python, TypeScript, React, Swift. Internal beta. No outside users yet.",
+    "description": "Peaches is the meeting agent inside Ramble. I own that feature. Python, TypeScript, React, Swift. Internal beta.",
     "highlight": "the meeting agent inside Ramble",
     "longDescription": "Peaches sits in the meeting. Wake it, join from the calendar, keep a session, write notes and checklists. It lives inside Ramble. I own that feature. Python services, the web client, native Swift on macOS and iPhone. Other engineers review and test.",
     "technologies": ["Python", "TypeScript", "React", "Swift", "SwiftUI"],
@@ -130,8 +133,9 @@
     ],
     "impact": [
       "Internal beta on Mac, iPhone, and web",
-      "No outside users yet",
-      "One session model across native apps, web, and backend"
+      "In testing, it typically starts replying in about 0.8 seconds",
+      "One session model across native apps, web, and backend",
+      "No outside users yet"
     ],
     "status": "active",
     "pending": ["No outside users yet"]
@@ -196,6 +200,7 @@
       "Shipping unsigned on macOS without scaring people off"
     ],
     "impact": [
+      "Opens a 20,000-commit repo in under a second",
       "I leave it open beside my terminal",
       "v0.3.0 out on macOS, Windows and Linux"
     ],
@@ -263,7 +268,7 @@
       "A product, not a word list with a login",
       "Tying suggestions to a specific exam"
     ],
-    "impact": ["Live at vocables.xyz"],
+    "impact": ["Covers four exams, live at vocables.xyz"],
     "status": "active"
   },
   "profreach": {
@@ -288,7 +293,7 @@
       "Simple enough that someone will open it twice",
       "Many threads, without becoming a CRM"
     ],
-    "impact": ["Live at profreach.shakirul.dev"],
+    "impact": ["Runs at profreach.shakirul.dev, with the code public"],
     "status": "active"
   },
   "coterm": {
@@ -316,10 +321,7 @@
       "Run on one key after a confirm",
       "Keep the model call on the edge"
     ],
-    "impact": [
-      "Public releases on GitHub",
-      "Useful when someone freezes at the prompt"
-    ],
+    "impact": ["v0.2.2 is out on GitHub, with the source"],
     "status": "completed"
   },
   "resume": {
@@ -353,7 +355,10 @@
       "PDF layout that survived other people's life stories",
       "An editor people finished"
     ],
-    "impact": ["People left with a PDF"],
+    "impact": [
+      "The engineers at Re:cruit used it",
+      "I was the only engineer, with a designer and a QA tester"
+    ],
     "status": "completed"
   },
   "bochon": {
@@ -361,9 +366,9 @@
     "slug": "bochon",
     "badge": "WEB APP",
     "featured": false,
-    "description": "Click a Bengali speech-to-text model, hear it, compare the scores. Built for Bengali.AI.",
+    "description": "Run a clip through Bengali speech-to-text models and compare the scores. Built for Bengali.AI.",
     "highlight": "compare the scores",
-    "longDescription": "Bochon is a dashboard for Bengali.AI. Pick a Bengali ASR model, run a clip, see the numbers next to the others. TypeScript, React, Chakra, Python, Docker, Nginx.",
+    "longDescription": "Bochon is a dashboard for Bengali.AI. Pick a Bengali speech-to-text model, run a clip, see the numbers next to the others. TypeScript, React, Chakra, Python, Docker, Nginx.",
     "technologies": [
       "TypeScript",
       "React",
@@ -387,7 +392,9 @@
       "Charts that don't lie about a close race",
       "A layout that still works when the table is ugly"
     ],
-    "impact": ["Bengali.AI could compare ASR models without a spreadsheet"],
+    "impact": [
+      "Bengali.AI could compare speech-to-text models side by side, without a spreadsheet"
+    ],
     "status": "completed"
   }
 }
