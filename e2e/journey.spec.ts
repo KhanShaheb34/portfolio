@@ -85,6 +85,55 @@ test('a wheel gesture exits the opening and keeps its scroll', async ({
   });
   await settled(page);
 });
+for (const width of [390, 1440]) {
+  test(`a fast scroll shows the whole conversation at once at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await opening(page);
+    await page.keyboard.press('Escape');
+    await settled(page);
+    await expect(page.locator('[data-sent]').last()).toBeHidden();
+    await page.mouse.wheel(0, 850);
+    await expect(
+      page.locator('[data-seg][data-state="w"], [data-note][data-state="w"]')
+    ).toHaveCount(0, { timeout: 1000 });
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeAttached();
+  });
+}
+
+test('a steady scroll that outruns the answers shows them all', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  for (let step = 0; step < 5; step += 1) {
+    await page.mouse.wheel(0, 250);
+    await page.waitForTimeout(450);
+  }
+  await expect(
+    page.locator('[data-seg][data-state="w"], [data-note][data-state="w"]')
+  ).toHaveCount(0, { timeout: 1000 });
+});
+
+test('a slow scroll keeps the conversation playing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  for (let step = 0; step < 4; step += 1) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(250);
+  }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
+  await expect(page.locator('[data-sent]').last()).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Skip to notes' })
+  ).toBeAttached();
+});
+
 test('the nav can open another page during the introduction', async ({
   page,
 }) => {

@@ -23,7 +23,8 @@ import { clock, useAudioClock } from './useAudioClock';
 /**
  * done: everything is on the page.
  * silent: each block plays when it scrolls into view. `starts` holds the
- * second each block started (or will start); null means not yet.
+ * second each block started (or will start); null means not yet. A fast
+ * scroll ends it: everything is shown at once.
  * listen: the page follows the audio. `time` is the audio position in seconds.
  */
 type Play =
@@ -44,6 +45,11 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 // its answer block on screen. Keep the separate scroll-past threshold.
 const START_VISIBLE = 0.1;
 const SCROLLED_PAST = 0.2;
+/** Moving down this share of a screen within FAST_MS is skimming, not reading. */
+const FAST_SCREENS = 0.75;
+const FAST_MS = 400;
+/** Leaving this many answers behind unfinished means the page is too slow. */
+const LEFT_BEHIND = 2;
 /** Within this many seconds of the end counts as the end. */
 const END_EPS = 0.05;
 
@@ -81,6 +87,15 @@ function queueBlock(
       ? Math.max(0, (starts.at(firstVisible) ?? begin) - begin)
       : 0;
   const next = starts.map((start, j) => {
+    // One that played to its end keeps its start: FINISHED marks the answers
+    // the reader did not wait for.
+    if (
+      j < firstVisible &&
+      start !== null &&
+      clock() >= start + (lengths.at(j) ?? 0)
+    ) {
+      return start;
+    }
     if (j < firstVisible || (j < index && start === null)) {
       return FINISHED;
     }
@@ -226,6 +241,30 @@ function useBlocksInView(
   );
 }
 
+/** Calls back when the reader moves down the page too fast to be reading it. */
+function useFastScroll(active: boolean, onFast: () => void) {
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    // Where the page was at the start of the last FAST_MS, then every place
+    // since. The first entry can be older: it is where the page was resting.
+    let trail = [{ at: performance.now(), y: window.scrollY }];
+    const onScroll = () => {
+      const at = performance.now();
+      const y = window.scrollY;
+      const rest = trail.findLastIndex((place) => place.at <= at - FAST_MS);
+      trail = [...trail.slice(Math.max(0, rest)), { at, y }];
+      const from = trail.at(0)?.y ?? y;
+      if (y - from >= window.innerHeight * FAST_SCREENS) {
+        onFast();
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [active, onFast]);
+}
+
 export function usePlayback(data: Conversation, arriving: boolean): Playback {
   const [live, setLive] = useState(false);
   const [play, setPlay] = useState<Play>({ mode: 'done' });
@@ -339,15 +378,19 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
   const startBlock = useCallback(
     (index: number, firstVisible: number) => {
       setNow(clock());
-      setPlay((prev) =>
-        prev.mode === 'silent' &&
-        (prev.starts.at(index) === null || firstVisible > 0)
-          ? {
-              mode: 'silent',
-              starts: queueBlock(prev.starts, index, lengths, firstVisible),
-            }
-          : prev
-      );
+      setPlay((prev) => {
+        if (
+          prev.mode !== 'silent' ||
+          (prev.starts.at(index) !== null && firstVisible <= 0)
+        ) {
+          return prev;
+        }
+        const starts = queueBlock(prev.starts, index, lengths, firstVisible);
+        const skipped = starts.filter((start) => start === FINISHED).length;
+        return skipped >= LEFT_BEHIND
+          ? { mode: 'done' }
+          : { mode: 'silent', starts };
+      });
     },
     [lengths]
   );
@@ -367,6 +410,9 @@ export function usePlayback(data: Conversation, arriving: boolean): Playback {
     startBlock,
     playIfIdle
   );
+
+  // Also while the hills are up: the scroll that ends them may be a fast one.
+  useFastScroll(play.mode === 'silent', finish);
 
   /** Has the recording played to its end? */
   const endedAt = useCallback(
