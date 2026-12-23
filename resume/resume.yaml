@@ -30,7 +30,7 @@ cv:
         highlights:
           - Design and own Peaches, a voice AI agent that joins live meetings, working with four teammates. Took it from prototype to internal beta on web, Mac, and iPhone.
           - Built the real-time voice loop in Python, with session context and tools that write notes and checklists. In testing, Peaches typically starts replying in about 0.8 seconds.
-          - Stopped Peaches from talking out of turn by moving wake and sleep control out of the voice model and into the app. It now goes quiet within 6 seconds of being told to sleep.
+          - Stopped Peaches from talking out of turn by moving wake and sleep control from the voice model into the app.
           - Built calendar auto-join and the meeting-bot lifecycle to handle moved, cancelled, and reused events, with verified webhooks and background reconciliation.
           - Shipped native Swift apps for Mac and iPhone, with cross-device control, on-device transcription, live audio, and editable notes.
           - Earlier, built RAG search and chat over a user's contacts and documents, and a collaborative rich text editor with PlateJS and PubNub that has handled about 184,000 saved edits.
