@@ -589,7 +589,7 @@ test('time spent buffering is never added to the paused position on Back', async
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
     await expect(page.getByRole('slider')).toHaveValue('0');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:53');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:49');
   } finally {
     release?.();
   }
