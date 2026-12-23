@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { readFile } from 'node:fs/promises';
 import {
   clockText,
   conversation,
@@ -9,6 +10,7 @@ import {
 
 const BENGALI = /[ঀ-৿]/;
 const COUNTS = /subscribers|visitors/;
+const MIX_BITRATE = 128_000;
 const idle = [null, null, null, null, null];
 
 test('shape', () => {
@@ -200,6 +202,15 @@ test('the subscriber and visitor counts are not spoken, only noted', () => {
   const next = conversation.blocks.at(3)?.voiceStart ?? 0;
   const last = conversation.blocks.at(2)?.sentences.at(-1)?.voice.at(1) ?? 0;
   expect(next - last).toBeLessThan(0.6);
+});
+
+test('the recording served is the one the transcript is timed to', async () => {
+  const served = await readFile('public/audio/conversation-mix.mp3');
+  const source = await readFile('design/audio/conversation-mix.mp3');
+  expect(served.equals(source)).toBe(true);
+  // mix.py writes a constant 128 kbit/s, so the size gives the length.
+  const seconds = (served.length * 8) / MIX_BITRATE;
+  expect(Math.abs(seconds - conversation.duration)).toBeLessThan(0.3);
 });
 
 test('the answers say more about Peaches, gg and trak.sh', () => {
