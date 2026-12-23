@@ -17,6 +17,8 @@ export type Project = {
   impact: string[];
   status: 'active' | 'completed' | 'archived';
   featured?: boolean;
+  /** One of the few shown large, with a screenshot, on the projects page. */
+  top?: boolean;
   /** A phrase from `description` to mark in peach on list pages. */
   highlight?: string;
   /** Lines from `impact` that have not happened yet: shown with an empty box. */
@@ -56,13 +58,15 @@ export function getProjectSlugs(): string[] {
   return Object.keys(projectsData);
 }
 
-/** Featured projects first, file order within each group. */
+/** Top projects, then featured, then the rest; file order within each group. */
 export function getOrderedProjects(): ProjectWithSlug[] {
-  const all = getAllProjects();
-  return [
-    ...all.filter((project) => project.featured === true),
-    ...all.filter((project) => project.featured !== true),
-  ];
+  const rank = ({ top, featured }: Project) => {
+    if (top) {
+      return 0;
+    }
+    return featured ? 1 : 2;
+  };
+  return getAllProjects().sort((a, b) => rank(a) - rank(b));
 }
 
 /** The project after `slug` in file order, wrapping to the first. */

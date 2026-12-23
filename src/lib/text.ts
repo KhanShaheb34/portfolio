@@ -158,3 +158,10 @@ const FIRST_SENTENCE = /^[^.]*\./;
 export function firstSentence(text: string): string {
   return text.match(FIRST_SENTENCE)?.at(0) ?? text;
 }
+
+/** What a screenshot shows, from its file name: "commit panel". */
+export function shotName(src: string): string {
+  return (src.split('/').at(-1) ?? '')
+    .replace('.webp', '')
+    .replaceAll('-', ' ');
+}

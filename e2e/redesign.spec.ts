@@ -646,6 +646,10 @@ test.describe('projects', () => {
     await expect(
       page.locator('article').nth(9).getByRole('heading', { level: 2 })
     ).toHaveText('Coterm');
+    // Only the top three carry a screenshot, and it opens the project.
+    await expect(page.locator('article img')).toHaveCount(3);
+    await page.getByRole('img', { name: 'gg graph' }).click({ force: true });
+    await expect(page).toHaveURL('/projects/gg');
   });
 });
 
