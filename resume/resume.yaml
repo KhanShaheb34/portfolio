@@ -1,0 +1,245 @@
+# The source of public/Resume.pdf. Render it with:
+#   uvx --python 3.12 --from "rendercv[full]==2.8" rendercv render resume/resume.yaml
+# The Lora font files in resume/fonts come from Google Fonts (SIL Open Font License).
+cv:
+  name: Shakirul Hasan Khan
+  headline: Software Engineer
+  email: hi@shakirul.com
+  phone: "+8801319494642"
+  website: https://shakirul.com
+  social_networks:
+    - network: LinkedIn
+      username: shakirulhasan
+    - network: GitHub
+      username: KhanShaheb34
+    - network: Google Scholar
+      username: 0UpikxcAAAAJ
+  sections:
+    Profile:
+      - Software engineer with five years of experience, working on AI products,
+        full-stack web, and native apps for Mac and iPhone. I own Peaches, the AI
+        meeting agent inside Ramble, from Python services to Swift apps.
+        I also write Montu Mia's System Design, a Bengali and English book on
+        distributed systems with more than 3,800 subscribers.
+    Professional Experience:
+      - company: "[Ramble](https://www.ramble.ai/)"
+        position: Software Engineer
+        location: Remote, US
+        start_date: 2023-03
+        end_date: present
+        highlights:
+          - Design and own Peaches, a voice AI agent that joins live meetings, working with four teammates. Took it from prototype to internal beta on web, Mac, and iPhone.
+          - Built the real-time voice loop in Python, with session context and tools that write notes and checklists. In testing, Peaches typically starts replying in about 0.8 seconds.
+          - Stopped Peaches from talking out of turn by moving wake and sleep control out of the voice model and into the app. It now goes quiet within 6 seconds of being told to sleep.
+          - Built calendar auto-join and the meeting-bot lifecycle to handle moved, cancelled, and reused events, with verified webhooks and background reconciliation.
+          - Shipped native Swift apps for Mac and iPhone, with cross-device control, on-device transcription, live audio, and editable notes.
+          - Earlier, built RAG search and chat over a user's contacts and documents, and a collaborative rich text editor with PlateJS and PubNub that has handled about 184,000 saved edits.
+      - company: "[Thinking Lab](https://thinkinglab.info)"
+        position: Founding Engineer
+        location: Sylhet, Bangladesh
+        start_date: 2026
+        end_date: present
+        highlights:
+          - Co-founded a three-person software company. Building HealthERP, a hospital management system, with a hospital in Sylhet.
+      - company: Ponno
+        position: Founding Engineer
+        location: Remote, Bangladesh
+        start_date: 2025
+        end_date: 2026
+        highlights:
+          - Built retrieval on pgVector and ChromaDB that maps informal buyer messages to products and orders.
+          - Made tool calling with the Vercel AI SDK handle schema drift, context limits, and invented parameters.
+          - Set the architecture and code review practices for a three-person engineering team.
+      - company: "[Traders Connect](https://tradersconnect.com/)"
+        position: Contract iOS Developer
+        location: Remote, UK
+        start_date: 2023
+        end_date: 2024
+        highlights:
+          - Shipped a React Native trading app with more than 20 screens and a
+            reusable component library.
+          - Wrote native Swift modules that connect the React Native client to
+            a gRPC server.
+      - company: "[Re:cruit](https://recruit.so/)"
+        position: Software Engineer
+        location: Remote, US
+        start_date: 2022
+        end_date: 2023
+        highlights:
+          - Sole engineer, with a designer and a QA tester, on an AI resume builder used by the company's engineers.
+          - Built it with Next.js, TypeScript, Prisma, PostgreSQL, and the OpenAI API, with Magic Link login and test suites in Jest and Playwright.
+      - company: "[Kaz Software](https://kaz.com.bd/)"
+        position: Associate Software Engineer
+        location: Dhaka, Bangladesh
+        start_date: 2021
+        end_date: 2022
+        highlights:
+          - Merged four React apps into one Single-SPA micro-frontend on an 11-person team, which made moving between them easier for users and cut repeated code.
+          - Built more than 40 pages for a product with two interfaces, using React, TypeScript, and Redux Toolkit.
+          - Moved two apps from React 16 to 18, and added Docker deploys and Cypress tests.
+      - company: "[Bengali.AI](https://www.bengali.ai/)"
+        position: Contract Software Engineer
+        location: Remote, Bangladesh
+        start_date: 2020
+        end_date: 2021
+        highlights:
+          - Built the React app Bengali.AI used to compare two Bengali text-to-speech models at a time, with a Flask server streaming audio and scores over WebSocket.
+    Education:
+      - institution: Shahjalal University of Science and Technology
+        area: Software Engineering
+        degree: Bachelor of Science
+        location: Sylhet, Bangladesh
+        start_date: 2018-02
+        end_date: 2023-01
+        highlights:
+          - CGPA 3.66 out of 4.00. Averaged 3.93 over the final four semesters.
+    Publication:
+      - "**BnPC: A Gold Standard Corpus for Paraphrase Detection in Bangla, and its Evaluation**"
+      - Sourav Saha, Zeshan Ahmed Nobin, Mufassir Ahmad Chowdhury, **MD Shakirul Hasan Khan Mobin**, Mohammad Ruhul Amin, Sudipta Kar
+      - "BUCC at LREC-COLING 2024, pages 69–84. [aclanthology.org/2024.bucc-1.8](https://aclanthology.org/2024.bucc-1.8/)"
+    Teaching and Writing:
+      - name: "**Author,** *[Montu Mia's System Design](https://montumia.com)*"
+        start_date: 2026-01
+        end_date: present
+        highlights:
+          - Write a story-driven book on distributed systems in Bengali and English, with more than 3,800 subscribers across the web and LinkedIn, and 149 GitHub stars.
+          - In 2026, about 13,000 people visited the site, spending 8 minutes on average, and the LinkedIn newsletter passed 300,000 impressions.
+      - name: "**Guest Instructor,** *[EDGE Project](https://edge.gov.bd/), ICT Division of Bangladesh*"
+        start_date: 2024
+        end_date: 2025
+        highlights:
+          - Taught Python, data science, and introductory machine learning to
+            over 100 students at three universities.
+      - name: "**Workshop Instructor and Guest Speaker,** *Interactive Cares and SUST*"
+        start_date: 2024
+        end_date: 2026
+        highlights:
+          - Ran workshops on Python and system design, gave a recorded talk on
+            Instagram's architecture, and mentored an undergraduate thesis.
+    Technical Skills:
+      - label: AI
+        details: LLMs, voice agents, RAG, tool calling, pgVector, ChromaDB, Vercel AI SDK
+      - label: Languages
+        details: TypeScript, Python, Swift, Rust, SQL, JavaScript
+      - label: Web and Native
+        details: React, Next.js, Node.js, SwiftUI, React Native, Tauri
+      - label: Data and Systems
+        details: PostgreSQL, Redis, Docker, Google Cloud, Vercel, Cloudflare, AWS SES
+      - label: Testing
+        details: Playwright, Jest, Cypress
+    Projects:
+      - name: "**[gg](https://gg.shakirul.com),** *a desktop Git client for the commit graph and worktrees*"
+        highlights:
+          - Opens a 20,000-commit repository in under a second. For macOS, Windows, and Linux. Rust, Tauri, Svelte.
+      - name: "**[trak.sh](https://www.trak.sh),** *link analytics grouped by newsletter issue*"
+        highlights:
+          - Has a REST API, expiring file links, and free and paid plans. Next.js, TypeScript.
+      - name: "**[Avro Silicon](https://github.com/KhanShaheb34/iAvro),** *the Avro Bengali keyboard on Apple Silicon*"
+        highlights:
+          - Replaced two unmaintained libraries with system frameworks and added CI. Swift, Objective-C.
+      - name: "**[ClaudeBar](https://github.com/KhanShaheb34/claudebar),** *Claude Code usage in the Mac menu bar*"
+        highlights:
+          - Published with the Claude Code skill I used to build it. Swift, SwiftUI.
+      - name: "**[More projects on LinkedIn](https://www.linkedin.com/in/shakirulhasan/details/projects/)**"
+    English Language Proficiency:
+      - bullet: IELTS 7.5 overall, with listening 8.0, reading 8.0, writing 6.5, and speaking 6.5.
+    Awards:
+      - name: "**University Merit Stipend,** *Shahjalal University of Science and Technology*"
+        date: 2021
+      - name: "**Codeforces Specialist,** *maximum rating 1542*"
+        date: 2019
+      - name: "**First Runner Up,** *BUP Hackathon*"
+        date: 2019
+    Organisations:
+      - name: "**SUST SWE Technovent,** *Event Coordinator*"
+        date: 2023
+      - name: "**SUST ACM Student Chapter,** *Publications Secretary, then Mentor*"
+        start_date: 2020
+        end_date: 2022
+      - name: "**SWE Society,** *Publications Secretary*"
+        start_date: 2019
+        end_date: 2021
+design:
+  theme: classic
+  page:
+    size: a4
+    top_margin: 0.5in
+    bottom_margin: 0.5in
+    left_margin: 0.6in
+    right_margin: 0.6in
+    show_footer: false
+    show_top_note: false
+  colors:
+    name: rgb(0, 0, 0)
+    headline: rgb(0, 0, 0)
+    connections: rgb(0, 0, 0)
+    section_titles: rgb(0, 0, 0)
+    links: rgb(0, 0, 0)
+  typography:
+    line_spacing: 0.68em
+    alignment: left
+    font_family:
+      body: Lora
+      name: Lora
+      headline: Lora
+      connections: Lora
+      section_titles: Lora
+    font_size:
+      body: 9.5pt
+      name: 22pt
+      headline: 11pt
+      connections: 9pt
+      section_titles: 1.2em
+  links:
+    underline: false
+    show_external_link_icon: true
+  header:
+    alignment: center
+    space_below_name: 0.35cm
+    space_below_headline: 0.45cm
+    space_below_connections: 0.5cm
+    connections:
+      phone_number_format: international
+      show_icons: true
+      display_urls_instead_of_usernames: false
+      separator: ''
+      space_between_connections: 0.3cm
+  section_titles:
+    type: with_full_line
+    line_thickness: 1pt
+    space_above: 0.58cm
+    space_below: 0.28cm
+  sections:
+    space_between_regular_entries: 0.95em
+    show_time_spans_in: []
+  entries:
+    date_and_location_width: 6.4cm
+    side_space: 0cm
+    short_second_row: false
+    highlights:
+      space_left: 0.3cm
+  templates:
+    single_date: MONTH_ABBREVIATION YEAR
+    experience_entry:
+      main_column: "**POSITION,** *COMPANY*\nSUMMARY\nHIGHLIGHTS"
+      date_and_location_column: "DATE | LOCATION"
+    education_entry:
+      main_column: "**DEGREE in AREA**\n*INSTITUTION*\nSUMMARY\nHIGHLIGHTS"
+      degree_column:
+      date_and_location_column: "DATE | LOCATION"
+    normal_entry:
+      main_column: "NAME\nSUMMARY\nHIGHLIGHTS"
+      date_and_location_column: "DATE"
+    publication_entry:
+      main_column: "**TITLE**\nAUTHORS\nJOURNAL, URL"
+      date_and_location_column: ""
+locale:
+  language: english
+settings:
+  pdf_title: Shakirul Hasan Khan - Resume
+  render_command:
+    pdf_path: ../public/Resume.pdf
+    typst_path: ../.resume-build/resume.typ
+    dont_generate_png: true
+    dont_generate_markdown: true
+    dont_generate_html: true
