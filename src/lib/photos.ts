@@ -5,7 +5,7 @@ export type Photo = {
   src: string;
   /** What is in it, for someone who cannot see it. */
   alt: string;
-  /** Where it was taken, as far as a town. Left out when not known. */
+  /** Where it was taken: a town, or an area of one. Left out when not known. */
   place?: string;
   /** Year and month: "2026-10". */
   date: string;
@@ -30,7 +30,8 @@ export function getAllPhotos(): Photo[] {
 
 /** "Sylhet, October 2026", or only the month when the place is not known. */
 export function photoCaption(photo: Photo): string {
-  const month = formatMonth(photo.date);
+  // Month and year stay together when a narrow caption wraps.
+  const month = formatMonth(photo.date).replace(' ', '\u00a0');
   return photo.place ? `${photo.place}, ${month}` : month;
 }
 

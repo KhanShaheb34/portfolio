@@ -46,12 +46,14 @@ test('every photo is described and dated', () => {
   expect(new Set(photos.map((p) => p.alt)).size).toBe(photos.length);
 });
 
-test('a caption gives the place when it is known', () => {
+test('a caption gives the place when it is known, and never splits the date', () => {
   const [photo] = getAllPhotos();
   const dated = { ...photo, date: '2026-10' };
-  expect(photoCaption({ ...dated, place: undefined })).toBe('October 2026');
+  expect(photoCaption({ ...dated, place: undefined })).toBe(
+    'October\u00a02026'
+  );
   expect(photoCaption({ ...dated, place: 'Sylhet' })).toBe(
-    'Sylhet, October 2026'
+    'Sylhet, October\u00a02026'
   );
 });
 

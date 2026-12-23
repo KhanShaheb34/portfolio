@@ -6,6 +6,7 @@
         {
           "src": "/photos/bird-on-a-wire.webp",
           "alt": "A small bird alone on one of three power lines, with tall peach clouds behind it",
+          "place": "SUST, Sylhet",
           "date": "2026-11",
           "width": 2000,
           "height": 1333,
@@ -14,6 +15,7 @@
         {
           "src": "/photos/breaking-clouds.webp",
           "alt": "Heavy clouds lit gold at the edges, with blue sky showing through the gaps",
+          "place": "Sylhet",
           "date": "2026-11",
           "width": 1333,
           "height": 2000,
@@ -24,6 +26,7 @@
         {
           "src": "/photos/balcony-sun.webp",
           "alt": "The sun flaring at the edge of a tall building, seen from below in black and white",
+          "place": "SUST, Sylhet",
           "date": "2026-10",
           "width": 1333,
           "height": 2000,
@@ -32,6 +35,7 @@
         {
           "src": "/photos/lone-bird.webp",
           "alt": "A bird of prey with its wings spread, small in an empty blue-green sky",
+          "place": "Sylhet",
           "date": "2026-10",
           "width": 1333,
           "height": 2000,
@@ -40,6 +44,7 @@
         {
           "src": "/photos/circling-birds.webp",
           "alt": "More than a dozen birds of prey circling in a plain grey sky",
+          "place": "Dhaka",
           "date": "2026-11",
           "width": 2000,
           "height": 1333,
@@ -55,6 +60,7 @@
         {
           "src": "/photos/winking-cat.webp",
           "alt": "A sandy street cat facing the camera with one green eye open and the other shut",
+          "place": "Dhanmondi, Dhaka",
           "date": "2026-11",
           "width": 1333,
           "height": 2000,
@@ -63,6 +69,7 @@
         {
           "src": "/photos/robin-on-a-post.webp",
           "alt": "A grey and white magpie-robin standing on a sawn wooden post",
+          "place": "Tangail",
           "date": "2026-11",
           "width": 2000,
           "height": 1333,
@@ -73,6 +80,7 @@
         {
           "src": "/photos/over-the-cup.webp",
           "alt": "A child drinking from a metal cup in a woman’s arms, one eye visible over the rim, in black and white",
+          "place": "Sylhet",
           "date": "2026-10",
           "width": 2000,
           "height": 1615,
@@ -81,6 +89,7 @@
         {
           "src": "/photos/yellow-flower.webp",
           "alt": "One small yellow flower open among dark green leaves",
+          "place": "Gulshan, Dhaka",
           "date": "2026-11",
           "width": 2000,
           "height": 1333,
@@ -96,6 +105,7 @@
         {
           "src": "/photos/books-at-sunset.webp",
           "alt": "Three stacks of old books in a corner, striped by low orange sun through a window",
+          "place": "Sylhet",
           "date": "2026-11",
           "width": 1333,
           "height": 2000,
@@ -104,6 +114,7 @@
         {
           "src": "/photos/last-light.webp",
           "alt": "A white apartment block catching the last sun under a wide blue evening sky",
+          "place": "Sylhet",
           "date": "2026-10",
           "width": 1125,
           "height": 2000,
@@ -112,6 +123,7 @@
         {
           "src": "/photos/lily-pond.webp",
           "alt": "A still pond with floating leaves under dark trees, and a small bridge at the far end",
+          "place": "SUST, Sylhet",
           "date": "2026-10",
           "width": 1333,
           "height": 2000,
@@ -120,6 +132,7 @@
         {
           "src": "/photos/string-lights.webp",
           "alt": "A building at night covered from roof to ground in strings of small yellow lights",
+          "place": "Dhanmondi, Dhaka",
           "date": "2026-10",
           "width": 1333,
           "height": 2000,
