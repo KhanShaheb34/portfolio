@@ -40,6 +40,13 @@ export function formatLongDate(isoDate: string): string {
   return d ? `${d.day} ${d.monthName} ${d.year}` : isoDate;
 }
 
+/** "November 2025", from a date with or without a day */
+export function formatMonth(isoDate: string): string {
+  const [year, month] = isoDate.split('-');
+  const monthName = MONTHS[Number(month) - 1];
+  return year && monthName ? `${monthName} ${year}` : isoDate;
+}
+
 /** "2025" */
 export function formatYear(isoDate: string): string {
   return parts(isoDate)?.year ?? isoDate;

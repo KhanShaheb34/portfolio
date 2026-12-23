@@ -111,6 +111,11 @@ const SECTIONS: Record<string, Card> = {
     title: SITE_NAME,
     line: 'Where I studied, what I published, what I teach, and how to reach me.',
   },
+  photos: {
+    label: 'Photography',
+    title: 'What do you see out there?',
+    line: 'Birds, books, a cat with one eye shut, and a lot of sky.',
+  },
   work: {
     label: 'Work',
     title: 'Where I have worked',

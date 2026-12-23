@@ -1,0 +1,39 @@
+import photosData from '@/data/photos.json' with { type: 'json' };
+import { formatMonth } from './dates';
+
+export type Photo = {
+  src: string;
+  /** What is in it, for someone who cannot see it. */
+  alt: string;
+  /** Where it was taken, as far as a town. Left out when not known. */
+  place?: string;
+  /** Year and month: "2026-10". */
+  date: string;
+  width: number;
+  height: number;
+  /** Its average colour, shown while it loads. */
+  tone: string;
+};
+
+/** One question on the photography page, answered in rows of photos. */
+export type PhotoGroup = { question: string; rows: Photo[][] };
+
+const groups: PhotoGroup[] = photosData;
+
+export function getPhotoGroups(): PhotoGroup[] {
+  return groups;
+}
+
+export function getAllPhotos(): Photo[] {
+  return groups.flatMap((group) => group.rows.flat());
+}
+
+/** "Sylhet, October 2026", or only the month when the place is not known. */
+export function photoCaption(photo: Photo): string {
+  const month = formatMonth(photo.date);
+  return photo.place ? `${photo.place}, ${month}` : month;
+}
+
+export function photoRatio(photo: Photo): number {
+  return photo.width / photo.height;
+}

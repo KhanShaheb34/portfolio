@@ -684,7 +684,7 @@ test.describe('about', () => {
     await page.goto('/about');
     await expect(
       page.getByRole('link', { name: 'Photography' })
-    ).toHaveAttribute('href', 'https://www.instagram.com/_khanshaheb/');
+    ).toHaveAttribute('href', '/photos');
   });
 
   test('about answers come from the data file', async ({ page }) => {
@@ -1323,6 +1323,7 @@ test.describe('share cards', () => {
     { path: '/work', title: 'Work', type: 'website' },
     { path: '/projects', title: 'Projects', type: 'website' },
     { path: '/posts', title: 'Writing', type: 'website' },
+    { path: '/photos', title: 'Photography', type: 'website' },
     {
       path: '/work/ramble',
       title: 'Software Engineer at Ramble',
