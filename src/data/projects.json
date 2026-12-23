@@ -4,9 +4,9 @@
     "slug": "montu-mia",
     "badge": "BOOK",
     "featured": true,
-    "description": "System design as a story, in Bengali first, English second. 3,000+ subscribers, 30,000+ visitors, 147 GitHub stars.",
+    "description": "System design as a story, in Bengali first, English second. 3,800+ subscribers, about 13,000 visitors in 2026, 149 GitHub stars.",
     "highlight": "System design as a story",
-    "longDescription": "Montu Mia is trying to keep a video site alive. Each chapter is a problem he hits, load balancers, caches, CDNs, the trade-off that didn't fit on the first slide. I publish it as a site and a LinkedIn newsletter. Bengali is the default. English lives under /en. Email goes out through AWS SES. The site list has 1,100+ subscribers. LinkedIn has 2,600+. OG images are generated per chapter. The reading UI is Fumadocs and MDX.",
+    "longDescription": "Montu Mia is trying to keep a video site alive. Each chapter is a problem he hits, load balancers, caches, CDNs, the trade-off that didn't fit on the first slide. I publish it as a site and a LinkedIn newsletter. Bengali is the default. English lives under /en. Email goes out through AWS SES. The site list has 1,100+ subscribers. LinkedIn has 2,700+. OG images are generated per chapter. The reading UI is Fumadocs and MDX.",
     "technologies": [
       "Next.js",
       "MDX",
@@ -37,10 +37,10 @@
       "Making Fumadocs read like a book, not a docs site"
     ],
     "impact": [
-      "3,000+ subscribers across the site and LinkedIn",
-      "1,100+ on the site list, 2,600+ on LinkedIn",
-      "30,000+ unique visitors",
-      "147 GitHub stars"
+      "3,800+ subscribers across the site and LinkedIn",
+      "1,100+ on the site list, 2,700+ on LinkedIn",
+      "About 13,000 visitors in 2026",
+      "149 GitHub stars"
     ],
     "status": "active"
   },

@@ -34,7 +34,7 @@ const FOLLOW = 'Follow the clock';
 const WORD_BY_WORD = /^f+w+$/;
 const ALL_SAID = /^f+$/;
 const NONE_SAID = /^w+$/;
-const JUST_STARTED = /^0:0\d \/ 1:53$/;
+const JUST_STARTED = /^0:0\d \/ 1:49$/;
 const SHORT_HEX = /^#(.)(.)(.)$/;
 const TIMES = ['morning', 'day', 'evening', 'night'] as const;
 type TimeOfDay = (typeof TIMES)[number];
@@ -1072,7 +1072,7 @@ test.describe('scrubbing the recording', () => {
     // Said, then still to come. Paused, no word is left blurred.
     expect(await words('2-1')).toMatch(WORD_BY_WORD);
     expect(await words('2-0')).toMatch(ALL_SAID);
-    expect(await words('2-2')).toMatch(NONE_SAID);
+    expect(await words('3-0')).toMatch(NONE_SAID);
     await expect(page.locator('[data-sent="2-1"]')).toHaveCSS('filter', 'none');
     await expect(
       page.locator('[data-sent="2-1"] [data-word][data-state="s"]')
@@ -1085,7 +1085,7 @@ test.describe('scrubbing the recording', () => {
     await expect(waiting).toHaveCSS('visibility', 'visible');
     await expect(waiting).toHaveCSS('opacity', '0');
     // A sentence still to come stays hidden as a whole.
-    await expect(page.locator('[data-sent="2-2"]')).toBeHidden();
+    await expect(page.locator('[data-sent="3-0"]')).toBeHidden();
     // Read whole, the text is unchanged.
     await expect(page.locator('[data-sent="2-0"]')).toHaveText('I also write.');
   });
@@ -1095,18 +1095,19 @@ test.describe('scrubbing the recording', () => {
     await page.getByRole('button', { name: 'Listen', exact: true }).click();
     await voiceStarted(page);
     await page.getByRole('button', { name: 'Pause' }).click();
-    // 1:49: "I'm also on" has been said; GitHub, LinkedIn and X have not.
-    await page.getByRole('slider').fill('109');
+    // 1:45: "I'm also on GitHub" has been said; LinkedIn and X have not.
+    await page.getByRole('slider').fill('105');
     const transcript = page.locator('[data-col="transcript"]');
     await expect(
       transcript.locator('[data-sent="5-2"] [data-word]').first()
     ).toHaveAttribute('data-state', 'f');
-    await expect(transcript.getByRole('link', { name: 'GitHub' })).toHaveCount(
-      0
-    );
     await expect(
-      transcript.locator('[data-sent="5-2"] a').first()
-    ).toBeHidden();
+      transcript.getByRole('link', { name: 'GitHub' })
+    ).toBeVisible();
+    await expect(
+      transcript.getByRole('link', { name: 'LinkedIn' })
+    ).toHaveCount(0);
+    await expect(transcript.locator('[data-sent="5-2"] a').nth(1)).toBeHidden();
     // The address in the sentence before was said in full.
     await expect(
       transcript.getByRole('link', { name: 'hi@shakirul.com' })
@@ -1119,7 +1120,7 @@ test.describe('scrubbing the recording', () => {
     await voiceStarted(page);
     await page.getByRole('button', { name: 'Pause' }).click();
     await page.getByRole('slider').press('End');
-    await expect(page.getByTestId('elapsed')).toHaveText('1:53 / 1:53');
+    await expect(page.getByTestId('elapsed')).toHaveText('1:49 / 1:49');
     await expect(page.getByTestId('status')).toHaveText('Noted');
     expect(await voicePaused(page)).toBe(true);
     // From the end the button starts again from the beginning.
@@ -1139,15 +1140,15 @@ test.describe('scrubbing the recording', () => {
     await page.getByRole('button', { name: 'Pause' }).click();
     const slider = page.getByRole('slider');
     await slider.fill('45');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:45 / 1:53');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:45 / 1:49');
     expect(await position(page)).toBeCloseTo(45, 0);
     expect(await voicePaused(page)).toBe(true);
     await expect(page.getByTestId('status')).toHaveText('Paused');
     await expect(slider).toHaveAttribute(
       'aria-valuetext',
-      '0:45 of 1:53. And outside of work?'
+      '0:45 of 1:49. And outside of work?'
     );
-    // The third question (00:44) has been asked; the fourth (01:00) has not.
+    // The third question (00:44) has been asked; the fourth (00:56) has not.
     const asked = await page.evaluate(() =>
       [...document.querySelectorAll('[data-col="transcript"] p[data-seg]')].map(
         (q) => q.getAttribute('data-state')
@@ -1171,12 +1172,12 @@ test.describe('scrubbing the recording', () => {
     await slider.fill('20');
     await slider.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:25 / 1:53');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:25 / 1:49');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:15 / 1:53');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:15 / 1:49');
     await page.keyboard.press('Home');
-    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:53');
+    await expect(page.getByTestId('elapsed')).toHaveText('0:00 / 1:49');
     expect(await voicePaused(page)).toBe(true);
   });
 

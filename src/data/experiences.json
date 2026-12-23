@@ -141,9 +141,9 @@
     "location": "Remote, United States",
     "duration": "2022 to 2023",
     "type": "Full-time",
-    "description": "The job that turned into Ramble. I built the AI resume product, the tests, and the login.",
-    "highlight": "The job that turned into Ramble.",
-    "longDescription": "This is where I started with this team. Next.js, Postgres, Prisma, OpenAI for resume text, Playwright and Jest, Magic Link for auth. A Python corpus tester on the side. That product line became Ramble.",
+    "description": "I built the AI resume product, the tests, and the login.",
+    "highlight": "the AI resume product",
+    "longDescription": "Next.js, Postgres, Prisma, OpenAI for resume text, Playwright and Jest, Magic Link for auth. A Python corpus tester on the side.",
     "responsibilities": [
       "Resume builder in Next.js, TypeScript, Prisma, Postgres, with OpenAI for the writing",
       "Jest and Playwright suites",

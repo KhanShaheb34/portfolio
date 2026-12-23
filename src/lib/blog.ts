@@ -5,7 +5,7 @@ const posts: PostEntry[] = [
     title: "Montu Mia's System Design",
     date: '2026-01-01',
     excerpt:
-      'System design as a story. Bengali first, English second. 3,000+ subscribers, 30,000+ visitors.',
+      'System design as a story. Bengali first, English second. 3,800+ subscribers, about 13,000 visitors in 2026.',
     tags: ['System Design', 'Bengali', 'Newsletter', 'Book'],
     author: 'Shakirul Hasan Khan',
     readingTime: 'Weekly',

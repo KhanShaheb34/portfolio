@@ -8,11 +8,12 @@ import {
 } from './conversation';
 
 const BENGALI = /[ঀ-৿]/;
+const COUNTS = /subscribers|visitors/;
 const idle = [null, null, null, null, null];
 
 test('shape', () => {
   expect(conversation.blocks).toHaveLength(6);
-  expect(conversation.blocks.flatMap((b) => b.sentences)).toHaveLength(23);
+  expect(conversation.blocks.flatMap((b) => b.sentences)).toHaveLength(22);
   expect(conversation.notes).toHaveLength(15);
 });
 
@@ -22,8 +23,8 @@ test('silent: one second into the first block', () => {
   expect(s.sentences.at(0)).toEqual(['f', 's', 'w', 'w']);
   expect(s.sentences.at(1)?.every((x) => x === 'w')).toBe(true);
   expect(s.notes.at(0)).toBe(false);
-  // One second of the 22.7 the six blocks take, not a count of lines shown.
-  expect(s.percent).toBe(4.4);
+  // One second of the 22 the six blocks take, not a count of lines shown.
+  expect(s.percent).toBe(4.5);
   expect(s.active).toBe(true);
   expect(s.done).toBe(false);
 });
@@ -50,7 +51,7 @@ test('listen: follows the audio clock minus the lead-in', () => {
     playing: true,
   });
   expect(a.sentences.at(0)?.slice(0, 2)).toEqual(['f', 'w']);
-  expect(a.percent).toBe(2.9);
+  expect(a.percent).toBe(3);
   const b = snapshot(conversation, {
     mode: 'listen',
     time: 3.7,
@@ -77,7 +78,7 @@ test('listen: a note waits for the end of its sentence', () => {
 test('listen: the last half second finishes everything', () => {
   const s = snapshot(conversation, {
     mode: 'listen',
-    time: 113.7,
+    time: 109.5,
     playing: false,
   });
   expect(s.done).toBe(true);
@@ -136,8 +137,8 @@ test('where the voice asks each question', () => {
 test('the question being answered at a moment in the recording', () => {
   expect(questionAt(conversation, 0)).toBe('Who are you?');
   expect(questionAt(conversation, 45)).toBe('And outside of work?');
-  expect(questionAt(conversation, 86)).toBe('What else have you made?');
-  expect(questionAt(conversation, 113)).toBe('How do I reach you?');
+  expect(questionAt(conversation, 80)).toBe('What else have you made?');
+  expect(questionAt(conversation, 109)).toBe('How do I reach you?');
 });
 
 test('seconds read as minutes and seconds', () => {
@@ -185,6 +186,20 @@ test('the home copy leaves out Thinking Lab, page views and "phone"', () => {
   expect(said).not.toContain('page views');
   expect(said).not.toContain("someone's phone");
   expect(said).toContain("someone's screen");
+});
+
+test('the subscriber and visitor counts are not spoken, only noted', () => {
+  const answers = conversation.blocks.flatMap((b) =>
+    b.sentences.map((s) => s.text)
+  );
+  expect(answers.join(' ')).not.toMatch(COUNTS);
+  expect(conversation.notes.map((n) => n.text).join(' ')).toContain(
+    '3,800+ subscribers'
+  );
+  // The recording ends that answer where the page does.
+  const next = conversation.blocks.at(3)?.voiceStart ?? 0;
+  const last = conversation.blocks.at(2)?.sentences.at(-1)?.voice.at(1) ?? 0;
+  expect(next - last).toBeLessThan(0.6);
 });
 
 test('the answers say more about Peaches, gg and trak.sh', () => {
