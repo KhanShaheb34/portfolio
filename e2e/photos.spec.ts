@@ -112,7 +112,10 @@ test('a photo left enlarged works again after Back and Forward', async ({
   page,
 }) => {
   await page.goto('/about');
-  await page.getByRole('link', { name: 'Photography' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Photography' })
+    .click();
   await page.waitForURL('**/photos');
   await wall(page).first().click();
   const dialog = page.getByRole('dialog');

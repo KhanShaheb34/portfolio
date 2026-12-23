@@ -683,7 +683,7 @@ test.describe('about', () => {
   test('hobbies that have somewhere to go are linked', async ({ page }) => {
     await page.goto('/about');
     await expect(
-      page.getByRole('link', { name: 'Photography' })
+      page.getByRole('main').getByRole('link', { name: 'Photography' })
     ).toHaveAttribute('href', '/photos');
   });
 
@@ -1870,6 +1870,10 @@ test.describe('footer', () => {
       await expect(
         footer.getByRole('link', { name: 'Google Scholar' })
       ).toBeVisible();
+      // Not in the menu at the top, so every page has to lead there from here.
+      await expect(
+        footer.getByRole('link', { name: 'Photography' })
+      ).toHaveAttribute('href', '/photos');
       await expect(footer.getByRole('img', { name: TEA_HILLS })).toBeVisible();
     });
   }

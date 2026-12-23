@@ -21,6 +21,7 @@ test('context gives the addresses a visitor may ask for', () => {
   for (const address of [
     // Pages of this site sit on whichever domain this build serves.
     pageUrl('/resume'),
+    pageUrl('/photos'),
     pageUrl('/posts/confusion-about-load-balancers'),
     'https://interactivecares.com/recorded-events/502',
     'https://montumia.com',

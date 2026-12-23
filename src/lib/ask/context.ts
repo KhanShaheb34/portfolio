@@ -27,7 +27,10 @@ function about(): string {
     ),
     list(
       'Outside work',
-      hobbies.map((h) => `${h.title}: ${h.description}`)
+      hobbies.map((h) => {
+        const page = h.href?.startsWith('/') ? ` ${pageUrl(h.href)}` : '';
+        return `${h.title}: ${h.description}${page}`;
+      })
     ),
     `Education: ${education.degree}, ${education.institution}. ${education.details}`,
     list(

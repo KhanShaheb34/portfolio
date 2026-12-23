@@ -18,6 +18,13 @@ const ELSEWHERE = [
   { icon: 'book', label: 'Montu Mia' },
 ];
 
+/** The main navigation, and after About the one page that is not in it. */
+const PAGES = NAV_ITEMS.flatMap((item) =>
+  item.key === 'about'
+    ? [item, { key: 'photos' as const, label: 'Photography', href: '/photos' }]
+    : [item]
+);
+
 const LINK = 'inline-block py-[5px] text-muted no-underline hover:text-hover';
 const LIST = 'm-0 flex list-none flex-col gap-0.5 p-0 text-base leading-6';
 /** Cached, so reading the clock does not stop the layout from prerendering. */
@@ -62,7 +69,7 @@ export default async function SiteFooter() {
             >
               <h2 className="lab">Pages</h2>
               <ul className={LIST}>
-                {NAV_ITEMS.map((item) => (
+                {PAGES.map((item) => (
                   <li key={item.key}>
                     {item.key === 'resume' ? (
                       <a className={LINK} href={item.href}>
