@@ -8,14 +8,13 @@
     "type": "Full-time",
     "description": "I own Peaches, the meeting agent inside Ramble. Python on the server, TypeScript and React on the web, Swift on Mac and iPhone. Internal beta.",
     "highlight": "Peaches, the meeting agent",
-    "longDescription": "Peaches sits in the meeting. You wake it, it joins from the calendar, it keeps a session, it writes notes and checklists. I own that feature. Python services, the web client, the Mac app, the iPhone app. Other engineers review and test.",
+    "longDescription": "You wake Peaches, or it joins from the calendar. It listens, then writes the notes and checklists. Other engineers review and test.",
     "responsibilities": [
-      "Owned Peaches end to end: Python backend, TypeScript and React web client, native Swift on macOS and iPhone",
-      "Built the voice loop: wake and sleep, transcript buffering, session context, tools that write notes and checklists",
-      "Ran meeting-bot lifecycle and calendar auto-join: durable persistence, short-lived credentials, verified webhooks, background reconciliation",
-      "Shipped cross-device control from macOS: presence, acknowledgements, failure-state feedback",
-      "Shipped the iPhone app: on-device transcription, session history, editable notes, bounded real-time audio",
-      "Earlier: RAG search and chat over a user's contacts and documents, and a collaborative text editor with PlateJS and PubNub"
+      "Owned Peaches end to end: Python backend, React web client, Swift apps for Mac and iPhone",
+      "Built the voice loop: waking, transcript buffering, and the tools that write notes and checklists",
+      "Built calendar auto-join, which checks its webhooks, uses short-lived credentials and repairs itself in the background",
+      "Built the iPhone app: on-device transcription, session history, editable notes",
+      "Earlier: search and chat over a user's contacts and documents, and a collaborative text editor"
     ],
     "technologies": ["Python", "TypeScript", "React", "Swift", "SwiftUI"],
     "achievements": [
@@ -60,7 +59,7 @@
     "type": "Founding",
     "description": "Founding engineer on a three-person team. RAG over product and order data, tool-calling agents, the first architecture. Work finished in 2026.",
     "highlight": "RAG over product and order data",
-    "longDescription": "Ponno needed a way to turn messy buyer messages into catalog lookups and orders. I was the founding engineer on a team of three. We built retrieval on pgVector and ChromaDB, and tool-calling with the Vercel AI SDK so the agent could take the next step instead of only chatting. I left after the architecture and the first working path were in place.",
+    "longDescription": "Ponno had to turn messy buyer messages into catalog lookups and orders. On a team of three, I built retrieval on pgVector and ChromaDB, and tool-calling with the Vercel AI SDK so the agent could act, not only chat. I left once the first working path was in place.",
     "responsibilities": [
       "Built a retrieval layer on pgVector and ChromaDB that maps messy intent onto product and order data",
       "Made tool-calling reliable when schemas drifted, context ran out, or the model invented a parameter",
@@ -74,10 +73,7 @@
       "ChromaDB",
       "Vercel AI SDK"
     ],
-    "achievements": [
-      "Left a working retrieval and tool-calling path, not a slide deck",
-      "Three-person team, with review and architecture in place"
-    ]
+    "achievements": ["Left a working retrieval and tool-calling path"]
   },
   "edgep-instructor": {
     "company": "Enhancing Digital Government & Economy Project",
@@ -92,14 +88,10 @@
     "responsibilities": [
       "Lectures on Python, pandas, NumPy, and scikit-learn",
       "Regression, clustering, and classification, at undergrad pace",
-      "A small Flask UI so the models weren't just notebooks",
-      "More than 100 students across three universities"
+      "A small Flask UI so the models weren't just notebooks"
     ],
     "technologies": ["Python", "Pandas", "NumPy", "Scikit-learn", "Flask"],
-    "achievements": [
-      "100+ students, three campuses",
-      "Taught in the room where I learned to code"
-    ]
+    "achievements": ["Taught in the room where I learned to code"]
   },
   "traders-connect": {
     "company": "Traders Connect",
@@ -129,7 +121,7 @@
     ],
     "achievements": [
       "20+ screen app shipped",
-      "Swift and React Native talking over gRPC without a mess of glue"
+      "Swift and React Native talking over gRPC"
     ]
   },
   "recruit": {
@@ -174,7 +166,7 @@
     "type": "Full-time",
     "description": "40+ pages, two UIs, a React 16 to 18 upgrade, and four apps mashed into Single-SPA.",
     "highlight": "four apps mashed into Single-SPA",
-    "longDescription": "Kaz was a lot of React. I designed over 40 pages for an app with two different interfaces, moved two codebases from React 16 to 18, merged four apps into one Single-SPA shell, put Docker around deploys, and wrote Cypress tests. Unromantic work. The kind that ships.",
+    "longDescription": "A lot of React. Unromantic work, the kind that ships.",
     "responsibilities": [
       "40+ pages, two UIs, React, TypeScript, SWR, Redux Toolkit, RSuite, SCSS",
       "React 16 to 18 on two apps",
