@@ -3,9 +3,8 @@ const MINUTE_MS = 60_000;
 const SLACK_MS = 30;
 
 /**
- * Calls `tick` at the turn of each minute, but only while `el` is on screen and
- * the tab is showing, and once more whenever either comes back. Never more
- * often than that: nothing here runs per frame. Returns the function that stops it.
+ * Calls `tick` at the turn of each minute while `el` is on screen and the tab
+ * is showing, and once when either comes back. Returns the function that stops it.
  */
 export function everyMinuteInView(el: Element, tick: () => void): () => void {
   // Without an observer there is no telling, so assume it can be seen.

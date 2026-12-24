@@ -73,9 +73,8 @@ const BIRDS = 0.5;
 const STARS = 0.75;
 
 /**
- * Where the words end, measured from the left of the block they share with
- * the sky. The boxes are wider than the words (the title is balanced over two
- * lines), so the words themselves are measured.
+ * Where the words end, from the left of the block they share with the sky.
+ * The words are measured because their boxes are wider than they are.
  */
 function textEnd(block: HTMLElement): number {
   const left = block.getBoundingClientRect().left;
@@ -184,10 +183,10 @@ function paintSky(root: HTMLElement, look: SkyLook, share: number) {
 }
 
 /**
- * For a sky over the hills: keep it empty while they grow, then grow the
- * clouds in. `on.share` records how much of the clouds is drawn, so a repaint
- * for a new size or time of day keeps it; `on.out` says whether they are all
- * out, which the birds wait for. Returns the function that stops listening.
+ * Keep the sky empty while the hills grow, then grow the clouds in.
+ * `on.share` records how much of them is drawn, so a repaint keeps it.
+ * `on.out` says when they are all out, which the birds wait for.
+ * Returns the function that stops listening.
  */
 function followHills(
   root: HTMLElement,
@@ -371,14 +370,10 @@ function skyBreeze(root: HTMLElement) {
 }
 
 /**
- * A dotted sky in the style of the footer hills: a few faint clouds drifting
- * very slowly, a small flock of birds that crosses once after the sky is
- * first seen, and optionally stars at night. Its colours follow the time of
- * day shown. Decoration only: hidden from assistive technology, absolutely
- * placed by the class it is given so it takes no room. The movement is a CSS
- * animation of a few small canvases, so nothing is redrawn while it moves;
- * it is paused off screen and in a hidden tab, and under reduced motion
- * everything rests in place.
+ * A dotted sky in the style of the footer hills: drifting clouds, birds that
+ * cross once, and stars at night where asked for. Decoration only. CSS moves
+ * a few small canvases, so nothing is redrawn while they move. It pauses off
+ * screen and in a hidden tab, and rests in place under reduced motion.
  */
 export default function DottedSky({
   look,

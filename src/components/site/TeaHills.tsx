@@ -29,10 +29,9 @@ const LABEL = {
 };
 
 /**
- * The footer picture. Grows once when it scrolls into view and on replay. The sun (or, at night, the moon) sits where the time of day shown
- * and the visitor's clock put it, and the light on the hills follows. The clock is read only
- * in the browser, after the page has rendered, so the server and the first
- * paint always agree: an empty canvas.
+ * The footer picture. It grows once when it scrolls into view, and on replay.
+ * The sun or moon follows the look shown and the visitor's clock. The clock is
+ * read after the page has rendered, so server and browser agree on the markup.
  */
 export default function TeaHills({ year }: { year: number }) {
   const picture = useRef<Picture | null>(null);

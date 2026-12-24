@@ -32,11 +32,9 @@ const YEARS = /^(?:19|20)\d\d\s*\p{Pd}\s*(?:19|20)\d\d$/u;
 const INVISIBLE = /\p{Cf}/gu;
 
 /**
- * The question without the contact details a visitor may have typed into it.
- * What people ask is worth keeping; whom to write back to is not ours to store.
- * It errs towards removing: a long number that is not a phone number goes too.
- * The text is first put into its plain form (full-width characters narrowed,
- * invisible ones dropped), so neither can hide a number or an address.
+ * The question with email addresses and phone numbers removed. It errs towards
+ * removing: other long numbers go too. Full-width and invisible characters are
+ * normalised first, so they cannot hide a number or an address.
  */
 function withoutContacts(question: string): string {
   return question
@@ -47,10 +45,8 @@ function withoutContacts(question: string): string {
 }
 
 /**
- * What analytics is told about an answered question: the text, less any email
- * address or phone number, whether it got an answer or the "I don't have an
- * answer" line, whether it is one of the suggestions, which would otherwise
- * crowd out what visitors thought to ask, and whether it was clicked or typed.
+ * What analytics is told about an answered question. `suggested` marks our own
+ * suggestions, which would otherwise crowd out what visitors thought to ask.
  */
 export function questionEvent(
   question: string,

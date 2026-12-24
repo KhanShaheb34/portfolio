@@ -111,10 +111,8 @@ function silentState(sentence: Sentence, elapsed: number | null): SegState {
 }
 
 /**
- * How far through the silent playback, 0 to 1, by time: the seconds played
- * out of the seconds all the blocks take. Counting lines shown instead made
- * the playhead stand still and then jump. A block that was skipped counts in
- * full, one that has not started counts for nothing.
+ * How far through the silent playback, 0 to 1, by time. Counting lines instead
+ * made the playhead stand still and then jump.
  */
 function silentShare(c: Conversation, elapsed: (number | null)[]): number {
   let played = 0;

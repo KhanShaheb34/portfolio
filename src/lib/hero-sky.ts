@@ -1,10 +1,6 @@
 /**
- * The small sky beside the home title: dotted clouds, a flock of birds, and
- * stars for the dark theme, in the same dots as the footer hills. Pure: each
- * function returns the specks for one little canvas.
- *
- * The numbers are the drawing, so the lint rule for magic numbers is switched
- * off for this file in biome.jsonc.
+ * The dots of the skies: clouds, a flock of birds, and stars. Pure: each
+ * function returns the specks for one canvas.
  */
 
 import { seeded } from './tea-hills';

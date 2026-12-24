@@ -1,9 +1,6 @@
 /**
- * The four looks of the site. Night is the dark theme; morning, day and
- * evening are light themes with slightly different page colours (globals.css).
- * On a first visit a dark system gets night and anyone else gets what their
- * clock says; the header button then cycles through them and the choice is
- * stored. Cycling back to the look they would get anyway forgets the choice.
+ * The four looks of the site. Night is the dark theme. Morning, day and evening
+ * are light themes with slightly different page colours (globals.css).
  */
 
 export const TIMES = ['morning', 'day', 'evening', 'night'] as const;
@@ -19,9 +16,8 @@ export const STARTS = {
 };
 
 /**
- * The minute the sky is drawn at when the visitor picks a time the clock
- * disagrees with: a low sun at 07:30, a high one at 12:30, a setting one at
- * 17:15, and the moon near the top at 23:00.
+ * The minute the sky is drawn at when the look shown and the clock disagree: a
+ * low sun, a high one, a setting one, and the moon near the top.
  */
 const STAND_IN: Record<TimeOfDay, number> = {
   morning: 7 * HOUR + 30,

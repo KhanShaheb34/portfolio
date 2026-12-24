@@ -74,10 +74,9 @@ function hasStalled(audio: HTMLAudioElement, s: State, now: number): boolean {
 }
 
 /**
- * Give up on the voice: from `now` a plain timer stands in for it, carrying
- * on from `position`, where the voice had got to. Without that the timer would
- * count from the press of Listen and jump ahead by however long the voice
- * took to load. A second failure changes nothing.
+ * Give up on the voice: a plain timer takes over from `position`, where the
+ * voice had got to, so the time it spent loading is not counted. A second
+ * failure changes nothing.
  */
 export function handOver(s: State, position: number, now: number): void {
   if (s.failed) {
@@ -89,9 +88,8 @@ export function handOver(s: State, position: number, now: number): void {
 }
 
 /**
- * Move to `to` seconds of a recording `length` long. The timer and the stall
- * check both count from here, so neither reads the jump as time passed or as
- * a voice that stopped. Returns the position, kept inside the recording.
+ * Move to `to` seconds, kept inside the recording, and return the position.
+ * The timer and the stall check restart here, so neither misreads the jump.
  */
 export function moveTo(
   s: State,

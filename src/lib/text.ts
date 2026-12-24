@@ -11,9 +11,9 @@ type Segment = {
 type Found = { start: number; end: number; mark: Mark };
 
 /**
- * Cuts `text` into plain, highlighted and linked pieces in reading order.
- * Each mark applies to the first occurrence of its phrase. A phrase that is
- * not in the text is skipped, and one that overlaps an earlier match is dropped.
+ * Cuts `text` into plain, highlighted and linked pieces. Each mark applies to
+ * the first occurrence of its phrase. One that is missing, or overlaps an
+ * earlier match, is dropped.
  */
 export function splitPhrases(text: string, marks: Mark[]): Segment[] {
   const found: Found[] = [];
@@ -93,9 +93,8 @@ const ONLY_SPACES = /^\s+$/;
 type WordPiece = { text: string; word: number | null };
 
 /**
- * Cuts each segment into words and the spaces between them, numbering the
- * words the way a split on spaces would. A word that straddles two segments,
- * such as a linked address and the full stop after it, keeps one number.
+ * Cuts each segment into words and spaces, numbered as a split on spaces would.
+ * A word across two segments, such as a link and its full stop, keeps one number.
  */
 export function wordPieces(segments: Segment[]): WordPiece[][] {
   // `open` is true while the text so far ends inside a word.

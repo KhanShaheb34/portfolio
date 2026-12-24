@@ -60,7 +60,7 @@ export default function Home() {
   return (
     <>
       <script
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: <Setting data for search engine>
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: Our own fixed data, for search engines
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         type="application/ld+json"
       />

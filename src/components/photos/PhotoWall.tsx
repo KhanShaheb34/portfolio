@@ -27,9 +27,9 @@ const PERCENT = 100;
 const isUpright = (photo: Photo) => photo.height > photo.width;
 
 /**
- * On a phone a wide photo takes the whole width and uprights share a line in
- * twos, split so that both come out the same height. An upright with no
- * partner takes the whole width as well. Returns its part of the line, 0 to 1.
+ * A photo's part of the line on a phone, 0 to 1. Wide photos and an upright
+ * without a partner take all of it. Two uprights split it so that both come out
+ * the same height.
  */
 function phoneShare(row: Photo[], photo: Photo): number {
   const uprights = row.filter(isUpright);
