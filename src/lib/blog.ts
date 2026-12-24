@@ -54,7 +54,7 @@ const posts: PostEntry[] = [
     excerpt:
       "Fixed px sizes don't follow the root font size. rem does. em follows its parent.",
     tags: ['css', 'ui', 'design', 'guidelines'],
-    readingTime: '10 min read',
+    readingTime: '2 min read',
     kind: 'post',
     summary: [
       "px ignores the reader's font size setting",
