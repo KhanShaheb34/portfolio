@@ -8,7 +8,7 @@ This repo is a single Next.js 16 (App Router, React 19, TypeScript) personal por
 - Standard commands are defined in `package.json` scripts and `README.md`: `bun dev` (dev server on port 3000, uses Turbopack), `bun run build`, `bun start`, `bun run lint` (Biome/Ultracite), `bun run format`.
 - The only service is the Next.js server (`bun dev`). Run it in a background/tmux terminal, not in the update script.
 - Instant-navigation e2e tests live in `e2e/` (`bun run test:e2e`). They build a production server on port 3001 and use Next's `instant()` helper. Browser checks of pages are still useful for visual work.
-- `bun run lint` currently reports pre-existing Biome formatting findings in generated/config files (e.g. `tsconfig.json`, which Next.js rewrites). These are not caused by setup; do not "fix" them as part of environment work. Lint runs correctly regardless.
+- `bun run lint` passes with no known errors.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
