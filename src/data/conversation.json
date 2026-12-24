@@ -1,0 +1,659 @@
+{
+  "voiceOffset": 1.2,
+  "duration": 109.6,
+  "rate": 1.5,
+  "blocks": [
+    {
+      "time": "00:00",
+      "question": "Who are you?",
+      "voiceStart": 0.0,
+      "silentDuration": 3.9,
+      "sentences": [
+        {
+          "text": "Hi, I'm Shakirul Hasan Khan.",
+          "silent": [0.3, 0.9],
+          "voice": [0.02, 2.03],
+          "words": [
+            [0.02, 0.56],
+            [0.64, 0.8],
+            [0.88, 1.28],
+            [1.36, 1.6],
+            [1.68, 2.03]
+          ]
+        },
+        {
+          "text": "I'm a software engineer from Bangladesh.",
+          "highlight": "software engineer from Bangladesh",
+          "silent": [0.9, 1.6],
+          "voice": [2.44, 4.46],
+          "words": [
+            [2.44, 2.52],
+            [2.56, 2.64],
+            [2.84, 3.04],
+            [3.12, 3.52],
+            [3.6, 3.76],
+            [3.84, 4.46]
+          ]
+        },
+        {
+          "text": "For a little over five years I've worked remotely on web, backend, and native apps for Mac and iPhone.",
+          "silent": [1.6, 2.6],
+          "voice": [4.87, 11.18],
+          "words": [
+            [4.88, 4.96],
+            [5.0, 5.04],
+            [5.12, 5.28],
+            [5.36, 5.6],
+            [5.68, 5.92],
+            [6.0, 6.4],
+            [6.56, 6.72],
+            [6.84, 6.96],
+            [7.08, 7.52],
+            [7.64, 7.76],
+            [7.92, 8.32],
+            [8.6, 8.92],
+            [8.96, 9.12],
+            [9.2, 9.52],
+            [9.68, 9.84],
+            [9.96, 10.08],
+            [10.24, 10.4],
+            [10.48, 10.64],
+            [10.72, 11.18]
+          ]
+        },
+        {
+          "text": "I like owning a real piece of a product, from the API to the thing on someone's screen.",
+          "silent": [2.6, 3.5],
+          "voice": [11.62, 16.66],
+          "words": [
+            [11.64, 11.68],
+            [11.76, 11.92],
+            [12.0, 12.24],
+            [12.32, 12.48],
+            [12.64, 12.8],
+            [12.92, 13.04],
+            [13.08, 13.12],
+            [13.2, 13.28],
+            [13.52, 14.0],
+            [14.08, 14.16],
+            [14.24, 14.32],
+            [14.4, 15.04],
+            [15.08, 15.12],
+            [15.2, 15.36],
+            [15.48, 15.6],
+            [15.68, 15.84],
+            [16.0, 16.24],
+            [16.44, 16.66]
+          ]
+        }
+      ]
+    },
+    {
+      "time": "00:19",
+      "question": "What are you working on?",
+      "voiceStart": 17.05,
+      "ask": [17.05, 20.1],
+      "silentDuration": 4.6,
+      "sentences": [
+        {
+          "text": "Right now that's Ramble.",
+          "silent": [0.3, 0.9],
+          "voice": [20.42, 22.13],
+          "words": [
+            [20.52, 20.76],
+            [20.84, 21.08],
+            [21.16, 21.56],
+            [21.64, 22.13]
+          ]
+        },
+        {
+          "text": "I own Peaches, the meeting agent inside the product: it wakes, joins the call, and turns the conversation into notes and checklists.",
+          "highlight": "Peaches, the meeting agent",
+          "silent": [0.9, 2.0],
+          "voice": [22.56, 30.37],
+          "words": [
+            [22.6, 22.68],
+            [22.8, 22.92],
+            [22.96, 23.56],
+            [23.64, 23.72],
+            [23.88, 24.04],
+            [24.12, 24.36],
+            [24.44, 24.76],
+            [24.84, 24.92],
+            [25.12, 25.72],
+            [25.8, 25.88],
+            [25.96, 26.6],
+            [26.64, 26.84],
+            [26.92, 27.0],
+            [27.08, 27.44],
+            [27.48, 27.64],
+            [27.76, 27.92],
+            [27.96, 28.04],
+            [28.4, 28.76],
+            [28.84, 29.08],
+            [29.16, 29.48],
+            [29.56, 29.72],
+            [29.84, 30.37]
+          ]
+        },
+        {
+          "text": "It runs on macOS, iPhone, and the web, and all three share one session.",
+          "silent": [2.0, 2.8],
+          "voice": [30.72, 36.1],
+          "words": [
+            [30.76, 30.84],
+            [30.96, 31.08],
+            [31.16, 31.24],
+            [31.32, 32.12],
+            [32.2, 32.73],
+            [32.79, 32.84],
+            [32.92, 33.0],
+            [33.16, 33.48],
+            [33.68, 33.92],
+            [34.52, 34.68],
+            [34.76, 35.08],
+            [35.24, 35.4],
+            [35.48, 35.64],
+            [35.72, 36.1]
+          ]
+        },
+        {
+          "text": "I write the Python services, the web client, and the Swift apps.",
+          "silent": [2.8, 3.6],
+          "voice": [36.47, 40.01],
+          "words": [
+            [36.55, 36.6],
+            [36.72, 36.84],
+            [36.92, 37.0],
+            [37.16, 37.32],
+            [37.4, 38.12],
+            [38.16, 38.2],
+            [38.28, 38.44],
+            [38.52, 38.96],
+            [39.0, 39.16],
+            [39.2, 39.24],
+            [39.32, 39.64],
+            [39.8, 40.01]
+          ]
+        },
+        {
+          "text": "It's in internal beta right now.",
+          "silent": [3.6, 4.2],
+          "voice": [40.36, 41.92],
+          "words": [
+            [40.36, 40.52],
+            [40.6, 40.68],
+            [40.92, 41.16],
+            [41.32, 41.48],
+            [41.6, 41.72],
+            [41.84, 41.92]
+          ]
+        }
+      ]
+    },
+    {
+      "time": "00:44",
+      "question": "And outside of work?",
+      "voiceStart": 42.31,
+      "ask": [42.31, 45.8],
+      "silentDuration": 2.7,
+      "sentences": [
+        {
+          "text": "I also write.",
+          "silent": [0.3, 0.9],
+          "voice": [46.74, 47.64],
+          "words": [[46.79, 46.84], [46.92, 47.16], [47.24, 47.64]]
+        },
+        {
+          "text": "Montu Mia's System Design is how I teach distributed systems in Bengali, with an English edition for everyone else.",
+          "highlight": "Montu Mia's System Design",
+          "silent": [0.9, 1.9],
+          "voice": [48.05, 54.07],
+          "words": [
+            [48.16, 48.32],
+            [48.36, 48.6],
+            [48.68, 49.0],
+            [49.08, 49.48],
+            [49.56, 49.64],
+            [49.72, 49.8],
+            [49.96, 49.99],
+            [50.01, 50.2],
+            [50.28, 50.84],
+            [50.92, 51.32],
+            [51.4, 51.48],
+            [51.52, 52.2],
+            [52.28, 52.36],
+            [52.4, 52.44],
+            [52.52, 52.76],
+            [52.96, 53.16],
+            [53.24, 53.32],
+            [53.4, 53.72],
+            [53.8, 54.07]
+          ]
+        }
+      ]
+    },
+    {
+      "time": "00:56",
+      "question": "What else have you made?",
+      "voiceStart": 54.49,
+      "ask": [54.49, 55.68],
+      "silentDuration": 5.4,
+      "sentences": [
+        {
+          "text": "Small tools, mostly the thing I needed that week.",
+          "silent": [0.3, 1.0],
+          "voice": [56.0, 59.41],
+          "words": [
+            [56.68, 56.92],
+            [57.0, 57.72],
+            [57.92, 58.12],
+            [58.2, 58.28],
+            [58.36, 58.44],
+            [58.6, 58.71],
+            [58.81, 58.92],
+            [59.0, 59.08],
+            [59.16, 59.41]
+          ]
+        },
+        {
+          "text": "gg is a desktop Git client: the commit graph, worktrees, and pull requests, without opening an editor.",
+          "highlight": "desktop Git client",
+          "silent": [1.0, 2.0],
+          "voice": [59.77, 66.1],
+          "words": [
+            [59.88, 60.36],
+            [60.44, 60.52],
+            [60.6, 60.68],
+            [60.92, 61.16],
+            [61.24, 61.48],
+            [61.68, 62.12],
+            [62.2, 62.28],
+            [62.44, 62.6],
+            [62.68, 63.16],
+            [63.32, 63.84],
+            [63.88, 64.04],
+            [64.12, 64.28],
+            [64.56, 64.92],
+            [65.12, 65.32],
+            [65.4, 65.64],
+            [65.68, 65.72],
+            [65.8, 66.1]
+          ]
+        },
+        {
+          "text": "It opens a 20,000-commit repo in under a second.",
+          "silent": [2.0, 2.7],
+          "voice": [66.5, 69.69],
+          "words": [
+            [66.52, 66.6],
+            [66.72, 66.84],
+            [66.92, 67.0],
+            [67.08, 68.12],
+            [68.2, 68.52],
+            [68.6, 68.76],
+            [68.84, 69.08],
+            [69.16, 69.24],
+            [69.32, 69.69]
+          ]
+        },
+        {
+          "text": "trak.sh does link analytics for a newsletter issue, so I can see which story got the clicks.",
+          "silent": [2.7, 3.6],
+          "voice": [70.08, 75.4],
+          "words": [
+            [70.12, 71.16],
+            [71.28, 71.4],
+            [71.48, 71.64],
+            [71.72, 72.2],
+            [72.28, 72.36],
+            [72.4, 72.44],
+            [72.52, 72.92],
+            [73.0, 73.51],
+            [73.53, 73.56],
+            [73.64, 73.68],
+            [73.72, 73.88],
+            [74.0, 74.12],
+            [74.2, 74.28],
+            [74.36, 74.68],
+            [74.76, 74.84],
+            [74.92, 75.0],
+            [75.16, 75.4]
+          ]
+        },
+        {
+          "text": "Then ClaudeBar, Avro Silicon, type.win, Vocables, and Profreach.",
+          "silent": [3.6, 4.4],
+          "voice": [75.78, 80.85],
+          "words": [
+            [75.8, 76.12],
+            [76.2, 77.04],
+            [77.08, 77.4],
+            [77.48, 78.12],
+            [78.24, 79.16],
+            [79.24, 79.92],
+            [79.96, 80.2],
+            [80.36, 80.85]
+          ]
+        }
+      ]
+    },
+    {
+      "time": "01:23",
+      "question": "Where have you worked?",
+      "voiceStart": 81.24,
+      "ask": [81.24, 85.37],
+      "silentDuration": 2.7,
+      "sentences": [
+        {
+          "text": "Ramble since 2023.",
+          "silent": [0.3, 0.9],
+          "voice": [85.69, 87.5],
+          "words": [[85.72, 86.12], [86.28, 86.52], [86.6, 87.5]]
+        },
+        {
+          "text": "Also Ponno, Traders Connect, Re:cruit, Kaz Software, and Bengali.AI.",
+          "silent": [0.9, 1.7],
+          "voice": [87.91, 93.06],
+          "words": [
+            [87.96, 88.36],
+            [88.4, 89.05],
+            [89.11, 89.4],
+            [89.6, 89.96],
+            [90.08, 90.68],
+            [90.76, 91.0],
+            [91.08, 91.64],
+            [91.72, 91.96],
+            [92.0, 93.06]
+          ]
+        },
+        {
+          "text": "The dates are in the resume.",
+          "silent": [1.7, 2.3],
+          "voice": [93.48, 94.54],
+          "words": [
+            [93.48, 93.56],
+            [93.68, 93.8],
+            [93.84, 93.88],
+            [93.96, 94.0],
+            [94.04, 94.12],
+            [94.32, 94.54]
+          ]
+        }
+      ]
+    },
+    {
+      "time": "01:37",
+      "question": "How do I reach you?",
+      "voiceStart": 94.93,
+      "ask": [94.93, 98.19],
+      "silentDuration": 2.7,
+      "sentences": [
+        {
+          "text": "I live in Sylhet and work remotely.",
+          "silent": [0.3, 1.0],
+          "voice": [98.51, 100.45],
+          "words": [
+            [98.63, 98.65],
+            [98.73, 98.81],
+            [98.89, 98.97],
+            [99.05, 99.45],
+            [99.53, 99.69],
+            [99.81, 99.93],
+            [100.01, 100.45]
+          ]
+        },
+        {
+          "text": "Write to hi@shakirul.com.",
+          "links": [
+            {
+              "phrase": "hi@shakirul.com",
+              "href": "mailto:hi@shakirul.com"
+            }
+          ],
+          "silent": [1.0, 1.6],
+          "voice": [100.86, 102.87],
+          "words": [[100.89, 101.05], [101.13, 101.29], [101.45, 102.87]]
+        },
+        {
+          "text": "I'm also on GitHub, LinkedIn, and X.",
+          "links": [
+            {
+              "phrase": "GitHub",
+              "href": "https://github.com/KhanShaheb34"
+            },
+            {
+              "phrase": "LinkedIn",
+              "href": "https://linkedin.com/in/shakirulhasan"
+            },
+            {
+              "phrase": "X",
+              "href": "https://x.com/shaakirul"
+            }
+          ],
+          "silent": [1.6, 2.3],
+          "voice": [103.28, 105.82],
+          "words": [
+            [103.29, 103.37],
+            [103.45, 103.69],
+            [103.77, 103.85],
+            [103.93, 104.53],
+            [104.57, 105.09],
+            [105.13, 105.37],
+            [105.61, 105.82]
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "group": "Who",
+      "kind": "text",
+      "text": "Software engineer in Sylhet, Bangladesh. Five years working remotely.",
+      "after": {
+        "block": 0,
+        "sentence": 3
+      },
+      "silentAt": 3.5
+    },
+    {
+      "group": "In progress",
+      "kind": "open",
+      "text": "Peaches, the meeting agent in Ramble. Internal beta.",
+      "links": [
+        {
+          "phrase": "Peaches",
+          "href": "/projects/ramble"
+        }
+      ],
+      "after": {
+        "block": 1,
+        "sentence": 4
+      },
+      "silentAt": 4.2
+    },
+    {
+      "group": "Writing",
+      "kind": "done",
+      "text": "Montu Mia's System Design, a book in Bengali and English. 3,800+ subscribers.",
+      "links": [
+        {
+          "phrase": "Montu Mia's System Design",
+          "href": "https://montumia.com"
+        }
+      ],
+      "after": {
+        "block": 2,
+        "sentence": 1
+      },
+      "silentAt": 1.9
+    },
+    {
+      "group": "Writing",
+      "kind": "link",
+      "text": "I confused myself thinking about Load Balancers",
+      "href": "/posts/confusion-about-load-balancers",
+      "after": {
+        "block": 2,
+        "sentence": 1
+      },
+      "silentAt": 2.1
+    },
+    {
+      "group": "Writing",
+      "kind": "link",
+      "text": "Why Should You Not Use px?",
+      "href": "/posts/why-not-px",
+      "after": {
+        "block": 2,
+        "sentence": 1
+      },
+      "silentAt": 2.3
+    },
+    {
+      "group": "Made",
+      "kind": "done",
+      "text": "gg, a desktop Git client",
+      "links": [
+        {
+          "phrase": "gg",
+          "href": "/projects/gg"
+        }
+      ],
+      "after": {
+        "block": 3,
+        "sentence": 1
+      },
+      "silentAt": 2.0
+    },
+    {
+      "group": "Made",
+      "kind": "done",
+      "text": "trak.sh, link analytics",
+      "links": [
+        {
+          "phrase": "trak.sh",
+          "href": "/projects/trak"
+        }
+      ],
+      "after": {
+        "block": 3,
+        "sentence": 3
+      },
+      "silentAt": 3.6
+    },
+    {
+      "group": "Made",
+      "kind": "done",
+      "text": "ClaudeBar, a Mac menu bar app",
+      "links": [
+        {
+          "phrase": "ClaudeBar",
+          "href": "/projects/claudebar"
+        }
+      ],
+      "after": {
+        "block": 3,
+        "sentence": 4
+      },
+      "silentAt": 4.4
+    },
+    {
+      "group": "Made",
+      "kind": "done",
+      "text": "Avro Silicon, a keyboard for Apple Silicon",
+      "links": [
+        {
+          "phrase": "Avro Silicon",
+          "href": "/projects/avro-silicon"
+        }
+      ],
+      "after": {
+        "block": 3,
+        "sentence": 4
+      },
+      "silentAt": 4.55
+    },
+    {
+      "group": "Made",
+      "kind": "done",
+      "text": "type.win, a typing arcade",
+      "links": [
+        {
+          "phrase": "type.win",
+          "href": "/projects/type-win"
+        }
+      ],
+      "after": {
+        "block": 3,
+        "sentence": 4
+      },
+      "silentAt": 4.7
+    },
+    {
+      "group": "Made",
+      "kind": "done",
+      "text": "Vocables, vocab practice",
+      "links": [
+        {
+          "phrase": "Vocables",
+          "href": "/projects/vocables"
+        }
+      ],
+      "after": {
+        "block": 3,
+        "sentence": 4
+      },
+      "silentAt": 4.85
+    },
+    {
+      "group": "Made",
+      "kind": "done",
+      "text": "Profreach, professor outreach",
+      "links": [
+        {
+          "phrase": "Profreach",
+          "href": "/projects/profreach"
+        }
+      ],
+      "after": {
+        "block": 3,
+        "sentence": 4
+      },
+      "silentAt": 5.0
+    },
+    {
+      "group": "Worked at",
+      "kind": "text",
+      "text": "Ramble, Ponno, Traders Connect, Re:cruit, Kaz Software, Bengali.AI. Each role, in detail",
+      "links": [
+        {
+          "phrase": "Each role, in detail",
+          "href": "/work"
+        }
+      ],
+      "after": {
+        "block": 4,
+        "sentence": 1
+      },
+      "silentAt": 1.7
+    },
+    {
+      "group": "Reach",
+      "kind": "text",
+      "text": "hi@shakirul.com. Sylhet, Bangladesh.",
+      "links": [
+        {
+          "phrase": "hi@shakirul.com",
+          "href": "mailto:hi@shakirul.com"
+        }
+      ],
+      "after": {
+        "block": 5,
+        "sentence": 1
+      },
+      "silentAt": 1.6
+    }
+  ]
+}

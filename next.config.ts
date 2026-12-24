@@ -9,13 +9,6 @@ const nextConfig: NextConfig = {
     mdxRs: false,
     exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === '1',
   },
-  webpack: (config, { dev, isServer }) => {
-    // Disable caching to resolve snapshot dependencies issue
-    if (!(dev || isServer)) {
-      config.cache = false;
-    }
-    return config;
-  },
   redirects() {
     return Promise.resolve([
       {
@@ -32,6 +25,8 @@ const nextConfig: NextConfig = {
   },
   rewrites() {
     return Promise.resolve([
+      // The share picture's old address, still in caches and old posts.
+      { source: '/opengraph-image', destination: '/share/home' },
       {
         source: '/relay-RpyN/static/:path*',
         destination: 'https://us-assets.i.posthog.com/static/:path*',

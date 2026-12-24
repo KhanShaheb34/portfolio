@@ -6,24 +6,27 @@
     "location": "Remote, United States",
     "duration": "Mar 2023 to present",
     "type": "Full-time",
-    "description": "I own Peaches, the meeting agent inside Ramble. Python on the server, TypeScript and React on the web, Swift on Mac and iPhone. Internal beta. No outside users yet.",
-    "longDescription": "Peaches sits in the meeting. You wake it, it joins from the calendar, it keeps a session, it writes notes and checklists. I own that feature. Python services, the web client, the Mac app, the iPhone app. Other engineers review and test. Nobody outside the company uses it yet.",
+    "description": "I own Peaches, the meeting agent inside Ramble. Python on the server, TypeScript and React on the web, Swift on Mac and iPhone. Internal beta.",
+    "highlight": "Peaches, the meeting agent",
+    "longDescription": "Peaches sits in the meeting. You wake it, it joins from the calendar, it keeps a session, it writes notes and checklists. I own that feature. Python services, the web client, the Mac app, the iPhone app. Other engineers review and test.",
     "responsibilities": [
       "Owned Peaches end to end: Python backend, TypeScript and React web client, native Swift on macOS and iPhone",
       "Built the voice loop: wake and sleep, transcript buffering, session context, tools that write notes and checklists",
       "Ran meeting-bot lifecycle and calendar auto-join: durable persistence, short-lived credentials, verified webhooks, background reconciliation",
       "Shipped cross-device control from macOS: presence, acknowledgements, failure-state feedback",
-      "Shipped the iPhone app: on-device transcription, session history, editable notes, bounded real-time audio"
+      "Shipped the iPhone app: on-device transcription, session history, editable notes, bounded real-time audio",
+      "Earlier: RAG search and chat over a user's contacts and documents, and a collaborative text editor with PlateJS and PubNub"
     ],
     "technologies": ["Python", "TypeScript", "React", "Swift", "SwiftUI"],
     "achievements": [
       "Took Peaches from a prototype to an internal beta on Mac, iPhone, and web",
+      "In testing, Peaches typically starts replying in about 0.8 seconds",
+      "The collaborative editor has handled about 184,000 saved edits",
       "Calendar auto-join can run without someone watching the bot",
       "Native apps, web, and backend share one session model"
     ],
     "status": "active"
   },
-
   "thinking-lab": {
     "company": "Thinking Lab",
     "link": "https://thinkinglab.info",
@@ -32,6 +35,7 @@
     "duration": "2026 to present",
     "type": "Founding",
     "description": "A software company I'm starting in Sylhet with friends. First product is HealthERP, still being built.",
+    "highlight": "HealthERP",
     "longDescription": "Thinking Lab is me, Mehedi Hasan Rumi, and Fazle Rabbi Rakib. Friends, Sylhet, a company we are trying to start. HealthERP is the first product: patients, appointments, pharmacy, billing, lab, admin, in one place. The site is up. The product is still being built.",
     "responsibilities": [
       "Co-founded the company with a three-person team",
@@ -44,9 +48,11 @@
       "Shipped thinkinglab.info",
       "HealthERP is the founding product and is in active development"
     ],
-    "status": "active"
+    "status": "active",
+    "pending": [
+      "HealthERP is the founding product and is in active development"
+    ]
   },
-
   "ponno": {
     "company": "Ponno",
     "link": "",
@@ -55,6 +61,7 @@
     "duration": "2025 to 2026",
     "type": "Founding",
     "description": "Founding engineer on a three-person team. RAG over product and order data, tool-calling agents, the first architecture. Work finished in 2026.",
+    "highlight": "RAG over product and order data",
     "longDescription": "Ponno needed a way to turn messy buyer messages into catalog lookups and orders. I was the founding engineer on a team of three. We built retrieval on pgVector and ChromaDB, and tool-calling with the Vercel AI SDK so the agent could take the next step instead of only chatting. I left after the architecture and the first working path were in place.",
     "responsibilities": [
       "Built a retrieval layer on pgVector and ChromaDB that maps messy intent onto product and order data",
@@ -75,7 +82,6 @@
     ],
     "status": "completed"
   },
-
   "edgep-instructor": {
     "company": "Enhancing Digital Government & Economy Project",
     "link": "https://edge.gov.bd/",
@@ -84,6 +90,7 @@
     "duration": "2024 to 2025",
     "type": "Contract",
     "description": "Taught Python and a bit of machine learning to more than 100 students at three universities.",
+    "highlight": "more than 100 students",
     "longDescription": "EDGE is an ICT Division program, World Bank money. I taught Python, pandas, NumPy, scikit-learn, and a first pass at regression and clustering. Students from SUST, Jagannath, and Stamford. One of the rooms was the same one where I sat my first programming class.",
     "responsibilities": [
       "Lectures on Python, pandas, NumPy, and scikit-learn",
@@ -98,7 +105,6 @@
     ],
     "status": "completed"
   },
-
   "traders-connect": {
     "company": "Traders Connect",
     "link": "https://tradersconnect.com/",
@@ -107,6 +113,7 @@
     "duration": "2023 to 2024",
     "type": "Contract",
     "description": "Native Swift talking to gRPC, a React Native component library, and a 20+ screen trading app.",
+    "highlight": "a 20+ screen trading app",
     "longDescription": "Contract work on a trading product that was still finding its feet. I wrote Swift modules so React Native could talk to a gRPC server, built a reusable component library, and shipped a mobile app with more than 20 screens. OAuth for login.",
     "responsibilities": [
       "Native Swift modules bridging React Native to a gRPC server",
@@ -130,7 +137,6 @@
     ],
     "status": "completed"
   },
-
   "recruit": {
     "company": "Re:cruit",
     "link": "https://recruit.so/",
@@ -138,8 +144,9 @@
     "location": "Remote, United States",
     "duration": "2022 to 2023",
     "type": "Full-time",
-    "description": "The job that turned into Ramble. I built the AI resume product, the tests, and the login.",
-    "longDescription": "This is where I started with this team. Next.js, Postgres, Prisma, OpenAI for resume text, Playwright and Jest, Magic Link for auth. A Python corpus tester on the side. That product line became Ramble.",
+    "description": "I built the AI resume product, the tests, and the login.",
+    "highlight": "the AI resume product",
+    "longDescription": "Next.js, Postgres, Prisma, OpenAI for resume text, Playwright and Jest, Magic Link for auth. A Python corpus tester on the side.",
     "responsibilities": [
       "Resume builder in Next.js, TypeScript, Prisma, Postgres, with OpenAI for the writing",
       "Jest and Playwright suites",
@@ -159,12 +166,11 @@
       "MagicLink"
     ],
     "achievements": [
-      "Resume product people could actually finish",
-      "End-to-end tests that actually ran"
+      "The engineers at Re:cruit used it",
+      "I was the only engineer, with a designer and a QA tester"
     ],
     "status": "completed"
   },
-
   "kaz-software": {
     "company": "Kaz Software",
     "link": "https://kaz.com.bd/",
@@ -173,6 +179,7 @@
     "duration": "2021 to 2022",
     "type": "Full-time",
     "description": "40+ pages, two UIs, a React 16 to 18 upgrade, and four apps mashed into Single-SPA.",
+    "highlight": "four apps mashed into Single-SPA",
     "longDescription": "Kaz was a lot of React. I designed over 40 pages for an app with two different interfaces, moved two codebases from React 16 to 18, merged four apps into one Single-SPA shell, put Docker around deploys, and wrote Cypress tests. Unromantic work. The kind that ships.",
     "responsibilities": [
       "40+ pages, two UIs, React, TypeScript, SWR, Redux Toolkit, RSuite, SCSS",
@@ -199,7 +206,6 @@
     ],
     "status": "completed"
   },
-
   "bengali-ai": {
     "company": "Bengali.AI",
     "link": "https://www.bengali.ai/",
@@ -207,15 +213,16 @@
     "location": "Remote, Bangladesh",
     "duration": "2020 to 2021",
     "type": "Contract",
-    "description": "A React dashboard for comparing Bengali text-to-speech models, wired to Python over WebSocket.",
-    "longDescription": "Bengali.AI needed a way to put speech models in front of people. I built a React app that could benchmark Bengali TTS models, and a Flask server that pushed audio and scores over WebSocket so you didn't wait on a full page reload.",
+    "description": "A React dashboard for comparing Bengali speech-to-text models, wired to Python over WebSocket.",
+    "highlight": "comparing Bengali speech-to-text models",
+    "longDescription": "Bengali.AI needed a way to put speech models in front of people. I built a React app that could benchmark Bengali speech-to-text models, and a Flask server that pushed results and scores over WebSocket so you didn't wait on a full page reload.",
     "responsibilities": [
-      "React app for comparing Bengali TTS models",
+      "React app for comparing Bengali speech-to-text models",
       "Flask wrapper so the models could talk to the browser over WebSocket"
     ],
     "technologies": ["React", "Python", "Flask", "WebSocket", "Bengali NLP"],
     "achievements": [
-      "Researchers could click a model and hear it, in the browser"
+      "Researchers could run a clip through a model and read the result, in the browser"
     ],
     "status": "completed"
   }
