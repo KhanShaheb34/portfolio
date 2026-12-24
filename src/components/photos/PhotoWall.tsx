@@ -8,8 +8,9 @@ import {
   useState,
 } from 'react';
 import {
+  getAllPhotos,
+  getPhotoGroups,
   type Photo,
-  type PhotoGroup,
   photoCaption,
   photoRatio,
 } from '@/lib/photos';
@@ -55,10 +56,11 @@ function sizesFor(row: Photo[], photo: Photo): string {
 }
 
 /** Every photo at its own shape, in rows of one height, and one enlarged. */
-export default function PhotoWall({ groups }: { groups: PhotoGroup[] }) {
+export default function PhotoWall() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [selected, setSelected] = useState(0);
-  const photos = groups.flatMap((group) => group.rows.flat());
+  // Nothing until a photo is opened, so nothing large is fetched before.
+  const [selected, setSelected] = useState<number | null>(null);
+  const photos = getAllPhotos();
   const first = photos.at(0)?.src;
 
   const enlarge = (event: ReactMouseEvent<HTMLAnchorElement>, photo: Photo) => {
@@ -73,7 +75,7 @@ export default function PhotoWall({ groups }: { groups: PhotoGroup[] }) {
 
   return (
     <>
-      {groups.map((group) => (
+      {getPhotoGroups().map((group) => (
         <section className="flex flex-col gap-4" key={group.question}>
           <h2 className="m-0 font-normal text-[0.9375rem] text-muted leading-[1.375rem]">
             {group.question}

@@ -3,6 +3,8 @@ import { expect, type Page, test } from '@playwright/test';
 const PHOTOS = 13;
 /** Rounding of a photo's height to whole pixels. */
 const ROUNDING = 1.5;
+/** Long enough for a scroll to show, if there is going to be one. */
+const SETTLE_MS = 400;
 const TITLE = 'What do you see out there?';
 const WIDTHS = [
   { width: 390, height: 844 },
@@ -78,6 +80,68 @@ for (const size of WIDTHS) {
     });
   });
 }
+
+test('on a phone two uprights share a line and a wide one has its own', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/photos');
+  await expect(wall(page)).toHaveCount(PHOTOS);
+  const lines = (await rowsOf(page)).map((row) => {
+    const tops = row.map((box) => box.top);
+    return [...new Set(tops)].map(
+      (top) => tops.filter((other) => other === top).length
+    );
+  });
+  expect(lines).toEqual([
+    [1, 1],
+    [2, 1],
+    [1, 1],
+    [1, 1],
+    [2, 2],
+  ]);
+});
+
+test('the page behind an enlarged photo stays where it was', async ({
+  page,
+}) => {
+  await page.goto('/photos');
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  await wall(page).nth(2).scrollIntoViewIfNeeded();
+  await wall(page).nth(2).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const before = await scrolled();
+  await page.mouse.move(600, 300);
+  await page.mouse.wheel(0, 550);
+  await page.waitForTimeout(SETTLE_MS);
+  expect(await scrolled()).toBe(before);
+  // And it moves again once the photo is closed.
+  await page.keyboard.press('Escape');
+  await page.mouse.wheel(0, 300);
+  await expect.poll(scrolled).toBeGreaterThan(before);
+});
+
+test('the photos on either side are ready before they are asked for', async ({
+  page,
+}) => {
+  await page.goto('/photos');
+  const large = page
+    .getByRole('dialog', { includeHidden: true })
+    .locator('img');
+  // Nothing large is fetched until a photo is opened.
+  await expect(large).toHaveCount(0);
+  await wall(page).first().click();
+  await expect(large).toHaveCount(3);
+  await expect
+    .poll(() =>
+      large.evaluateAll((all) =>
+        all.every((img) => (img as HTMLImageElement).naturalWidth > 0)
+      )
+    )
+    .toBe(true);
+  // Only the one asked for is shown and read out.
+  await expect(page.getByRole('dialog').getByRole('img')).toHaveCount(1);
+});
 
 test('arrow keys go through the photos, round the ends, and focus follows', async ({
   page,

@@ -57,7 +57,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   return (
     <PageShell
       badge={project.badge}
-      current="projects"
       foot={
         <PageFoot
           aside={
@@ -77,6 +76,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </>
       }
       lede={project.description}
+      section="projects"
       title={project.title}
     >
       <Transcript>

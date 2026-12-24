@@ -24,8 +24,11 @@ export function getPhotoGroups(): PhotoGroup[] {
   return groups;
 }
 
+const photos = groups.flatMap((group) => group.rows.flat());
+
+/** Every photo in the order of the page, which is also the enlarged order. */
 export function getAllPhotos(): Photo[] {
-  return groups.flatMap((group) => group.rows.flat());
+  return photos;
 }
 
 /** "Sylhet, October 2026", or only the month when the place is not known. */

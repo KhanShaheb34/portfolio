@@ -679,6 +679,25 @@ test.describe('work', () => {
   });
 });
 
+test.describe('site menu', () => {
+  // A page inside a section marks the section, but is not that page itself.
+  for (const [path, item, current] of [
+    ['/about', 'About', 'page'],
+    ['/photos', 'About', 'true'],
+    ['/projects', 'Projects', 'page'],
+    ['/projects/gg', 'Projects', 'true'],
+    ['/work/ramble', 'Work', 'true'],
+    ['/posts/why-not-px', 'Writing', 'true'],
+  ] as const) {
+    test(`${path} marks ${item} as ${current}`, async ({ page }) => {
+      await page.goto(path);
+      const marked = page.getByRole('banner').locator('[aria-current]');
+      await expect(marked).toHaveText(item);
+      await expect(marked).toHaveAttribute('aria-current', current);
+    });
+  }
+});
+
 test.describe('about', () => {
   test('hobbies that have somewhere to go are linked', async ({ page }) => {
     await page.goto('/about');

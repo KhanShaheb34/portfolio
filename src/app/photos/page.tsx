@@ -4,7 +4,7 @@ import PhotoWall from '@/components/photos/PhotoWall';
 import ExternalLink from '@/components/transcript/ExternalLink';
 import PageFoot from '@/components/transcript/PageFoot';
 import PageShell from '@/components/transcript/PageShell';
-import { getAllPhotos, getPhotoGroups } from '@/lib/photos';
+import { getAllPhotos } from '@/lib/photos';
 import { shareMeta } from '@/lib/share';
 import { numberWord } from '@/lib/text';
 
@@ -23,7 +23,6 @@ export default function PhotosPage() {
 
   return (
     <PageShell
-      current="about"
       foot={
         <PageFoot
           aside={
@@ -42,9 +41,10 @@ export default function PhotosPage() {
       }
       layout="rows"
       lede={`${count} things I stopped for, many of them overhead.`}
+      section="about"
       title="What do you see out there?"
     >
-      <PhotoWall groups={getPhotoGroups()} />
+      <PhotoWall />
     </PageShell>
   );
 }

@@ -16,7 +16,17 @@ export const NAV_ITEMS: {
   { key: 'resume', label: 'Resume', href: '/resume' },
 ];
 
-export default function SiteHeader({ current }: { current?: NavKey }) {
+export default function SiteHeader({
+  current,
+  section,
+}: {
+  /** Set when this page is the one the menu names. */
+  current?: NavKey;
+  /** Set when this page is somewhere inside the one the menu names. */
+  section?: NavKey;
+}) {
+  const marked = current ?? section;
+  const mark = current ? 'page' : 'true';
   return (
     <header className="flex flex-wrap items-center gap-x-7 phone:gap-x-2 gap-y-1 text-base [reading-flow:flex-visual]">
       <Link
@@ -38,10 +48,8 @@ export default function SiteHeader({ current }: { current?: NavKey }) {
             </a>
           ) : (
             <Link
-              aria-current={item.key === current ? 'page' : undefined}
-              className={
-                item.key === current ? 'py-2.5' : 'py-2.5 no-underline'
-              }
+              aria-current={item.key === marked ? mark : undefined}
+              className={item.key === marked ? 'py-2.5' : 'py-2.5 no-underline'}
               href={item.href}
               key={item.key}
               prefetch
