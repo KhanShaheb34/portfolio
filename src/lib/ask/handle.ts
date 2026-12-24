@@ -51,7 +51,7 @@ export type Deps = {
  * provider's error can quote what it was sending, so those are replaced by
  * one of these before they are reported.
  */
-export class KnownFailure extends Error {}
+class KnownFailure extends Error {}
 
 /**
  * One line for the log: the kind of failure and its status. The message is

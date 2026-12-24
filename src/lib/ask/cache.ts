@@ -14,7 +14,7 @@ export type Cache = {
 };
 
 /** The two calls this needs from the Redis client. */
-export type Shelf = {
+type Shelf = {
   get: (key: string) => Promise<unknown>;
   set: (
     key: string,

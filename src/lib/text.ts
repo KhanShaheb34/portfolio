@@ -2,7 +2,7 @@ export type Mark =
   | { kind: 'hl'; phrase: string }
   | { kind: 'link'; phrase: string; href: string };
 
-export type Segment = {
+type Segment = {
   kind: 'text' | 'hl' | 'link';
   text: string;
   href?: string;
@@ -90,7 +90,7 @@ const SPACES = /(\s+)/;
 const ONLY_SPACES = /^\s+$/;
 
 /** A run of text inside a segment: part of word number `word`, or the space between two. */
-export type WordPiece = { text: string; word: number | null };
+type WordPiece = { text: string; word: number | null };
 
 /**
  * Cuts each segment into words and the spaces between them, numbering the

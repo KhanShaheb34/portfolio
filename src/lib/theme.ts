@@ -11,7 +11,7 @@ import {
  * localStorage key for the visitor's chosen time of day: 'morning', 'day',
  * 'evening' or 'night'. Older visits stored 'light' or 'dark', read as day and night.
  */
-export const THEME_KEY = 'theme';
+const THEME_KEY = 'theme';
 /** Fired on window after the time of day changes, for canvases and diagrams. */
 export const THEME_EVENT = 'themechange';
 /** The media query for a system set to dark mode. */

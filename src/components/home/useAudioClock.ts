@@ -25,7 +25,7 @@ export type State = {
   movedAt: number;
 };
 
-export type AudioClock = {
+type AudioClock = {
   audioRef: RefObject<HTMLAudioElement | null>;
   /** For the audio element's error event. */
   markFailed: () => void;

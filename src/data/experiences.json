@@ -24,8 +24,7 @@
       "The collaborative editor has handled about 184,000 saved edits",
       "Calendar auto-join can run without someone watching the bot",
       "Native apps, web, and backend share one session model"
-    ],
-    "status": "active"
+    ]
   },
   "thinking-lab": {
     "company": "Thinking Lab",
@@ -48,7 +47,6 @@
       "Shipped thinkinglab.info",
       "HealthERP is the founding product and is in active development"
     ],
-    "status": "active",
     "pending": [
       "HealthERP is the founding product and is in active development"
     ]
@@ -79,8 +77,7 @@
     "achievements": [
       "Left a working retrieval and tool-calling path, not a slide deck",
       "Three-person team, with review and architecture in place"
-    ],
-    "status": "completed"
+    ]
   },
   "edgep-instructor": {
     "company": "Enhancing Digital Government & Economy Project",
@@ -102,8 +99,7 @@
     "achievements": [
       "100+ students, three campuses",
       "Taught in the room where I learned to code"
-    ],
-    "status": "completed"
+    ]
   },
   "traders-connect": {
     "company": "Traders Connect",
@@ -134,8 +130,7 @@
     "achievements": [
       "20+ screen app shipped",
       "Swift and React Native talking over gRPC without a mess of glue"
-    ],
-    "status": "completed"
+    ]
   },
   "recruit": {
     "company": "Re:cruit",
@@ -168,8 +163,7 @@
     "achievements": [
       "The engineers at Re:cruit used it",
       "I was the only engineer, with a designer and a QA tester"
-    ],
-    "status": "completed"
+    ]
   },
   "kaz-software": {
     "company": "Kaz Software",
@@ -203,8 +197,7 @@
     "achievements": [
       "40+ pages live on a dual-interface product",
       "Four apps, one shell"
-    ],
-    "status": "completed"
+    ]
   },
   "bengali-ai": {
     "company": "Bengali.AI",
@@ -223,7 +216,6 @@
     "technologies": ["React", "Python", "Flask", "WebSocket", "Bengali NLP"],
     "achievements": [
       "Researchers could run a clip through a model and read the result, in the browser"
-    ],
-    "status": "completed"
+    ]
   }
 }

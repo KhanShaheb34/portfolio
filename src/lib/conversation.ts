@@ -69,7 +69,6 @@ export type Snapshot = {
   notes: boolean[];
   percent: number;
   done: boolean;
-  active: boolean;
 };
 
 export const conversation = conversationData as Conversation;
@@ -101,7 +100,6 @@ function doneSnapshot(c: Conversation): Snapshot {
     notes: c.notes.map(() => true),
     percent: FULL,
     done: true,
-    active: false,
   };
 }
 
@@ -142,10 +140,6 @@ function silentSnapshot(c: Conversation, elapsed: (number | null)[]): Snapshot {
     return t !== null && t >= note.silentAt;
   });
   const { finals, total } = countFinals(questions, sentences);
-  const active = c.blocks.some((block, b) => {
-    const t = at(b);
-    return t !== null && t >= 0 && t < block.silentDuration;
-  });
   return {
     questions,
     sentences,
@@ -153,7 +147,6 @@ function silentSnapshot(c: Conversation, elapsed: (number | null)[]): Snapshot {
     notes,
     percent: oneDecimal(silentShare(c, elapsed) * FULL),
     done: finals === total,
-    active,
   };
 }
 
@@ -206,7 +199,7 @@ function listenSnapshot(
   const frac = Math.max(0, Math.min(1, time / c.duration));
   const percent = oneDecimal(frac * FULL);
   if (frac >= ALMOST_OVER) {
-    return { ...doneSnapshot(c), percent, active: playing };
+    return { ...doneSnapshot(c), percent };
   }
   const t = time - c.voiceOffset;
   const questions = c.blocks.map((block) => askedState(block, t, playing));
@@ -232,7 +225,6 @@ function listenSnapshot(
     notes,
     percent,
     done: finals === total,
-    active: playing,
   };
 }
 
@@ -248,21 +240,12 @@ export function snapshot(c: Conversation, clock: Clock): Snapshot {
   }
 }
 
-/** A question's place in the recording: the second it is asked, and that as a share of the whole. */
-export type Mark = { question: string; at: number; share: number };
-
-/** Where the voice asks each question: used to name the question a place on the ruler falls in. */
-export function questionMarks(c: Conversation): Mark[] {
-  return c.blocks.map((block) => {
-    const at = c.voiceOffset + block.voiceStart;
-    return { question: block.question, at, share: at / c.duration };
-  });
-}
-
 /** The question being answered at this second of the recording. */
 export function questionAt(c: Conversation, time: number): string {
-  const asked = questionMarks(c).filter((mark) => mark.at <= time);
-  return (asked.at(-1) ?? questionMarks(c).at(0))?.question ?? '';
+  const asked = c.blocks.findLast(
+    (block) => c.voiceOffset + block.voiceStart <= time
+  );
+  return (asked ?? c.blocks.at(0))?.question ?? '';
 }
 
 const MINUTE = 60;
