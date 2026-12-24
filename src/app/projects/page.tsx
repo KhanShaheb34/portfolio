@@ -45,9 +45,7 @@ export default function ProjectsPage() {
       {top.map((project, index) => (
         <ProjectRow first={index === 0} key={project.slug} project={project} />
       ))}
-      <p className="lab m-0 border-hair border-t pt-8">
-        {`The other ${numberWord(rest.length)}`}
-      </p>
+      <hr className="m-0 w-full border-0 border-hair border-t" />
       {rest.map((project) => (
         <ProjectRow key={project.slug} project={project} />
       ))}
