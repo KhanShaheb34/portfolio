@@ -186,24 +186,25 @@ if __name__ == "__main__":
     page = json.load(open(PAGE))
     texts = [[s["text"] for s in b["sentences"]] for b in page["blocks"]]
     clips, blocks, spoken = layout(texts)
-    mix = os.path.join(tempfile.mkdtemp(), "mix.mp3")
-    total = build(clips, spoken, mix)
-    page["voiceOffset"] = LEAD_IN
-    page["duration"] = round(total, 1)
-    for block, times in zip(page["blocks"], blocks):
-        # The first whole second inside the question, so seeking there lands in it.
-        at = math.ceil(LEAD_IN + times["ask"][0]) if times["ask"] else 0
-        block["time"] = f"{at // 60:02d}:{at % 60:02d}"
-        block["voiceStart"] = times["voiceStart"]
-        if times["ask"]:
-            block["ask"] = times["ask"]
-        for sentence, voice, words in zip(block["sentences"], times["voice"], times["words"]):
-            sentence["voice"] = voice
-            sentence["words"] = words
-    with open(PAGE, "w") as out:
-        json.dump(page, out, indent=2, ensure_ascii=False)
-        out.write("\n")
-    # The page's recording is replaced last, once its timings are written, so a
-    # run that stops part way leaves the old recording with the old timings.
-    shutil.move(mix, SERVED)
+    with tempfile.TemporaryDirectory() as folder:
+        mix = os.path.join(folder, "mix.mp3")
+        total = build(clips, spoken, mix)
+        page["voiceOffset"] = LEAD_IN
+        page["duration"] = round(total, 1)
+        for block, times in zip(page["blocks"], blocks):
+            # The first whole second inside the question, so seeking there lands in it.
+            at = math.ceil(LEAD_IN + times["ask"][0]) if times["ask"] else 0
+            block["time"] = f"{at // 60:02d}:{at % 60:02d}"
+            block["voiceStart"] = times["voiceStart"]
+            if times["ask"]:
+                block["ask"] = times["ask"]
+            for sentence, voice, words in zip(block["sentences"], times["voice"], times["words"]):
+                sentence["voice"] = voice
+                sentence["words"] = words
+        with open(PAGE, "w") as out:
+            json.dump(page, out, indent=2, ensure_ascii=False)
+            out.write("\n")
+        # The page's recording is replaced last, once its timings are written, so a
+        # run that stops part way leaves the old recording with the old timings.
+        shutil.move(mix, SERVED)
     print(f"{total:.1f} s; now run: bunx biome format --write {PAGE}")
