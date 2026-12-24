@@ -85,6 +85,77 @@ test('a wheel gesture exits the opening and keeps its scroll', async ({
   });
   await settled(page);
 });
+for (const width of [390, 1440]) {
+  test(`a fast scroll shows the whole conversation at once at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await opening(page);
+    await page.keyboard.press('Escape');
+    await settled(page);
+    await expect(page.locator('[data-sent]').last()).toBeHidden();
+    await page.mouse.wheel(0, 850);
+    await expect(
+      page.locator('[data-seg][data-state="w"], [data-note][data-state="w"]')
+    ).toHaveCount(0, { timeout: 1000 });
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeAttached();
+  });
+}
+
+test('a steady scroll that outruns the answers shows them all', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  for (let step = 0; step < 5; step += 1) {
+    await page.mouse.wheel(0, 250);
+    await page.waitForTimeout(450);
+  }
+  await expect(
+    page.locator('[data-seg][data-state="w"], [data-note][data-state="w"]')
+  ).toHaveCount(0, { timeout: 1000 });
+});
+
+test('a fast scroll counts from where the reader turned back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  // Down a little, a pause, back to the top, then quickly down.
+  await page.evaluate(async () => {
+    const wait = (ms: number) =>
+      new Promise((resolve) => setTimeout(resolve, ms));
+    window.scrollTo({ top: 500, behavior: 'instant' });
+    await wait(600);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    await wait(100);
+    window.scrollTo({ top: 650, behavior: 'instant' });
+  });
+  await expect(
+    page.locator('[data-seg][data-state="w"], [data-note][data-state="w"]')
+  ).toHaveCount(0, { timeout: 1000 });
+});
+
+test('a slow scroll keeps the conversation playing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  for (let step = 0; step < 4; step += 1) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(250);
+  }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
+  await expect(page.locator('[data-sent]').last()).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Skip to notes' })
+  ).toBeAttached();
+});
+
 test('the nav can open another page during the introduction', async ({
   page,
 }) => {
@@ -460,7 +531,7 @@ test('a direct notes link selects the visible phone panel below the tabs', async
   await page.goto('/#notes');
   await settled(page);
   await expect(
-    page.getByRole('button', { name: 'Notes · 15' })
+    page.getByRole('button', { name: 'Notes · 14' })
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#notes h2')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#notes [data-entry]').last()).toBeVisible();

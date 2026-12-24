@@ -103,7 +103,7 @@ function projects(): string {
 
 function writing(): string {
   return rows(
-    '# Writing and talks',
+    '# Writing',
     ...getAllPosts().map(
       (post) =>
         `- ${post.title} (${post.kind}, ${post.date}): ${post.excerpt} ${

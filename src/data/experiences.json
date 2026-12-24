@@ -6,19 +6,22 @@
     "location": "Remote, United States",
     "duration": "Mar 2023 to present",
     "type": "Full-time",
-    "description": "I own Peaches, the meeting agent inside Ramble. Python on the server, TypeScript and React on the web, Swift on Mac and iPhone. Internal beta. No outside users yet.",
+    "description": "I own Peaches, the meeting agent inside Ramble. Python on the server, TypeScript and React on the web, Swift on Mac and iPhone. Internal beta.",
     "highlight": "Peaches, the meeting agent",
-    "longDescription": "Peaches sits in the meeting. You wake it, it joins from the calendar, it keeps a session, it writes notes and checklists. I own that feature. Python services, the web client, the Mac app, the iPhone app. Other engineers review and test. Nobody outside the company uses it yet.",
+    "longDescription": "Peaches sits in the meeting. You wake it, it joins from the calendar, it keeps a session, it writes notes and checklists. I own that feature. Python services, the web client, the Mac app, the iPhone app. Other engineers review and test.",
     "responsibilities": [
       "Owned Peaches end to end: Python backend, TypeScript and React web client, native Swift on macOS and iPhone",
       "Built the voice loop: wake and sleep, transcript buffering, session context, tools that write notes and checklists",
       "Ran meeting-bot lifecycle and calendar auto-join: durable persistence, short-lived credentials, verified webhooks, background reconciliation",
       "Shipped cross-device control from macOS: presence, acknowledgements, failure-state feedback",
-      "Shipped the iPhone app: on-device transcription, session history, editable notes, bounded real-time audio"
+      "Shipped the iPhone app: on-device transcription, session history, editable notes, bounded real-time audio",
+      "Earlier: RAG search and chat over a user's contacts and documents, and a collaborative text editor with PlateJS and PubNub"
     ],
     "technologies": ["Python", "TypeScript", "React", "Swift", "SwiftUI"],
     "achievements": [
       "Took Peaches from a prototype to an internal beta on Mac, iPhone, and web",
+      "In testing, Peaches typically starts replying in about 0.8 seconds",
+      "The collaborative editor has handled about 184,000 saved edits",
       "Calendar auto-join can run without someone watching the bot",
       "Native apps, web, and backend share one session model"
     ],
@@ -163,8 +166,8 @@
       "MagicLink"
     ],
     "achievements": [
-      "Resume product people could actually finish",
-      "End-to-end tests that actually ran"
+      "The engineers at Re:cruit used it",
+      "I was the only engineer, with a designer and a QA tester"
     ],
     "status": "completed"
   },
@@ -210,16 +213,16 @@
     "location": "Remote, Bangladesh",
     "duration": "2020 to 2021",
     "type": "Contract",
-    "description": "A React dashboard for comparing Bengali text-to-speech models, wired to Python over WebSocket.",
-    "highlight": "comparing Bengali text-to-speech models",
-    "longDescription": "Bengali.AI needed a way to put speech models in front of people. I built a React app that could benchmark Bengali TTS models, and a Flask server that pushed audio and scores over WebSocket so you didn't wait on a full page reload.",
+    "description": "A React dashboard for comparing Bengali speech-to-text models, wired to Python over WebSocket.",
+    "highlight": "comparing Bengali speech-to-text models",
+    "longDescription": "Bengali.AI needed a way to put speech models in front of people. I built a React app that could benchmark Bengali speech-to-text models, and a Flask server that pushed results and scores over WebSocket so you didn't wait on a full page reload.",
     "responsibilities": [
-      "React app for comparing Bengali TTS models",
+      "React app for comparing Bengali speech-to-text models",
       "Flask wrapper so the models could talk to the browser over WebSocket"
     ],
     "technologies": ["React", "Python", "Flask", "WebSocket", "Bengali NLP"],
     "achievements": [
-      "Researchers could click a model and hear it, in the browser"
+      "Researchers could run a clip through a model and read the result, in the browser"
     ],
     "status": "completed"
   }

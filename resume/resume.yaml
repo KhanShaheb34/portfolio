@@ -83,7 +83,7 @@ cv:
         start_date: 2020
         end_date: 2021
         highlights:
-          - Built the React app Bengali.AI used to compare two Bengali text-to-speech models at a time, with a Flask server streaming audio and scores over WebSocket.
+          - Built the React app Bengali.AI used to compare two Bengali speech-to-text models at a time, with a Flask server sending results and scores over WebSocket.
     Education:
       - institution: Shahjalal University of Science and Technology
         area: Software Engineering

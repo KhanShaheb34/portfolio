@@ -67,21 +67,9 @@ const posts: PostEntry[] = [
       'ch, vh and vw size things by the text and the screen',
     ],
   },
-  {
-    slug: 'instagram-system-breakdown',
-    title: 'Instagram System Breakdown: How they handle 2B users?',
-    date: '2025-11-16',
-    excerpt:
-      'A 1 hour 40 minute talk on how Instagram serves about 2 billion people.',
-    tags: ['system-design', 'scalability', 'distributed-systems', 'case-study'],
-    author: 'Shakirul Hasan Khan',
-    readingTime: '1h 40m',
-    kind: 'video',
-    externalUrl: 'https://interactivecares.com/recorded-events/502',
-  },
 ];
 
-type PostKind = 'post' | 'video' | 'book';
+type PostKind = 'post' | 'book';
 
 type PostExtras = {
   /** A phrase from `excerpt` to mark in peach on the writing list. */
@@ -133,9 +121,9 @@ export function getPostBySlug(slug: string): BlogPostMeta | null {
   return post ? toMeta(post) : null;
 }
 
-const KIND_LABELS = { post: 'Post', video: 'Talk', book: 'Book' } as const;
+const KIND_LABELS = { post: 'Post', book: 'Book' } as const;
 
-export function kindLabel(kind: PostKind): 'Post' | 'Talk' | 'Book' {
+export function kindLabel(kind: PostKind): 'Post' | 'Book' {
   return KIND_LABELS[kind];
 }
 

@@ -16,7 +16,7 @@ const idle = [null, null, null, null, null];
 test('shape', () => {
   expect(conversation.blocks).toHaveLength(6);
   expect(conversation.blocks.flatMap((b) => b.sentences)).toHaveLength(22);
-  expect(conversation.notes).toHaveLength(15);
+  expect(conversation.notes).toHaveLength(14);
 });
 
 test('silent: one second into the first block', () => {

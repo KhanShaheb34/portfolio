@@ -18,15 +18,25 @@ import {
 
 const BENGALI = /[ঀ-৿]/;
 
-test('twelve projects, featured first', () => {
+test('twelve projects, top ones first, then featured', () => {
   const all = getOrderedProjects();
   expect(all).toHaveLength(12);
+  expect(all.slice(0, 3).map((p) => p.slug)).toEqual([
+    'montu-mia',
+    'ramble',
+    'gg',
+  ]);
   expect(all.slice(0, 9).every((p) => p.featured)).toBe(true);
   expect(all.slice(9).map((p) => p.slug)).toEqual([
     'coterm',
     'resume',
     'bochon',
   ]);
+});
+
+test('every top project has a screenshot to show', () => {
+  const top = getOrderedProjects().filter((p) => p.top);
+  expect(top.filter((p) => p.images.length === 0)).toEqual([]);
 });
 
 test('next project wraps in file order', () => {

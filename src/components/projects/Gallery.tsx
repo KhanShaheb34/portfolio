@@ -2,10 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-
-function caption(src: string) {
-  return src.split('/').at(-1)?.replace('.webp', '').replaceAll('-', ' ');
-}
+import { shotName } from '@/lib/text';
 
 export default function Gallery({
   title,
@@ -54,7 +51,7 @@ export default function Gallery({
       <div className="flex gap-2">
         {images.map((src, index) => (
           <a
-            aria-label={`Enlarge ${title} ${caption(src)}`}
+            aria-label={`Enlarge ${title} ${shotName(src)}`}
             className="group min-w-0 flex-1 no-underline"
             href={src}
             key={src}
@@ -76,7 +73,7 @@ export default function Gallery({
               className={`relative block cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-panel group-hover:border-ink ${portrait ? 'aspect-[41/51]' : 'aspect-[16/10]'}`}
             >
               <Image
-                alt={`${title} ${caption(src)}`}
+                alt={`${title} ${shotName(src)}`}
                 className="object-contain"
                 fill
                 // The first one is the largest thing above the fold.
@@ -91,7 +88,7 @@ export default function Gallery({
             </span>
             {images.length > 1 && (
               <span className="mt-1.5 block text-sm capitalize">
-                {caption(src)}
+                {shotName(src)}
               </span>
             )}
           </a>
@@ -104,7 +101,7 @@ export default function Gallery({
       >
         <div className="relative h-[73dvh]">
           <Image
-            alt={`${title} ${caption(images[selected])}`}
+            alt={`${title} ${shotName(images[selected])}`}
             className="object-contain"
             fill
             src={images[selected]}
@@ -120,7 +117,7 @@ export default function Gallery({
               onClick={() => setSelected(index)}
               type="button"
             >
-              {caption(src)}
+              {shotName(src)}
             </button>
           ))}
           <button
