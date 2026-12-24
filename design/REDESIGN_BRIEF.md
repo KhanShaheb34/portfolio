@@ -163,6 +163,5 @@ Check each page at 390 px and in the dark theme, and run `bun run lint` and `bun
 | `REDESIGN_BRIEF.md` | this file |
 | `data/conversation.json` | proposed home page data with timings |
 | `footer/tea-hills.js` | the footer drawing as a standalone module |
-| `audio/conversation-mix.m4a`, `.mp3` | voice over music, 86.2 s, the file Listen plays |
-| `audio/voice-only.mp3`, `audio/music-only.mp3` | the two tracks before mixing |
+| `audio/` | the voice takes, the music, and `mix.py`, which builds the file Listen plays |
 | `reference/*.dc.html`, `reference/canvas.json` | every board from the canvas |
