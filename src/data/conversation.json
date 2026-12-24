@@ -503,24 +503,13 @@
     {
       "group": "Writing",
       "kind": "link",
-      "text": "Instagram System Breakdown: How they handle 2B users?",
-      "href": "https://interactivecares.com/recorded-events/502",
-      "after": {
-        "block": 2,
-        "sentence": 1
-      },
-      "silentAt": 2.3
-    },
-    {
-      "group": "Writing",
-      "kind": "link",
       "text": "Why Should You Not Use px?",
       "href": "/posts/why-not-px",
       "after": {
         "block": 2,
         "sentence": 1
       },
-      "silentAt": 2.5
+      "silentAt": 2.3
     },
     {
       "group": "Made",

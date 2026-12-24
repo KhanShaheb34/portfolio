@@ -10,11 +10,10 @@ test('dates are formatted without a time zone shift', () => {
   expect(formatShortDate('soon')).toBe('soon');
 });
 
-test('four visible entries, newest first', () => {
+test('three visible entries, newest first', () => {
   expect(getAllPosts().map((p) => p.slug)).toEqual([
     'montu-mia-system-design',
     'confusion-about-load-balancers',
-    'instagram-system-breakdown',
     'why-not-px',
   ]);
 });
@@ -30,7 +29,7 @@ test('next post skips outside items and wraps', () => {
 });
 
 test('kind labels', () => {
-  expect(kindLabel('video')).toBe('Talk');
+  expect(kindLabel('post')).toBe('Post');
   expect(kindLabel('book')).toBe('Book');
 });
 

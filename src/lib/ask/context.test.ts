@@ -22,7 +22,6 @@ test('context gives the addresses a visitor may ask for', () => {
     // Pages of this site sit on whichever domain this build serves.
     pageUrl('/resume'),
     pageUrl('/posts/confusion-about-load-balancers'),
-    'https://interactivecares.com/recorded-events/502',
     'https://montumia.com',
   ]) {
     expect(context).toContain(address);

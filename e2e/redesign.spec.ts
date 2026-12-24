@@ -722,7 +722,7 @@ test.describe('writing', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'What do you write about?' })
     ).toBeVisible();
-    await expect(page.locator('article')).toHaveCount(4);
+    await expect(page.locator('article')).toHaveCount(3);
     await expect(
       page.getByRole('link', { name: "Montu Mia's System Design" }).first()
     ).toHaveAttribute('href', 'https://montumia.com');
@@ -1467,7 +1467,7 @@ test.describe('home', () => {
     });
     const page = await context.newPage();
     await page.goto('/');
-    await page.getByRole('button', { name: 'Notes · 15' }).click();
+    await page.getByRole('button', { name: 'Notes · 14' }).click();
     await expect(
       page.getByRole('heading', { name: 'Notes', exact: true })
     ).toBeVisible();
@@ -2375,7 +2375,7 @@ test.describe('ask box', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'What do you teach?' }).click();
     await expect(page.getByText('Python and system design.')).toBeVisible();
-    await page.getByRole('button', { name: 'Notes · 16' }).click();
+    await page.getByRole('button', { name: 'Notes · 15' }).click();
     await expect(
       page.getByText('Teaches Python and system design')
     ).toBeVisible();

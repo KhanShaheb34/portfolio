@@ -509,7 +509,7 @@ test('a direct notes link selects the visible phone panel below the tabs', async
   await page.goto('/#notes');
   await settled(page);
   await expect(
-    page.getByRole('button', { name: 'Notes · 15' })
+    page.getByRole('button', { name: 'Notes · 14' })
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#notes h2')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#notes [data-entry]').last()).toBeVisible();
