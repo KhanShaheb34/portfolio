@@ -255,7 +255,8 @@ function useFastScroll(active: boolean, onFast: () => void) {
       const y = window.scrollY;
       const rest = trail.findLastIndex((place) => place.at <= at - FAST_MS);
       trail = [...trail.slice(Math.max(0, rest)), { at, y }];
-      const from = trail.at(0)?.y ?? y;
+      // The highest of them, or a turn back up would hide a fast move down.
+      const from = Math.min(...trail.map((place) => place.y));
       if (y - from >= window.innerHeight * FAST_SCREENS) {
         onFast();
       }

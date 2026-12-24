@@ -118,6 +118,28 @@ test('a steady scroll that outruns the answers shows them all', async ({
   ).toHaveCount(0, { timeout: 1000 });
 });
 
+test('a fast scroll counts from where the reader turned back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await opening(page);
+  await page.keyboard.press('Escape');
+  await settled(page);
+  // Down a little, a pause, back to the top, then quickly down.
+  await page.evaluate(async () => {
+    const wait = (ms: number) =>
+      new Promise((resolve) => setTimeout(resolve, ms));
+    window.scrollTo({ top: 500, behavior: 'instant' });
+    await wait(600);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    await wait(100);
+    window.scrollTo({ top: 650, behavior: 'instant' });
+  });
+  await expect(
+    page.locator('[data-seg][data-state="w"], [data-note][data-state="w"]')
+  ).toHaveCount(0, { timeout: 1000 });
+});
+
 test('a slow scroll keeps the conversation playing', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 850 });
   await opening(page);
