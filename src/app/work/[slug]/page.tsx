@@ -64,7 +64,6 @@ export default async function WorkExperiencePage({ params }: WorkPageProps) {
 
   return (
     <PageShell
-      current="work"
       foot={
         <PageFoot
           aside={
@@ -87,6 +86,7 @@ export default async function WorkExperiencePage({ params }: WorkPageProps) {
         </>
       }
       lede={experience.description}
+      section="work"
       title={`${experience.position}, ${experience.company}`}
     >
       <Transcript>

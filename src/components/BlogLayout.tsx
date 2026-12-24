@@ -31,7 +31,6 @@ export default function BlogLayout({ post, children }: BlogLayoutProps) {
 
   return (
     <PageShell
-      current="writing"
       foot={
         <PageFoot
           aside={
@@ -55,6 +54,7 @@ export default function BlogLayout({ post, children }: BlogLayoutProps) {
         </>
       }
       lede={post.excerpt}
+      section="writing"
       title={post.title}
     >
       <Transcript>

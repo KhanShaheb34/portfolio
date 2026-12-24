@@ -683,12 +683,31 @@ test.describe('work', () => {
   });
 });
 
+test.describe('site menu', () => {
+  // A page inside a section marks the section, but is not that page itself.
+  for (const [path, item, current] of [
+    ['/about', 'About', 'page'],
+    ['/photos', 'About', 'true'],
+    ['/projects', 'Projects', 'page'],
+    ['/projects/gg', 'Projects', 'true'],
+    ['/work/ramble', 'Work', 'true'],
+    ['/posts/why-not-px', 'Writing', 'true'],
+  ] as const) {
+    test(`${path} marks ${item} as ${current}`, async ({ page }) => {
+      await page.goto(path);
+      const marked = page.getByRole('banner').locator('[aria-current]');
+      await expect(marked).toHaveText(item);
+      await expect(marked).toHaveAttribute('aria-current', current);
+    });
+  }
+});
+
 test.describe('about', () => {
   test('hobbies that have somewhere to go are linked', async ({ page }) => {
     await page.goto('/about');
     await expect(
-      page.getByRole('link', { name: 'Photography' })
-    ).toHaveAttribute('href', 'https://www.instagram.com/_khanshaheb/');
+      page.getByRole('main').getByRole('link', { name: 'Photography' })
+    ).toHaveAttribute('href', '/photos');
   });
 
   test('about answers come from the data file', async ({ page }) => {
@@ -1327,6 +1346,7 @@ test.describe('share cards', () => {
     { path: '/work', title: 'Work', type: 'website' },
     { path: '/projects', title: 'Projects', type: 'website' },
     { path: '/posts', title: 'Writing', type: 'website' },
+    { path: '/photos', title: 'Photography', type: 'website' },
     {
       path: '/work/ramble',
       title: 'Software Engineer at Ramble',
@@ -1873,6 +1893,10 @@ test.describe('footer', () => {
       await expect(
         footer.getByRole('link', { name: 'Google Scholar' })
       ).toBeVisible();
+      // Not in the menu at the top, so every page has to lead there from here.
+      await expect(
+        footer.getByRole('link', { name: 'Photography' })
+      ).toHaveAttribute('href', '/photos');
       await expect(footer.getByRole('img', { name: TEA_HILLS })).toBeVisible();
     });
   }

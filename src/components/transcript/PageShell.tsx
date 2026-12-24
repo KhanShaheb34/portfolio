@@ -6,6 +6,8 @@ import Ruler from './Ruler';
 
 type PageShellProps = {
   current?: NavKey;
+  /** For a page inside a section of the menu, in place of `current`. */
+  section?: NavKey;
   /** Mono label above the title, e.g. "Projects / Ramble". */
   label: ReactNode;
   title: string;
@@ -20,6 +22,7 @@ type PageShellProps = {
 /** Every inner page: header, title block, ruler, transcript and notes, foot. */
 export default function PageShell({
   current,
+  section,
   label,
   title,
   badge,
@@ -30,7 +33,7 @@ export default function PageShell({
 }: PageShellProps) {
   return (
     <Frame testId="inner-page">
-      <SiteHeader current={current} />
+      <SiteHeader current={current} section={section} />
       <main className="flex flex-col">
         <p className="lab mt-16 phone:mt-8">{label}</p>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1.5">
