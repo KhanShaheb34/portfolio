@@ -15,10 +15,8 @@ const LOOK: SkyLook = {
 };
 
 /**
- * A little sky above the home title on phones and to its right on wide
- * screens: four faint clouds, a flock that crosses once after load, and stars at
- * night. It starts a small gap after the words, and the .hero-sky rules in
- * globals.css and journey.css keep it clear of the title and the controls.
+ * The sky by the home title: above it on phones, to its right on wide screens.
+ * The .hero-sky rules in globals.css and journey.css keep it clear of the words.
  */
 export default function HeroSky() {
   return <DottedSky className="hero-sky" look={LOOK} testId="hero-sky" />;

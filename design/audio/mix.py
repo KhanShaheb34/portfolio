@@ -13,8 +13,11 @@ take (words-shakirul.json).
 
 import json
 import math
+import os
 import re
+import shutil
 import subprocess
+import tempfile
 
 HERE = "design/audio"
 ME = f"{HERE}/voice-shakirul.mp3"
@@ -22,6 +25,7 @@ HOST = f"{HERE}/voice-interviewer.mp3"
 MUSIC = f"{HERE}/music-only.mp3"
 WORDS = f"{HERE}/words-shakirul.json"
 PAGE = "src/data/conversation.json"
+SERVED = "public/audio/conversation-mix.mp3"
 
 LEAD_IN = 1.2  # music alone before the first word
 TAIL = 2.6  # music alone after the last word, fading out
@@ -137,7 +141,7 @@ def layout(texts):
     return clips, blocks, cursor
 
 
-def build(clips, spoken):
+def build(clips, spoken, out):
     total = LEAD_IN + spoken + TAIL
     inputs = ["-i", ME, "-i", HOST, "-i", MUSIC, "-i", MUSIC]
     parts = []
@@ -163,17 +167,16 @@ def build(clips, spoken):
         f"[m1][m2]acrossfade=d={LOOP_FADE}:c1=tri:c2=tri,volume={MUSIC_GAIN}dB,"
         f"atrim=0:{total:.3f},afade=t=out:st={total - TAIL:.3f}:d={TAIL}[music]"
     )
-    parts.append("[voice]alimiter=limit=0.89:level=disabled,asplit[v1][v2]")
+    parts.append("[voice]alimiter=limit=0.89:level=disabled[limited]")
     parts.append(
-        f"[v1][music]amix=inputs=2:normalize=0:duration=longest,"
+        f"[limited][music]amix=inputs=2:normalize=0:duration=longest,"
         f"alimiter=limit=0.89:level=disabled,atrim=0:{total:.3f}[mix]"
     )
     graph = ";".join(parts)
     subprocess.run(
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *inputs,
          "-filter_complex", graph,
-         "-map", "[mix]", "-ar", "48000", "-b:a", "128k", f"{HERE}/conversation-mix.mp3",
-         "-map", "[v2]", "-ar", "44100", "-ac", "1", "-b:a", "128k", f"{HERE}/voice-only.mp3"],
+         "-map", "[mix]", "-ar", "48000", "-b:a", "128k", out],
         check=True,
     )
     return total
@@ -183,26 +186,25 @@ if __name__ == "__main__":
     page = json.load(open(PAGE))
     texts = [[s["text"] for s in b["sentences"]] for b in page["blocks"]]
     clips, blocks, spoken = layout(texts)
-    total = build(clips, spoken)
-    page["voiceOffset"] = LEAD_IN
-    page["duration"] = round(total, 1)
-    for block, times in zip(page["blocks"], blocks):
-        # The first whole second inside the question, so seeking there lands in it.
-        at = math.ceil(LEAD_IN + times["ask"][0]) if times["ask"] else 0
-        block["time"] = f"{at // 60:02d}:{at % 60:02d}"
-        block["voiceStart"] = times["voiceStart"]
-        if times["ask"]:
-            block["ask"] = times["ask"]
-        for sentence, voice, words in zip(block["sentences"], times["voice"], times["words"]):
-            sentence["voice"] = voice
-            sentence["words"] = words
-    with open(PAGE, "w") as out:
-        json.dump(page, out, indent=2, ensure_ascii=False)
-        out.write("\n")
-    # The page's recording is replaced last, once its timings are written, so a
-    # run that stops part way leaves the old recording with the old timings.
-    subprocess.run(
-        ["cp", f"{HERE}/conversation-mix.mp3", "public/audio/conversation-mix.mp3"],
-        check=True,
-    )
+    with tempfile.TemporaryDirectory() as folder:
+        mix = os.path.join(folder, "mix.mp3")
+        total = build(clips, spoken, mix)
+        page["voiceOffset"] = LEAD_IN
+        page["duration"] = round(total, 1)
+        for block, times in zip(page["blocks"], blocks):
+            # The first whole second inside the question, so seeking there lands in it.
+            at = math.ceil(LEAD_IN + times["ask"][0]) if times["ask"] else 0
+            block["time"] = f"{at // 60:02d}:{at % 60:02d}"
+            block["voiceStart"] = times["voiceStart"]
+            if times["ask"]:
+                block["ask"] = times["ask"]
+            for sentence, voice, words in zip(block["sentences"], times["voice"], times["words"]):
+                sentence["voice"] = voice
+                sentence["words"] = words
+        with open(PAGE, "w") as out:
+            json.dump(page, out, indent=2, ensure_ascii=False)
+            out.write("\n")
+        # The page's recording is replaced last, once its timings are written, so a
+        # run that stops part way leaves the old recording with the old timings.
+        shutil.move(mix, SERVED)
     print(f"{total:.1f} s; now run: bunx biome format --write {PAGE}")

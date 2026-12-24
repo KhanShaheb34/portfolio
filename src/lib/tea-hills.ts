@@ -1,15 +1,10 @@
 /**
- * The footer picture: tea hills near Sylhet with a low sun, painted in about
- * fifty thousand dots that grow up from the bottom edge.
+ * The footer picture: tea hills near Sylhet, painted in about fifty thousand
+ * dots that grow up from the bottom edge. The numbers are the painting itself
+ * (ridge heights, colours, densities), so they stay inline.
  *
- * Lifted from the Footer board in the design canvas. The numbers below are the
- * painting itself (ridge heights, colours, densities), so they stay inline, and
- * the lint rules for magic numbers, bitwise operators and function complexity
- * are switched off for this one file in biome.jsonc.
- *
- * The sky was added later (see sky.ts): by the visitor's clock the sun or the
- * moon moves along an arc and the light on the hills changes. It never moves a
- * hill or a tree. Without a sky the picture is the board's, dot for dot.
+ * sky.ts moves the sun or moon and changes the light. It never moves a hill or
+ * a tree.
  */
 
 import { AFTERNOON, type Palette, type RGB, type Sky } from './sky';
@@ -168,9 +163,8 @@ const toned = (c: RGB, light: Palette): RGB => {
 };
 
 /**
- * Moonlight, 0 to 1: nothing by day, strongest in the deepest night. In the
- * dark the picture loses its depth, so the moon picks out the edges that the
- * sun leaves alone: the top of each ridge and the lit side of each tree.
+ * Moonlight, 0 to 1: nothing by day, strongest in the deepest night. It picks
+ * out ridge tops and the lit side of trees, which the dark would flatten.
  */
 const moonlight = (light: Palette) => clamp((0.78 - light.light) / 0.2, 0, 1);
 

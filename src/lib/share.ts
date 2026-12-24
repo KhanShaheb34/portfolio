@@ -17,8 +17,7 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 
 /**
  * For a page that is not there. Left alone it would inherit the home page's
- * address, link preview and "index" from the layout, and so pass itself off
- * as a copy of the home page.
+ * address, link preview and "index" from the layout.
  */
 export const NOT_THERE: Metadata = {
   description: null,
@@ -55,9 +54,8 @@ type Share = {
 };
 
 /**
- * Everything a page tells a browser tab and a link preview. A page's
- * openGraph block replaces the site-wide one rather than adding to it, so
- * every field is given here each time.
+ * What a page tells a browser tab and a link preview. Every field is given each
+ * time, because a page's openGraph block replaces the site-wide one.
  */
 export function shareMeta(share: Share): Metadata {
   const url = pageUrl(share.path);

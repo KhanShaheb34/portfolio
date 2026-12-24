@@ -16,7 +16,7 @@ export type Photo = {
 };
 
 /** One question on the photography page, answered in rows of photos. */
-export type PhotoGroup = { question: string; rows: Photo[][] };
+type PhotoGroup = { question: string; rows: Photo[][] };
 
 const groups: PhotoGroup[] = photosData;
 

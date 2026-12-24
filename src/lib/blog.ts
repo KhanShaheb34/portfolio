@@ -1,4 +1,3 @@
-// Blog utilities for MDX posts in app directory
 const posts: PostEntry[] = [
   {
     slug: 'montu-mia-system-design',
@@ -7,7 +6,6 @@ const posts: PostEntry[] = [
     excerpt:
       'System design as a story. Bengali first, English second. 3,800+ subscribers, about 13,000 visitors in 2026.',
     tags: ['System Design', 'Bengali', 'Newsletter', 'Book'],
-    author: 'Shakirul Hasan Khan',
     readingTime: 'Weekly',
     kind: 'book',
     externalUrl: 'https://montumia.com',
@@ -26,7 +24,6 @@ const posts: PostEntry[] = [
       'Networking',
       'Architecture',
     ],
-    author: 'Shakirul Hasan Khan',
     readingTime: '3 min read',
     kind: 'post',
     highlight: 'load balancers and DNS',
@@ -46,7 +43,6 @@ const posts: PostEntry[] = [
     excerpt:
       'Mermaid diagrams in an MDX post. Flowcharts and sequence diagrams without leaving the file.',
     tags: ['diagrams', 'visualization', 'documentation', 'mermaid'],
-    author: 'Shakirul Hasan Khan',
     readingTime: '8 min read',
     hidden: true,
     kind: 'post',
@@ -58,8 +54,7 @@ const posts: PostEntry[] = [
     excerpt:
       "Fixed px sizes don't follow the root font size. rem does. em follows its parent.",
     tags: ['css', 'ui', 'design', 'guidelines'],
-    author: 'Shakirul Hasan Khan',
-    readingTime: '10 min read',
+    readingTime: '2 min read',
     kind: 'post',
     summary: [
       "px ignores the reader's font size setting",
@@ -88,7 +83,6 @@ export type BlogPostMeta = PostExtras & {
   date: string;
   excerpt: string;
   tags: string[];
-  author: string;
   readingTime: string;
   kind: PostKind;
   externalUrl?: string;

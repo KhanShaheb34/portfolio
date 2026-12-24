@@ -7,10 +7,8 @@ type AskedPairProps = {
 };
 
 /**
- * One of the visitor's own questions in the transcript, with what follows it.
- * `ph-no-capture` keeps both out of PostHog's session recordings and click
- * capture: the reported event carries the question with contact details
- * removed, and a recording of the page would carry it as typed.
+ * One of the visitor's questions, with what follows it. `ph-no-capture` keeps
+ * both out of session recordings, which would show contact details as typed.
  */
 export default function AskedPair({ question, children }: AskedPairProps) {
   return (

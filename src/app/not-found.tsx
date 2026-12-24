@@ -31,9 +31,8 @@ export default function NotFound() {
       <Transcript>
         <QA question="What happened?">
           <p className="m-0">
-            Either the link was mistyped, or{' '}
+            The link has a typo, or{' '}
             <mark className="hl">the page moved when I rebuilt the site</mark>.
-            The conversation, the projects and the writing are all still here.
           </p>
         </QA>
         <QA question="Where should I go?">
@@ -42,8 +41,7 @@ export default function NotFound() {
             <Link href="/" prefetch>
               the conversation
             </Link>
-            . If you followed a link from somewhere else and it should have
-            worked, tell me at{' '}
+            . If a link brought you here, tell me at{' '}
             <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.
           </p>
         </QA>

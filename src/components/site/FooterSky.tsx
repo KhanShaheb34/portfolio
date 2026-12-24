@@ -32,12 +32,8 @@ const LOOK: SkyLook = {
 };
 
 /**
- * Clouds and birds over the footer hills, on every page: four clouds on a
- * wide screen, two on a phone, and a flock that crosses once. They keep the
- * hills' order: the sky is empty while the hills grow, then the clouds grow
- * in dot by dot, then they start to drift and the birds set off. The caption replays it. It lies behind the
- * hills canvas, whose sky is see-through, so the sun, the moon and the hills
- * are always drawn over it and it never touches the hills' own dots.
+ * Clouds and birds over the footer hills. The sky stays empty until the hills
+ * have grown. It lies behind their canvas, whose own sky is see-through.
  */
 export default function FooterSky() {
   return <DottedSky className="footer-sky" look={LOOK} testId="footer-sky" />;
