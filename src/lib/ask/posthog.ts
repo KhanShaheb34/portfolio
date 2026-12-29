@@ -2,7 +2,6 @@ import { questionEvent } from './event';
 import { type Asked, RECORD_WAIT_MS } from './handle';
 
 const CAPTURE = 'https://us.i.posthog.com/i/v0/e/';
-/** PostHog answers in well under a second; past this the send is cancelled. */
 
 type Deps = {
   /** The project key; without one nothing is sent. */
@@ -22,10 +21,9 @@ type Deps = {
 };
 
 /**
- * Tells PostHog about one answered question, from the server: a visitor's
- * tracker blocker stops the browser's own events, and a question is the one
- * worth not losing. The event is anonymous. It carries a throwaway id and asks
- * for no person profile, so it is tied to no visitor and no other event.
+ * Tells PostHog about one answered question. Sent from the server because
+ * tracker blockers stop the browser's events. It carries a throwaway id and no
+ * person profile, so it is tied to no visitor.
  */
 export async function reportQuestion(asked: Asked, deps: Deps): Promise<void> {
   if (!deps.key) {

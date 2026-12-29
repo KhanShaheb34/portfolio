@@ -245,7 +245,10 @@ test.describe('without scripts', () => {
     page,
     request,
   }) => {
-    await page.goto('/photos');
+    // Without scripts every photo loads at once, and `next start` never
+    // finishes an image whose first request was cancelled, as a test that
+    // leaves the page early does. So this one does not wait for the photos.
+    await page.goto('/photos', { waitUntil: 'domcontentloaded' });
     await expect(wall(page)).toHaveCount(PHOTOS);
     const href = (await wall(page).first().getAttribute('href')) ?? '';
     expect((await request.get(href)).status()).toBe(200);

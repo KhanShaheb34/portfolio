@@ -1,10 +1,8 @@
 const FULL = 100;
 
 /**
- * Tick ruler. With `percent` it is a progress bar with a peach playhead (the
- * home page); without it, a plain row of ticks, because nothing plays there.
- * Decorative: progress is also in the status text, and the home page lays a
- * slider over it while the voice is in use.
+ * A row of ticks. With `percent` it also has a playhead, on the home page.
+ * Decorative: the status text and the slider over it say the same.
  */
 export default function Ruler({
   percent,

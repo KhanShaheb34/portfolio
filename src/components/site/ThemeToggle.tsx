@@ -27,11 +27,9 @@ type Option = TimeOfDay | typeof FOLLOW;
 const OPTIONS: Option[] = [FOLLOW, ...TIMES];
 
 /**
- * The look of the site: four times of day, or following the clock. The
- * button shows the look in force and opens a small list of the five options.
- * Until one of the four is chosen the page follows the visitor's system and
- * clock; a choice is stored and applied before the first paint (see
- * theme.ts), and "Follow the clock" forgets it.
+ * Picks the look of the site: one of four times of day, or following the
+ * clock, which also forgets an earlier choice. theme.ts stores the choice and
+ * applies it before the first paint.
  */
 export default function ThemeToggle() {
   // The server cannot know the time; the real one arrives after mount. Until
@@ -197,9 +195,6 @@ function TimeIcon({ time }: { time: TimeOfDay }) {
       </>
     );
   }
-  // Morning: the sun half up over the horizon, its rays out. Evening: the
-  // sun sinking behind a higher horizon, no rays, its light on the water
-  // below. Two different outlines, not one drawing with an arrow flipped.
   if (time === 'morning') {
     return (
       <>

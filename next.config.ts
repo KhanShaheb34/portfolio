@@ -41,13 +41,6 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
 };
 
-const withMDX = createMDX({
-  options: {
-    remarkPlugins: [],
-    rehypePlugins: [],
-  },
-});
+const withMDX = createMDX();
 
-const mdxConfig = withMDX(nextConfig) as NextConfig;
-
-export default mdxConfig;
+export default withMDX(nextConfig) as NextConfig;

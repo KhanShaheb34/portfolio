@@ -143,10 +143,8 @@ export function notesText(sections: NoteSection[]): string {
 let built = '';
 
 /**
- * Everything the agent may answer from, as plain text: the About page, the
- * home conversation and its notes, every role, every project, the titles and
- * summaries of the writing, and the personal notes. Worked out once; the site only changes with
- * a build.
+ * Everything the agent may answer from, as plain text. Worked out once: the
+ * site only changes with a build.
  */
 export function buildSiteContext(): string {
   if (!built) {

@@ -1,11 +1,7 @@
 /**
- * The footer sky by the visitor's clock: where the sun or the moon sits, and
- * what light falls on the hills. Everything here is pure; the clock is passed
- * in as minutes since local midnight.
- *
- * The colours below are the painting, like the numbers in tea-hills.ts, so the
- * lint rule for magic numbers is switched off for this file in biome.jsonc.
- * To change how a part of the day looks, edit its palette here.
+ * The footer sky by the visitor's clock: where the sun or moon sits, and what
+ * light falls on the hills. Pure: the clock is passed in as minutes since
+ * midnight. To change how a part of the day looks, edit its palette here.
  */
 
 export type RGB = [number, number, number];
@@ -192,11 +188,9 @@ export function minutesOf(date: Date): number {
 }
 
 /**
- * Where the sun (light theme) or the moon (dark theme) sits.
- * The sun rises at six on the left, tops out at noon and sets at six on the
- * right; through the night it waits on the ridge where it set or will rise.
- * The moon does the same from dusk to dawn, and comes round once more by day,
- * so the dark theme always has a moon in the sky.
+ * Where the sun (light theme) or the moon (dark theme) sits. The sun is up from
+ * six to six and waits on the ridge at night. The moon does the same from dusk
+ * to dawn, and comes round again by day so the dark theme always has one.
  */
 export function arcAt(
   minutes: number,

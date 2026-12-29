@@ -33,10 +33,8 @@ type SeekProps = {
 };
 
 /**
- * The ruler as a slider, laid over the ticks while the voice is in use. It
- * is a real range input, see-through, so the pointer, touch and assistive
- * technology all work the usual way; the keys move in steps that suit a
- * minute and a half of talk.
+ * The ruler as a slider while the voice is in use: a see-through range input
+ * over the ticks, so pointer, touch and assistive technology work as usual.
  */
 function Seek({ data, position, onSeek }: SeekProps) {
   const keys: Record<string, number> = {

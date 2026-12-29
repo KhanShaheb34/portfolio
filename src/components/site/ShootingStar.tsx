@@ -24,12 +24,9 @@ const between = (low: number, high: number) =>
   low + Math.random() * (high - low);
 
 /**
- * One shooting star over the night hills, now and then. Decoration only.
- * It flies only while it could be seen: the night look, the hills on screen,
- * the tab in front. With reduced motion it is never there at all. Leaving any
- * of those cancels the one that was waiting, and a new wait starts on return.
- * It lies behind the hills canvas, like the clouds, so it passes behind the
- * moon and never over a hill.
+ * One shooting star over the night hills, now and then. It waits only while
+ * it could be seen, and never flies under reduced motion. It lies behind the
+ * hills canvas, so it passes behind the moon and never over a hill.
  */
 export default function ShootingStar() {
   const ref = useRef<HTMLSpanElement>(null);

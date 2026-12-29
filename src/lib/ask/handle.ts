@@ -48,16 +48,14 @@ export type Deps = {
 
 /**
  * A failure of our own, with a fixed line that is safe to log. A store's or a
- * provider's error can quote what it was sending, so those are replaced by
- * one of these before they are reported.
+ * provider's error can quote the visitor's question, so one of these is
+ * reported in its place.
  */
-export class KnownFailure extends Error {}
+class KnownFailure extends Error {}
 
 /**
- * One line for the log: the kind of failure and its status. The message is
- * left out with the rest of the error: a provider can quote the request in
- * it, and that is the visitor's question. A failure of our own is the
- * exception: its message is a fixed line, and says which part failed.
+ * One line for the log: the kind of failure and its status, without the
+ * message unless it is one of our own.
  */
 export function summarize(error: unknown): string {
   if (!(error instanceof Error)) {
@@ -118,8 +116,6 @@ async function answerOnce(
 ): Promise<{ reply: AskReply; cached: boolean }> {
   const cache = deps.cache?.();
   const wait = deps.cacheWaitMs ?? CACHE_WAIT_MS;
-  // The store's own error can quote the command it was running, reply and
-  // all, so a fixed line is reported in its place.
   const kept = cache
     ? await within(cache.get(question), wait).catch(() => {
         deps.report?.(new KnownFailure('answer cache read failed'));
@@ -150,8 +146,6 @@ async function recordIt(asked: Asked, deps: Deps): Promise<void> {
   if (!record) {
     return;
   }
-  // The record's own error can quote what it was sending, so a fixed line is
-  // reported in its place.
   const write = () =>
     within(record(asked), deps.recordWaitMs ?? RECORD_WAIT_MS).catch(() => {
       deps.report?.(new KnownFailure('question record failed'));
@@ -165,9 +159,7 @@ async function recordIt(asked: Asked, deps: Deps): Promise<void> {
 
 /**
  * POST /api/ask { question, source? } → 200 AskReply | 400 | 429 | 503.
- * Checked in order of cost: the body, the switch, the limits, the answers
- * already given, then the model.
- * The box shows its "Not sent." line for anything but 200.
+ * Checked in order of cost, with the model last.
  */
 export async function handleAsk(
   request: Request,

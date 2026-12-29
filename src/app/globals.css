@@ -43,9 +43,8 @@
   --hair: rgba(236, 234, 230, 0.14);
 }
 
-/* Morning and evening are the light theme with a warmer page: rose early,
-   amber late, far enough apart to be told from each other at a glance. Day is the plain light theme
-   above and night is .dark. The time is set on <html> before the first paint. */
+/* Morning and evening are the light theme with a warmer page, far enough apart
+   to tell at a glance. The time is set on <html> before the first paint. */
 [data-time="morning"] {
   --bg: #fbf4f2;
   --panel: #f4e9e6;
@@ -517,9 +516,8 @@
     opacity: 0;
   }
 
-  /* A load that will play: the playhead waits at the start, or it would be
-     seen sliding back from the end as the page takes over. A finished visit
-     has no such mark, so its playhead is at the end from the first frame. */
+  /* A load that will play: hold the playhead at the start, or it would slide back
+     from the end as the page takes over. */
   html[data-convo="play"] [data-convo-root]:not([data-convo-live])
     [data-playhead] {
     left: 0 !important;
@@ -612,11 +610,8 @@
     .hero-sky {
       display: block;
       position: absolute;
-      /* Starts a small gap after the words of the title and intro (measured
-         by HeroSky; until then, past the title's widest possible line) and
-         runs towards the window edge, never wider than 600px. Above the
-         title it uses some of the gap under the header; it stops where the
-         intro stops, above the buttons. */
+      /* Starts just after the words (DottedSky measures them; until then, past
+         the longest title line) and ends above the buttons. */
       --sky-left: 780px;
       top: -56px;
       bottom: 0;
@@ -687,11 +682,8 @@
     }
   }
 
-  /* The sky over the footer hills, on every page and at every width. It
-     covers the part of the picture above the far ridge (the hills are 240
-     scene units tall and the scene scales with the window between 0.62 and
-     1), and lies behind the hills canvas, whose sky is see-through: the sun,
-     the moon and the hills are drawn over the clouds, never under them. */
+  /* Covers the picture above the far ridge, which scales with the window
+     between 0.62 and 1. Lies behind the hills canvas. */
   .footer-sky {
     position: absolute;
     z-index: 0;

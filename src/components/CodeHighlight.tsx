@@ -9,16 +9,11 @@ const CodeHighlight = () => {
     if (!document.querySelector('pre code')) {
       return;
     }
-    const highlightCode = async () => {
-      try {
-        const hljs = await import('highlight.js/lib/common');
-        hljs.default.highlightAll();
-      } catch (_error) {
-        // highlight.js is optional; ignore failures during client hydration
-      }
-    };
-
-    highlightCode();
+    import('@/lib/highlight')
+      .then(({ colourCode }) => colourCode())
+      .catch(() => {
+        // Without colours the code still reads fine.
+      });
   }, []);
 
   return null;

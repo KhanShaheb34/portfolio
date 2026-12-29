@@ -64,13 +64,6 @@ export const metadata: Metadata = {
     icon: '/icons/favicon-32x32.png',
     shortcut: '/icons/favicon-16x16.png',
     apple: '/icons/apple-touch-icon.png',
-    other: [
-      {
-        rel: 'icon',
-        type: 'image/x-icon',
-        url: '/icons/favicon.ico',
-      },
-    ],
   },
 };
 

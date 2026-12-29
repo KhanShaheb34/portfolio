@@ -78,7 +78,7 @@ test.describe('instant navigations', () => {
     await instant(page, async () => {
       await trigger.click();
       await expect(
-        page.getByRole('heading', { name: 'The Problem with Pixels' })
+        page.getByRole('heading', { name: 'The problem with pixels' })
       ).toBeVisible();
     });
   });

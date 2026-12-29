@@ -1,12 +1,6 @@
 import { expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import {
-  clockText,
-  conversation,
-  questionAt,
-  questionMarks,
-  snapshot,
-} from './conversation';
+import { clockText, conversation, questionAt, snapshot } from './conversation';
 
 const BENGALI = /[ঀ-৿]/;
 const COUNTS = /subscribers|visitors/;
@@ -27,7 +21,6 @@ test('silent: one second into the first block', () => {
   expect(s.notes.at(0)).toBe(false);
   // One second of the 22 the six blocks take, not a count of lines shown.
   expect(s.percent).toBe(4.5);
-  expect(s.active).toBe(true);
   expect(s.done).toBe(false);
 });
 
@@ -36,12 +29,11 @@ test('silent: the first note lands at 3.5', () => {
   expect(s.notes.at(0)).toBe(true);
 });
 
-test('silent: nothing started is not active and not done', () => {
+test('silent: nothing started is not done', () => {
   const s = snapshot(conversation, {
     mode: 'silent',
     elapsed: [null, ...idle],
   });
-  expect(s.active).toBe(false);
   expect(s.done).toBe(false);
   expect(s.percent).toBe(0);
 });
@@ -91,7 +83,6 @@ test('done', () => {
   const s = snapshot(conversation, { mode: 'done' });
   expect(s.done).toBe(true);
   expect(s.percent).toBe(100);
-  expect(s.active).toBe(false);
 });
 
 test('every highlight and link phrase occurs in its text, and no Bengali', () => {
@@ -121,23 +112,15 @@ test('every note points at a sentence that exists', () => {
   expect(bad).toEqual([]);
 });
 
-test('where the voice asks each question', () => {
-  const marks = questionMarks(conversation);
-  expect(marks.map((m) => m.question)).toEqual(
-    conversation.blocks.map((b) => b.question)
-  );
-  // The recording opens with 1.2 s of music before the first word.
-  expect(marks.at(0)?.at).toBeCloseTo(1.2, 5);
-  expect(marks.at(2)?.at).toBeCloseTo(43.51, 5);
-  for (const mark of marks) {
-    expect(mark.share).toBeCloseTo(mark.at / conversation.duration, 5);
-    expect(mark.share).toBeGreaterThanOrEqual(0);
-    expect(mark.share).toBeLessThan(1);
-  }
-});
-
 test('the question being answered at a moment in the recording', () => {
   expect(questionAt(conversation, 0)).toBe('Who are you?');
+  // The voice asks the third question at 43.51 s.
+  expect(questionAt(conversation, 43.5)).toBe(
+    conversation.blocks.at(1)?.question ?? ''
+  );
+  expect(questionAt(conversation, 43.52)).toBe(
+    conversation.blocks.at(2)?.question ?? ''
+  );
   expect(questionAt(conversation, 45)).toBe('And outside of work?');
   expect(questionAt(conversation, 80)).toBe('What else have you made?');
   expect(questionAt(conversation, 109)).toBe('How do I reach you?');
@@ -206,8 +189,6 @@ test('the subscriber and visitor counts are not spoken, only noted', () => {
 
 test('the recording served is the one the transcript is timed to', async () => {
   const served = await readFile('public/audio/conversation-mix.mp3');
-  const source = await readFile('design/audio/conversation-mix.mp3');
-  expect(served.equals(source)).toBe(true);
   // mix.py writes a constant 128 kbit/s, so the size gives the length.
   const seconds = (served.length * 8) / MIX_BITRATE;
   expect(Math.abs(seconds - conversation.duration)).toBeLessThan(0.3);

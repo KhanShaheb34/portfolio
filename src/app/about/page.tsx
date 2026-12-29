@@ -10,7 +10,6 @@ import RichText from '@/components/transcript/RichText';
 import Transcript from '@/components/transcript/Transcript';
 import portfolioData from '@/data/portfolio.json' with { type: 'json' };
 import { shareMeta } from '@/lib/share';
-import { firstSentence } from '@/lib/text';
 
 export const metadata: Metadata = shareMeta({
   title: 'About',
@@ -71,20 +70,18 @@ export default function AboutPage() {
           <p className="m-0">
             <RichText
               highlight={HIGHLIGHT.study}
-              text={`${education.institution}. ${sentence(education.degree)} ${education.details}`}
+              text={`Software engineering at ${education.institution}, from 2018 to 2023.`}
             />
           </p>
         </QA>
 
         <QA question="Have you published anything?">
-          {research.map((paper) => (
-            <p className="m-0" key={paper.url}>
-              <RichText
-                highlight={HIGHLIGHT.paper}
-                text={`${sentence(paper.title)} ${paper.description}`}
-              />
-            </p>
-          ))}
+          <p className="m-0">
+            <RichText
+              highlight={HIGHLIGHT.paper}
+              text="One paper, BnPC: 8,787 pairs of Bangla sentences, marked by people for whether they mean the same thing. The dataset and the code are public."
+            />
+          </p>
         </QA>
 
         <QA question="Do you teach?">
@@ -119,16 +116,12 @@ export default function AboutPage() {
 
         <QA question="How do I reach you?">
           <p className="m-0">
-            I'm usually building something. A product, a chapter of Montu Mia,
-            or a tool I needed the week before. If you want to talk about a
-            project or system design in Bengali
             {email ? (
               <>
-                , say hi at <a href={email.href}>{email.text}</a>.
+                Write to <a href={email.href}>{email.text}</a>.{' '}
               </>
-            ) : (
-              ', say hi.'
-            )}
+            ) : null}
+            I like talking about projects, and about system design in Bengali.
           </p>
         </QA>
       </Transcript>
@@ -145,9 +138,7 @@ export default function AboutPage() {
           {research.map((paper) => (
             <div className="flex flex-col gap-1.5" key={paper.url}>
               <ExternalLink href={paper.url}>{paper.title}</ExternalLink>
-              <p className="m-0 text-muted">
-                {firstSentence(paper.description)}
-              </p>
+              <p className="m-0 text-muted">{paper.description}</p>
             </div>
           ))}
         </NoteGroup>

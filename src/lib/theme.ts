@@ -8,10 +8,10 @@ import {
 } from './time-of-day';
 
 /**
- * localStorage key for the visitor's chosen time of day: 'morning', 'day',
- * 'evening' or 'night'. Older visits stored 'light' or 'dark', read as day and night.
+ * localStorage key for the chosen time of day. Older visits stored 'light' or
+ * 'dark', read as day and night.
  */
-export const THEME_KEY = 'theme';
+const THEME_KEY = 'theme';
 /** Fired on window after the time of day changes, for canvases and diagrams. */
 export const THEME_EVENT = 'themechange';
 /** The media query for a system set to dark mode. */
@@ -82,10 +82,8 @@ export function nextTime() {
 }
 
 /**
- * Runs in <head> before the first paint.
- * Time of day: a stored choice wins (the old 'light' and 'dark' count as
- *    day and night), then night for a system in dark mode, otherwise the
- *    visitor's clock (the same order as lookFor in time-of-day.ts). It goes on <html> as
- *    data-time, with the dark class for night.
+ * Runs in <head> before the first paint and puts the time of day on <html>, in
+ * the same order as lookFor in time-of-day.ts: a stored choice, then night for
+ * a dark system, then the clock.
  */
 export const PRE_PAINT_SCRIPT = `(function(){try{var d=document.documentElement,s=null;try{s=localStorage}catch(e){}var t=null;try{t=s&&s.getItem('${THEME_KEY}')}catch(e){}if(t==='light')t='day';if(t==='dark')t='night';if(${JSON.stringify(TIMES)}.indexOf(t)<0){if(matchMedia('${DARK_SYSTEM}').matches){t='night'}else{var n=new Date(),m=n.getHours()*60+n.getMinutes();t=m>=${STARTS.night}||m<${STARTS.morning}?'night':m>=${STARTS.evening}?'evening':m>=${STARTS.day}?'day':'morning'}}d.dataset.time=t;d.classList.toggle('dark',t==='night');}catch(e){}})()`;

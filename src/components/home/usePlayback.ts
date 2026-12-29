@@ -151,7 +151,7 @@ function listenLabelOf(play: Play, ended: boolean): string {
   return ended ? 'Listen again' : 'Resume';
 }
 
-export type Playback = {
+type Playback = {
   /** True once scripts are running on the page. */
   live: boolean;
   snap: Snapshot;

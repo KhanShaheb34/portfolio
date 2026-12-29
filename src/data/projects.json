@@ -7,7 +7,7 @@
     "top": true,
     "description": "System design as a story, in Bengali first, English second. 3,800+ subscribers, about 13,000 visitors in 2026, 149 GitHub stars.",
     "highlight": "System design as a story",
-    "longDescription": "Montu Mia is trying to keep a video site alive. Each chapter is a problem he hits, load balancers, caches, CDNs, the trade-off that didn't fit on the first slide. I publish it as a site and a LinkedIn newsletter. Bengali is the default. English lives under /en. Email goes out through AWS SES. The site list has 1,100+ subscribers. LinkedIn has 2,700+. OG images are generated per chapter. The reading UI is Fumadocs and MDX.",
+    "longDescription": "Montu Mia is trying to keep a video site alive. Each chapter is a problem he hits: load balancers, caches, CDNs. I publish it as a site and a LinkedIn newsletter, in Bengali first, with English under /en.",
     "technologies": [
       "Next.js",
       "MDX",
@@ -32,13 +32,12 @@
       "/projects/montu-mia/chapter.webp"
     ],
     "challenges": [
-      "SES plus React Email without turning into a deliverability hobby",
+      "Getting the newsletter delivered through SES",
       "OG images that still look like the chapter",
       "LLM translation that kept Montu's jokes, then a lot of hand edits",
       "Making Fumadocs read like a book, not a docs site"
     ],
     "impact": [
-      "3,800+ subscribers across the site and LinkedIn",
       "1,100+ on the site list, 2,700+ on LinkedIn",
       "About 13,000 visitors in 2026, 8 minutes each on average",
       "LinkedIn newsletter passed 300,000 impressions in 2026",
@@ -53,7 +52,7 @@
     "featured": true,
     "description": "Link analytics for a newsletter issue. Which story got clicks, grouped, plus file drops with expiring links.",
     "highlight": "Which story got clicks",
-    "longDescription": "I write a newsletter. After I send an issue I want to know which story got clicks, as a group, not a pile of naked URLs. No shortener did that, so I built one. trak.sh tags links to an issue, has a free tier, a REST API, and Drops for private files with an expiry. I run Montu Mia through it every week.",
+    "longDescription": "After I send a newsletter issue I want to know which story got the clicks, as a group and not link by link. No shortener did that, so I built one. I run Montu Mia through it every week.",
     "technologies": ["Next.js", "TypeScript", "REST API"],
     "features": [
       "Analytics grouped by issue or campaign",
@@ -97,7 +96,7 @@
     "live": "https://type.win",
     "images": ["/projects/type-win/homepage.webp"],
     "challenges": [
-      "Making a typing game feel like a cabinet, not a quiz",
+      "Making it feel like an arcade game, not a test",
       "Races that stay fair when the network is not"
     ],
     "impact": [
@@ -113,7 +112,7 @@
     "top": true,
     "description": "Peaches is the meeting agent inside Ramble. I own that feature. Python, TypeScript, React, Swift. Internal beta.",
     "highlight": "the meeting agent inside Ramble",
-    "longDescription": "Peaches sits in the meeting. Wake it, join from the calendar, keep a session, write notes and checklists. It lives inside Ramble. I own that feature. Python services, the web client, native Swift on macOS and iPhone. Other engineers review and test.",
+    "longDescription": "Peaches sits in the meeting. Wake it, or let it join from the calendar, and it writes the notes and checklists. The services are Python, the web client is React, and the Mac and iPhone apps are Swift.",
     "technologies": ["Python", "TypeScript", "React", "Swift", "SwiftUI"],
     "features": [
       "Wake and sleep, plus transcript buffering for live meetings",
@@ -163,7 +162,7 @@
       "/projects/claudebar/models.webp"
     ],
     "challenges": [
-      "Useful stats in a strip of pixels, not another dashboard",
+      "Fitting useful stats into the menu bar",
       "Turning the pattern into a skill someone else can run"
     ],
     "impact": ["I glance at it while I work", "The menubar skill is public"],
@@ -177,7 +176,7 @@
     "top": true,
     "description": "A small, fast desktop Git client. Commit graph, worktrees, pull requests. No editor needed.",
     "highlight": "A small, fast desktop Git client",
-    "longDescription": "I kept opening VS Code just to look at the commit graph, merge a branch and push. gg does that on its own. It wraps the git you already have, opens in under a second on a 20,000-commit repo, and uses no CPU while it sits there. Every worktree of a repo stays in view with what changed in each, which helps when several branches, or several agents, are at work at once.",
+    "longDescription": "I kept opening VS Code just to see the commit graph, merge a branch and push. gg does only that, on top of the git you already have. Every worktree stays in view with its changes, which helps when several branches or agents are at work at once.",
     "technologies": ["Rust", "Tauri", "Svelte", "TypeScript", "git"],
     "features": [
       "Commit graph with branch, remote and tag labels",
@@ -195,7 +194,6 @@
       "/projects/gg/pull-requests.webp"
     ],
     "challenges": [
-      "Opening a 20,000-commit graph in under a second",
       "Zero CPU when idle, so it can stay open all day",
       "Shipping unsigned on macOS without scaring people off"
     ],
@@ -213,7 +211,7 @@
     "featured": true,
     "description": "Avro phonetic keyboard, rebuilt for Apple Silicon after macOS said the old one would die.",
     "highlight": "rebuilt for Apple Silicon",
-    "longDescription": "I type Bengali in Avro every day. The Mac build had not been touched in years, no Apple Silicon, and macOS started warning it would break. I don't write Objective-C or InputMethodKit for a living. I sat down with Claude Code, rebuilt it for arm64, ripped out CocoaPods and a couple of dead libraries, and fixed a suggestion bug that made typing lag. I did not open a PR on the original repo. Dumping a pile of AI code on a maintainer I can't help later is rude. The fork builds from source.",
+    "longDescription": "I type Bengali in Avro every day, and macOS warned that the old build would break. With Claude Code I rebuilt it for Apple Silicon, replaced CocoaPods and two dead libraries, and fixed a bug that made typing lag. It stays a fork, because I can't look after that much AI-written code in someone else's repo.",
     "technologies": ["Swift", "Objective-C", "macOS", "Input Method Kit"],
     "features": [
       "Native Apple Silicon, arm64",
@@ -264,10 +262,7 @@
     "demo": null,
     "live": "https://www.vocables.xyz/",
     "images": ["/projects/vocables/homepage.webp"],
-    "challenges": [
-      "A product, not a word list with a login",
-      "Tying suggestions to a specific exam"
-    ],
+    "challenges": ["Tying suggestions to a specific exam"],
     "impact": ["Covers four exams, live at vocables.xyz"],
     "status": "active"
   },
@@ -289,10 +284,7 @@
     "demo": null,
     "live": "https://profreach.shakirul.dev/",
     "images": ["/projects/profreach/homepage.webp"],
-    "challenges": [
-      "Simple enough that someone will open it twice",
-      "Many threads, without becoming a CRM"
-    ],
+    "challenges": ["Simple enough that someone will open it twice"],
     "impact": ["Runs at profreach.shakirul.dev, with the code public"],
     "status": "active"
   },
@@ -317,8 +309,6 @@
     "images": ["/projects/coterm/demo.webp"],
     "challenges": [
       "A command that is useful and not reckless",
-      "Edit in place",
-      "Run on one key after a confirm",
       "Keep the model call on the edge"
     ],
     "impact": ["v0.2.2 is out on GitHub, with the source"],
@@ -352,8 +342,7 @@
     "images": [],
     "challenges": [
       "Prompts that didn't sound like a robot wrote the resume",
-      "PDF layout that survived other people's life stories",
-      "An editor people finished"
+      "A PDF layout that holds for long resumes"
     ],
     "impact": [
       "The engineers at Re:cruit used it",
@@ -387,11 +376,7 @@
     "demo": null,
     "live": null,
     "images": [],
-    "challenges": [
-      "Audio in the browser without a mess",
-      "Charts that don't lie about a close race",
-      "A layout that still works when the table is ugly"
-    ],
+    "challenges": ["Charts that show when two scores are close"],
     "impact": [
       "Bengali.AI could compare speech-to-text models side by side, without a spreadsheet"
     ],

@@ -1,13 +1,12 @@
 import experiencesData from '@/data/experiences.json' with { type: 'json' };
 import { checklist, type Line } from './projects';
 
-export type Experience = {
+type Experience = {
   company: string;
   position: string;
   duration: string;
   location: string;
   type: string;
-  status: string;
   description: string;
   longDescription: string;
   responsibilities: string[];
@@ -20,7 +19,7 @@ export type Experience = {
   pending?: string[];
 };
 
-export interface ExperienceWithSlug extends Experience {
+interface ExperienceWithSlug extends Experience {
   slug: string;
 }
 
