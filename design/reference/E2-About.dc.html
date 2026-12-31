@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBFBFA}
+.th{--tab:#FFFFFF;--bg:#FBFBFA;--ink:#1B1B1F;--muted:#62646B;--panel:#F1F0EC;--acc:#EE8155;--hl:#FFD9C4;--hover:#B4441C;--field:#FFFFFF;--line:rgba(27,27,31,0.35);--tick:rgba(27,27,31,0.28);--hair:rgba(27,27,31,0.14)}
+.th.dark{--tab:#3A3733;--bg:#161514;--ink:#ECEAE6;--muted:#A8A6A0;--panel:#211F1D;--acc:#F0946C;--hl:#5C3626;--hover:#F6B195;--field:#1D1C1A;--line:rgba(236,234,230,0.32);--tick:rgba(236,234,230,0.3);--hair:rgba(236,234,230,0.14)}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:hover{color:var(--hover)}
+.lab{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;line-height:18px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hl{color:inherit;padding:1px 4px;border-radius:4px;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-size:100% 100%;animation:sweep .8s ease .2s both}
+@keyframes sweep{from{background-size:0% 100%}to{background-size:100% 100%}}
+.ck{flex:0 0 14px;height:14px;margin-top:5px;border-radius:4px;background:var(--ink)}
+.ck::after{content:"";display:block;width:4px;height:7.5px;margin:1.5px 0 0 4.5px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+@media (prefers-reduced-motion: reduce){.hl{animation:none}}
+</style>
+</helmet>
+<div class="th {{th}}" style="container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; padding: 32px 0 112px; box-sizing: border-box">
+<div style="max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5cqw, 72px); display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-size: 16px">
+<a href="Main.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Shakirul Hasan Khan</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="E2-Projects.dc.html" style="text-decoration: none; padding: 10px 0">Projects</a>
+<a href="E2-Work.dc.html" style="text-decoration: none; padding: 10px 0">Work</a>
+<a href="Writing.dc.html" style="text-decoration: none; padding: 10px 0">Writing</a>
+<a href="E2-About.dc.html" aria-current="page" style="padding: 10px 0">About</a>
+<a href="https://shakirul.com/resume" style="text-decoration: none; padding: 10px 0">Resume</a>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{themeLabel}}" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M9 2.75a6.25 6.25 0 010 12.5z" fill="currentColor"></path></svg></button>
+</nav>
+</header>
+
+<p class="lab" style="margin-top: 96px">About</p>
+<h1 style="margin: 12px 0 0; max-width: 760px; font-size: clamp(30px, 3.6cqw, 48px); line-height: 1.12; font-weight: 500; letter-spacing: -0.02em">Tell me about yourself.</h1>
+<p style="margin: 20px 0 0; max-width: 620px; font-size: 19px; line-height: 1.55; color: var(--muted); text-wrap: pretty">The longer version: where I studied, what I published, what I teach, and what I do when I'm not shipping.</p>
+
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 40px">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px)"></div>
+<div style="position: absolute; left: 0; bottom: 0; width: 2px; height: 22px; background: var(--acc)"></div>
+</div>
+
+<div style="margin-top: 56px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 56px 88px">
+
+<section style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 44px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">The short version?</h2>
+<p style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty">I'm a <mark class="hl">software engineer from Bangladesh</mark>. For a little over five years I've worked remotely on web, backend, and native apps for Mac and iPhone. I like owning a real piece of a product, from the API to the thing on someone's phone.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">Where did you study?</h2>
+<p style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><mark class="hl">Shahjalal University of Science &amp; Technology</mark>. B.Sc. (Engg.) in Software Engineering, Feb 2018 to Jan 2023. CGPA 3.66 out of 4.00. The last four semesters averaged 3.93.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">Have you published anything?</h2>
+<p style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty">One paper. <mark class="hl">BnPC</mark>, a gold standard corpus for paraphrase detection in Bangla, at BUCC, LREC-COLING 2024. 8,787 human-annotated sentence pairs from 23 Bangladeshi news outlets. Fine-tuned BanglaBERT hit a weighted F1 of 87.91. Dataset and code are public.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">Do you teach?</h2>
+<p style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty">Yes. Workshops on <mark class="hl">Python and system design</mark> at Interactive Cares. Guest talks and workshops at the Department of Software Engineering, SUST. I mentored two undergrad students through a human-computer interaction thesis at IICT. And I taught Python and a bit of machine learning to more than 100 students at three universities.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">And when you're not working?</h2>
+<p style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty">Open source: Avro on Apple Silicon, Montu Mia, whatever is blocking me this week. I talk to Claude Code and Cursor more than I type, Wispr Flow when my hands are tired. And photography: street photos, travel, and <mark class="hl">ambigrams when I remember to draw them</mark>.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--muted)">How do I reach you?</h2>
+<p style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty">I'm usually building something. A product, a chapter of Montu Mia, or a tool I needed the week before. If you want to talk about a project or system design in Bengali, say hi at <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.</p>
+</div>
+</section>
+
+<section style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; gap: 26px; font-size: 15.5px; line-height: 1.55">
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600">Notes</h2>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 class="lab">Education</h3>
+<p style="margin: 0">B.Sc. (Engg.) Software Engineering, SUST. 2018 to 2023. CGPA 3.66 / 4.00.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 class="lab">Paper</h3>
+<a href="https://aclanthology.org/2024.bucc-1.8/">BnPC: A Gold Standard Corpus for Paraphrase Detection in Bangla, and its Evaluation</a>
+<p style="margin: 0; color: var(--muted)">BUCC at LREC-COLING 2024</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 class="lab">Teaching</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Interactive Cares, 2025 to 2026</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Software Engineering, SUST, 2024 to 2026</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Thesis mentor, IICT, 2025</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Guest instructor, EDGE Project, 2024 to 2025</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 class="lab">Certificates and awards</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>IELTS 7.5</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Deep Learning Specialization, Coursera</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Natural Language Processing Specialization, Coursera</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Codeforces Specialist, max rating 1542</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>University merit stipend, SUST, 2021</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>First runner up, BUP Hackathon 2019</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Honorable mention, SUST LICT TECH FEST 2019</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 class="lab">Interests</h3>
+<p style="margin: 0">AI products: meeting agents, RAG, tool calling, LLMs</p>
+<p style="margin: 0">Web and native: React, Next.js, TypeScript, Swift, SwiftUI</p>
+<p style="margin: 0">Small tools: Rust CLIs, Swift menubar apps</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 class="lab">Reach</h3>
+<p style="margin: 0"><a href="mailto:hi@shakirul.com">hi@shakirul.com</a>, <a href="https://github.com/KhanShaheb34">GitHub</a>, <a href="https://linkedin.com/in/shakirulhasan">LinkedIn</a>, <a href="https://x.com/_khanshaheb">X</a>, <a href="https://scholar.google.com/citations?user=0UpikxcAAAAJ">Google Scholar</a></p>
+</div>
+</section>
+
+</div>
+
+<footer style="margin-top: 88px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 16px; line-height: 1.5">
+<span>Back to <a href="Main.dc.html">the conversation</a></span>
+<a href="https://shakirul.com/resume">Resume</a>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2060}}'>
+class Component extends DCLogic {
+theme() {
+if (this.userTheme) return this.userTheme;
+var p = this.props.theme;
+if (p === 'dark' || p === 'light') return p;
+return 'light';
+}
+flipTheme() {
+this.userTheme = this.theme() === 'dark' ? 'light' : 'dark';
+this.forceUpdate();
+}
+renderVals() {
+var self = this;
+var vals = {};
+var th0 = this.theme();
+vals.th = th0;
+vals.themeLabel = th0 === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme';
+vals.toggleTheme = function () { self.flipTheme(); };
+return vals;
+}
+}
+</script>
+</body>
+</html>

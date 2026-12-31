@@ -29,6 +29,13 @@ export default defineConfig({
     env: {
       ...process.env,
       EXPOSE_TESTING_API: '1',
+      ASK_ENABLED: '1',
+      // No store, whatever the shell has: the tests must not count against,
+      // or answer from, a real one.
+      UPSTASH_REDIS_REST_URL: '',
+      UPSTASH_REDIS_REST_TOKEN: '',
+      KV_REST_API_URL: '',
+      KV_REST_API_TOKEN: '',
     },
   },
 });

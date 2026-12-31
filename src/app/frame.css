@@ -1,0 +1,53 @@
+/* Unlit gaps between blocks of text carry a few pinpricks of light.
+   The pattern scrolls with the page, behind the panels and type. */
+html[data-time="night"] .site-frame {
+  background-image: url("/night-sky.svg");
+}
+
+/* The page behind an enlarged photo stays where it was. */
+html:has([data-photo-viewer][open]) {
+  overflow: hidden;
+}
+
+/* Keep all links usable if scripts are disabled, or if they fail to load
+   (the script in <head> then marks the page data-static). */
+.site-nav > button {
+  display: none;
+}
+@media (max-width: 760px) and (scripting: enabled) {
+  html:not([data-static]) .site-nav > button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+  }
+  html:not([data-static]) .site-nav button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  html:not([data-static]) .site-nav > div {
+    position: absolute;
+    z-index: 12;
+    top: calc(100% + 4px);
+    right: 0;
+    width: min(13.5rem, 85vw);
+    border-radius: 14px;
+    border: 1px solid var(--hair);
+    background: var(--field);
+    padding: 6px;
+    box-shadow: 0 12px 36px rgb(0 0 0 / 10%);
+    display: grid;
+    gap: 2px;
+  }
+  html:not([data-static]) .site-nav button[aria-expanded="false"] + div {
+    display: none;
+  }
+  html:not([data-static]) .site-nav a {
+    padding-inline: 12px;
+    border-radius: 10px;
+  }
+  html:not([data-static]) .site-nav a:is(:hover, [aria-current]) {
+    background: var(--panel);
+  }
+}

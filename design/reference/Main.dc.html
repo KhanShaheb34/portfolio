@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBFBFA}
+.th{--tab:#FFFFFF;--bg:#FBFBFA;--ink:#1B1B1F;--muted:#62646B;--panel:#F1F0EC;--acc:#EE8155;--hl:#FFD9C4;--hover:#B4441C;--field:#FFFFFF;--line:rgba(27,27,31,0.35);--tick:rgba(27,27,31,0.28);--hair:rgba(27,27,31,0.14)}
+.th.dark{--tab:#3A3733;--bg:#161514;--ink:#ECEAE6;--muted:#A8A6A0;--panel:#211F1D;--acc:#F0946C;--hl:#5C3626;--hover:#F6B195;--field:#1D1C1A;--line:rgba(236,234,230,0.32);--tick:rgba(236,234,230,0.3);--hair:rgba(236,234,230,0.14)}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:hover{color:var(--hover)}
+.seg{transition:opacity .45s ease,filter .6s ease}
+.seg.w{opacity:0;filter:blur(8px)}
+.seg.s{opacity:.6;filter:blur(3.5px)}
+.seg.f{opacity:1;filter:blur(0)}
+.hl{color:inherit;padding:1px 4px;border-radius:4px;background-color:transparent;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-size:0% 100%;transition:background-size .6s ease .1s}
+.hl.f{background-size:100% 100%}
+.note{transition:opacity .5s ease,transform .5s ease}
+.note.w{opacity:0;transform:translateY(6px)}
+.note.f{opacity:1;transform:none}
+.ubox{stroke:var(--muted)}
+.box{stroke:var(--ink);fill:transparent;transition:fill .25s ease .15s}
+.note.f .box{fill:var(--ink)}
+.tick{stroke:var(--bg);stroke-dasharray:12;stroke-dashoffset:12;transition:stroke-dashoffset .35s ease .3s}
+.note.f .tick{stroke-dashoffset:0}
+.ck{flex:0 0 14px;height:14px;margin-top:5px;border-radius:4px;background:var(--ink)}
+.ck::after{content:"";display:block;width:4px;height:7.5px;margin:1.5px 0 0 4.5px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.eq span{display:block;width:2px;height:14px;background:var(--acc);transform-origin:50% 100%;transform:scaleY(.2)}
+.eq.on span{animation:eq .9s ease-in-out infinite}
+.eq.on span:nth-child(2){animation-delay:.15s}
+.eq.on span:nth-child(3){animation-delay:.3s}
+.eq.on span:nth-child(4){animation-delay:.45s}
+.eq.on span:nth-child(5){animation-delay:.6s}
+@keyframes eq{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+.head{transition:left .3s linear}
+.askin:focus{outline:2px solid var(--acc);outline-offset:2px}
+.tabs{display:none}
+@container (max-width: 760px){
+.tabs{display:flex}
+.col.off{display:none !important}
+.gut{display:none}
+.askpad{padding-left:0 !important}
+.ans{font-size:19px !important}
+}
+@media (prefers-reduced-motion: reduce){.seg,.hl,.note,.box,.tick,.head{transition:none}.eq.on span{animation:none}}
+</style>
+</helmet>
+<div class="th {{th}}" style="container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; padding: 32px 0 112px; box-sizing: border-box">
+<div style="max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5cqw, 72px); display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-size: 16px">
+<a href="Main.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Shakirul Hasan Khan</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="E2-Projects.dc.html" style="text-decoration: none; padding: 10px 0">Projects</a>
+<a href="E2-Work.dc.html" style="text-decoration: none; padding: 10px 0">Work</a>
+<a href="Writing.dc.html" style="text-decoration: none; padding: 10px 0">Writing</a>
+<a href="E2-About.dc.html" style="text-decoration: none; padding: 10px 0">About</a>
+<a href="https://shakirul.com/resume" style="text-decoration: none; padding: 10px 0">Resume</a>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{themeLabel}}" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M9 2.75a6.25 6.25 0 010 12.5z" fill="currentColor"></path></svg></button>
+</nav>
+</header>
+
+<h1 style="margin: 96px 0 0; max-width: 760px; font-size: clamp(30px, 3.6cqw, 48px); line-height: 1.12; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance">A short conversation with Shakirul Hasan Khan.</h1>
+<p style="margin: 20px 0 0; max-width: 620px; font-size: 19px; line-height: 1.55; color: var(--muted); text-wrap: pretty">I build a meeting agent that turns a conversation into notes and checklists. So here is mine: the conversation on the left, the notes on the right.</p>
+
+<div style="margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px">
+<div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">
+<div class="eq {{eq}}" aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px"><span></span><span></span><span></span><span></span><span></span></div>
+<span>{{status}}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<button type="button" onClick="{{ listen }}" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6v4h2.5l3.5 3V3L5 6H2.5z"></path><path d="M11 5.5a3.5 3.5 0 010 5"></path><path d="M12.8 3.6a6 6 0 010 8.8"></path></svg>{{listenLabel}}</button>
+<button type="button" onClick="{{ act }}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{actLabel}}</button>
+</div>
+</div>
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 12px">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px)"></div>
+<div class="head" style="position: absolute; bottom: 0; width: 2px; height: 22px; background: var(--acc); left: {{pct}}%"></div>
+</div>
+<p style="margin: 8px 0 0; text-align: right; font-size: 13px; line-height: 20px; color: var(--muted)">Listen plays an AI voice over soft music. It never starts on its own.</p>
+<audio ref="{{ setAudio }}" src="/_blob/42f20cdb732afd1212859a908e9d25b9" preload="metadata"></audio>
+
+<div class="tabs" role="group" aria-label="Show the transcript or the notes" style="position: sticky; top: 8px; z-index: 2; margin-top: 32px; gap: 6px; padding: 4px; border-radius: 14px; background: var(--panel)">
+<button type="button" onClick="{{ tabToT }}" aria-pressed="{{ isT }}" style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: {{tBg}}; color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Transcript</button>
+<button type="button" onClick="{{ tabToN }}" aria-pressed="{{ isN }}" style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: {{nBg}}; color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Notes · {{noteCount}}</button>
+</div>
+
+<div style="margin-top: 56px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 56px 88px">
+
+<section class="col {{tabT}}" style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 44px">
+<h2 style="margin: 0 0 -16px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Transcript</h2>
+
+<div ref="{{ setB0 }}" style="display: flex; gap: 20px">
+<span class="seg gut {{b0s0}}" style="flex: 0 0 48px; padding-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; color: var(--muted)">00:00</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<p class="seg {{b0s0}}" style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">Who are you?</p>
+<p class="ans" style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><span class="seg {{b0s1}}">Hi, I'm Shakirul Hasan Khan.</span> <span class="seg {{b0s2}}">I'm a <mark class="hl {{b0s2}}">software engineer from Bangladesh</mark>.</span> <span class="seg {{b0s3}}">For a little over five years I've worked remotely on web, backend, and native apps for Mac and iPhone.</span> <span class="seg {{b0s4}}">I like owning a real piece of a product, from the API to the thing on someone's phone.</span></p>
+</div>
+</div>
+
+<div ref="{{ setB1 }}" style="display: flex; gap: 20px">
+<span class="seg gut {{b1s0}}" style="flex: 0 0 48px; padding-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; color: var(--muted)">00:17</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<p class="seg {{b1s0}}" style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">What are you working on?</p>
+<p class="ans" style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><span class="seg {{b1s1}}">Right now that's Ramble.</span> <span class="seg {{b1s2}}">I own <mark class="hl {{b1s2}}">Peaches, the meeting agent</mark> inside the product: it wakes, joins the call, and turns the conversation into notes and checklists, on macOS, iPhone, and the web.</span> <span class="seg {{b1s3}}">With friends I'm also starting <mark class="hl {{b1s3}}">Thinking Lab</mark>, a small software company.</span> <span class="seg {{b1s4}}">HealthERP is the first product, still being built.</span></p>
+</div>
+</div>
+
+<div ref="{{ setB2 }}" style="display: flex; gap: 20px">
+<span class="seg gut {{b2s0}}" style="flex: 0 0 48px; padding-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; color: var(--muted)">00:37</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<p class="seg {{b2s0}}" style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">And outside of work?</p>
+<p class="ans" style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><span class="seg {{b2s1}}">I also write.</span> <span class="seg {{b2s2}}"><mark class="hl {{b2s2}}">Montu Mia's System Design</mark> is how I teach distributed systems in Bengali, with an English edition for everyone else.</span> <span class="seg {{b2s3}}">More than 3,000 subscribers, 30,000 unique visitors, and 125,000 page views.</span></p>
+</div>
+</div>
+
+<div ref="{{ setB3 }}" style="display: flex; gap: 20px">
+<span class="seg gut {{b3s0}}" style="flex: 0 0 48px; padding-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; color: var(--muted)">00:51</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<p class="seg {{b3s0}}" style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">What else have you made?</p>
+<p class="ans" style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><span class="seg {{b3s1}}">Small tools, mostly the thing I needed that week.</span> <span class="seg {{b3s2}}">gg is a desktop Git client.</span> <span class="seg {{b3s3}}">trak.sh does link analytics for a newsletter issue.</span> <span class="seg {{b3s4}}">Then ClaudeBar, Avro Silicon, type.win, Vocables, and Profreach.</span></p>
+</div>
+</div>
+
+<div ref="{{ setB4 }}" style="display: flex; gap: 20px">
+<span class="seg gut {{b4s0}}" style="flex: 0 0 48px; padding-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; color: var(--muted)">01:05</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<p class="seg {{b4s0}}" style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">Where have you worked?</p>
+<p class="ans" style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><span class="seg {{b4s1}}">Ramble since 2023.</span> <span class="seg {{b4s2}}">Also Ponno, Traders Connect, Re:cruit, Kaz Software, and Bengali.AI.</span> <span class="seg {{b4s3}}">The dates are in the resume.</span></p>
+</div>
+</div>
+
+<div ref="{{ setB5 }}" style="display: flex; gap: 20px">
+<span class="seg gut {{b5s0}}" style="flex: 0 0 48px; padding-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; color: var(--muted)">01:14</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<p class="seg {{b5s0}}" style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">How do I reach you?</p>
+<p class="ans" style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><span class="seg {{b5s1}}">I live in Sylhet and work remotely.</span> <span class="seg {{b5s2}}">Write to <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.</span> <span class="seg {{b5s3}}">I'm also on <a href="https://github.com/KhanShaheb34">GitHub</a>, <a href="https://linkedin.com/in/shakirulhasan">LinkedIn</a>, and <a href="https://x.com/shaakirul">X</a>.</span></p>
+</div>
+</div>
+
+<sc-for list="{{ asked }}" as="item" hint-placeholder-count="0">
+<div style="display: flex; gap: 20px">
+<span class="gut" style="flex: 0 0 48px; padding-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; color: var(--muted)">you</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: var(--muted)">{{item.q}}</p>
+<p class="ans" style="margin: 0; font-size: 21px; line-height: 1.6; text-wrap: pretty"><span class="seg {{item.c}}">{{item.a}}</span></p>
+</div>
+</div>
+</sc-for>
+
+<form class="askpad" onSubmit="{{ submit }}" style="display: flex; flex-direction: column; gap: 12px; padding-left: 68px">
+<label for="ask-q" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Your turn. Ask something.</label>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<input id="ask-q" class="askin" type="text" value="{{ q }}" onChange="{{ onQ }}" placeholder="What do you want to know?" style="flex: 1 1 240px; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-family: inherit; font-size: 17px">
+<button type="submit" style="height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Ask</button>
+</div>
+<sc-if value="{{ askErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 15px; line-height: 1.5"><strong style="font-weight: 600">Not sent.</strong> I couldn't reach the agent just now. Your question is still in the box. Try again, or write to <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.</p></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{ ask0 }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; cursor: pointer">What's your stack?</button>
+<button type="button" onClick="{{ ask1 }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; cursor: pointer">What was hard about Peaches?</button>
+<button type="button" onClick="{{ ask2 }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; cursor: pointer">What do you teach?</button>
+<button type="button" onClick="{{ ask3 }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; font-size: 15px; cursor: pointer">How do you use AI when you code?</button>
+</div>
+</form>
+</section>
+
+<section id="notes" class="col {{tabN}}" style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; gap: 26px; font-size: 15.5px; line-height: 1.55">
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600">Notes</h2>
+
+<div class="note {{n0}}" style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Who</h3>
+<p style="margin: 0">Software engineer, five years, remote. Web, backend, Mac and iPhone.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 class="note {{n1}}" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">In progress</h3>
+<div class="note {{n1}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="ubox" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" fill="none" stroke-width="1.5"></rect></svg><span><a href="E2-Project.dc.html">Peaches</a>, the meeting agent in Ramble. Internal beta.</span></div>
+<div class="note {{n2}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="ubox" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" fill="none" stroke-width="1.5"></rect></svg><span>HealthERP at Thinking Lab. Still being built.</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 class="note {{n3}}" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Writing</h3>
+<div class="note {{n3}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://montumia.com">Montu Mia's System Design</a>, a book</span></div>
+<a class="note {{n4}}" href="Post.dc.html" style="margin-left: 26px">I confused myself thinking about Load Balancers</a>
+<a class="note {{n5}}" href="https://interactivecares.com/recorded-events/502" style="margin-left: 26px">Instagram System Breakdown: How they handle 2B users?</a>
+<a class="note {{n6}}" href="https://shakirul.com/posts/why-not-px" style="margin-left: 26px">Why Should You Not Use px?</a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 class="note {{n7}}" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Made</h3>
+<div class="note {{n7}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://shakirul.com/projects/gg">gg</a>, a desktop Git client</span></div>
+<div class="note {{n8}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://shakirul.com/projects/trak">trak.sh</a>, link analytics</span></div>
+<div class="note {{n9}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://shakirul.com/projects/claudebar">ClaudeBar</a>, a Mac menu bar app</span></div>
+<div class="note {{n10}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://shakirul.com/projects/avro-silicon">Avro Silicon</a>, a keyboard for Apple Silicon</span></div>
+<div class="note {{n11}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://shakirul.com/projects/type-win">type.win</a>, a typing arcade</span></div>
+<div class="note {{n12}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://shakirul.com/projects/vocables">Vocables</a>, vocab practice</span></div>
+<div class="note {{n13}}" style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex: 0 0 16px; margin-top: 4px"><rect class="box" x="0.75" y="0.75" width="14.5" height="14.5" rx="4" stroke-width="1.5"></rect><path class="tick" d="M4.5 8.3l2.3 2.3 4.7-5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><a href="https://shakirul.com/projects/profreach">Profreach</a>, professor outreach</span></div>
+<a class="note {{n13}}" href="E2-Projects.dc.html" style="margin-left: 26px">All nine, in detail</a>
+</div>
+
+<div class="note {{n14}}" style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Worked at</h3>
+<p style="margin: 0">Ramble, Thinking Lab, Ponno, Traders Connect, Re:cruit, Kaz Software, Bengali.AI. <a href="E2-Work.dc.html">Each role, in detail</a></p>
+</div>
+
+<div class="note {{n15}}" style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Reach</h3>
+<p style="margin: 0"><a href="mailto:hi@shakirul.com">hi@shakirul.com</a>. Sylhet, Bangladesh.</p>
+</div>
+
+<sc-if value="{{ hasAsked }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 18px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">You asked</h3>
+<sc-for list="{{ askedNotes }}" as="an" hint-placeholder-count="0">
+<div class="note {{an.c}}" style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>{{an.t}}</span></div>
+</sc-for>
+</div>
+</sc-if>
+
+<a href="https://shakirul.com/resume" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 18px; border-radius: 24px; background: var(--ink); color: var(--bg); text-decoration: none; font-size: 15px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8"></path><path d="M4.5 7.5L8 11l3.5-3.5"></path><path d="M3 13.5h10"></path></svg>Take the notes: resume, PDF</a>
+</section>
+
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"askFails":{"editor":"boolean","default":false},"speed":{"editor":"range","default":1.5,"min":0.75,"max":3,"step":0.25},"startTab":{"editor":"enum","options":["transcript","notes"],"default":"transcript"},"instant":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2500}}'>
+class Component extends DCLogic {
+theme() {
+if (this.userTheme) return this.userTheme;
+var p = this.props.theme;
+if (p === 'dark' || p === 'light') return p;
+return 'light';
+}
+flipTheme() {
+this.userTheme = this.theme() === 'dark' ? 'light' : 'dark';
+this.forceUpdate();
+}
+segs() {
+return [
+[[0, 0], [0.3, 0.9], [0.9, 1.6], [1.6, 2.6], [2.6, 3.5]],
+[[0, 0], [0.3, 0.9], [0.9, 2.1], [2.1, 3.0], [3.0, 3.8]],
+[[0, 0], [0.3, 0.8], [0.8, 1.9], [1.9, 2.8]],
+[[0, 0], [0.3, 1.0], [1.0, 1.6], [1.6, 2.2], [2.2, 3.1]],
+[[0, 0], [0.3, 0.9], [0.9, 1.9], [1.9, 2.5]],
+[[0, 0], [0.3, 0.9], [0.9, 1.5], [1.5, 2.2]]
+];
+}
+durs() {
+return [3.9, 4.2, 3.6, 4.1, 2.9, 2.6];
+}
+notes() {
+return [[0, 3.5], [1, 2.1], [1, 3.8], [2, 1.9], [2, 2.8], [2, 3.0], [2, 3.2], [3, 1.6], [3, 2.2], [3, 3.1], [3, 3.25], [3, 3.4], [3, 3.55], [3, 3.7], [4, 1.9], [5, 1.5]];
+}
+noteSeg() {
+return [[0, 4], [1, 2], [1, 4], [2, 2], [2, 3], [2, 3], [2, 3], [3, 2], [3, 3], [3, 4], [3, 4], [3, 4], [3, 4], [3, 4], [4, 2], [5, 2]];
+}
+timeline() {
+return [
+[[0, 0], [0.02, 2.06], [2.5, 4.58], [5.0, 11.26], [11.81, 16.79]],
+[[16.9, 16.9], [17.31, 18.67], [19.15, 29.34], [29.87, 33.64], [34.13, 36.9]],
+[[37.0, 37.0], [37.4, 38.21], [38.64, 44.81], [45.23, 51.29]],
+[[51.4, 51.4], [51.85, 54.55], [54.98, 57.08], [57.43, 60.53], [60.96, 65.57]],
+[[65.6, 65.6], [65.95, 67.55], [67.97, 72.73], [73.16, 74.28]],
+[[74.4, 74.4], [74.78, 76.55], [76.99, 79.1], [79.51, 81.8]]
+];
+}
+bank() {
+return [
+{ keys: ['hard', 'difficult', 'challeng', 'peaches'], q: "What was hard about Peaches?", a: "Keeping a Mac app, an iPhone client, and a web app on the same session without fighting each other. And a voice loop that feels instant without dumping raw audio into a chat window.", n: ["Peaches: one session across Mac, iPhone, and web", "Peaches: a voice loop that feels instant"] },
+{ keys: ['stack', 'tech', 'language', 'framework'], q: "What's your stack?", a: "Python on the server, TypeScript and React on the web, Swift on Mac and iPhone. For small tools, Rust and SwiftUI.", n: ["Python, TypeScript, React, Swift", "Small tools in Rust and SwiftUI"] },
+{ keys: ['teach', 'workshop', 'student', 'mentor'], q: "What do you teach?", a: "Python and system design at Interactive Cares, guest talks and workshops at SUST, and Montu Mia's System Design for everyone else.", n: ["Teaches Python and system design"] },
+{ keys: [' ai', 'claude', 'cursor', 'vibe', 'llm'], q: "How do you use AI when you code?", a: "I talk to Claude Code and Cursor more than I type. Wispr Flow when my hands are tired.", n: ["Works with Claude Code and Cursor", "Dictates with Wispr Flow"] }
+];
+}
+ask(text) {
+if (this.props.askFails) {
+this.askErr = true;
+this.forceUpdate();
+return;
+}
+this.askErr = false;
+var t = ' ' + String(text || '').toLowerCase();
+var bank = this.bank();
+var hit = null;
+for (var i = 0; i < bank.length && !hit; i++) {
+for (var j = 0; j < bank[i].keys.length; j++) {
+if (t.indexOf(bank[i].keys[j]) >= 0) hit = bank[i];
+}
+}
+var item = hit
+? { q: text, a: hit.a, n: hit.n }
+: { q: text, a: "I can only answer from what's on this site. Try one of the questions below, or write to hi@shakirul.com.", n: [] };
+item.t0 = this.clock();
+this.asked = (this.asked || []).concat([item]);
+this.setState({ q: '' });
+this.run();
+}
+hasAudio() {
+return !!this.audio && !this.audioFail;
+}
+playAudio(a, restart) {
+var self = this;
+try {
+if (restart) a.currentTime = 0;
+var p = a.play();
+if (p && p.catch) p.catch(function () { self.audioFail = true; });
+} catch (e) {
+this.audioFail = true;
+}
+}
+rate() {
+var r = Number(this.props.speed ?? 1.5);
+return r > 0 ? r : 1.5;
+}
+clock() {
+return Date.now() / 1000;
+}
+endOf(i) {
+return this.st[i] + this.durs()[i] / this.rate();
+}
+listenD() {
+var a = this.audio;
+if (a && this.hasAudio() && a.duration && isFinite(a.duration)) return a.duration;
+return 86.2;
+}
+listenT() {
+if (this.hasAudio()) {
+var ct = this.audio.currentTime || 0;
+if (this.lPlaying && ct === 0 && this.clock() - this.lStart > 2.5) this.audioFail = true;
+else return ct;
+}
+if (this.lPlaying) return Math.min(this.listenD(), (this.lBase || 0) + (this.clock() - this.lStart));
+return this.lBase || 0;
+}
+toggleListen() {
+var a = this.hasAudio() ? this.audio : null;
+var ended = this.mode === 'listen' && this.listenT() >= this.listenD() - 0.05;
+if (this.mode !== 'listen' || ended) {
+this.mode = 'listen';
+this.lBase = 0;
+this.lStart = this.clock();
+this.lPlaying = true;
+if (a) this.playAudio(a, true);
+} else if (this.lPlaying) {
+this.lBase = this.listenT();
+this.lPlaying = false;
+if (a) a.pause();
+} else {
+this.lStart = this.clock();
+this.lPlaying = true;
+if (a) this.playAudio(a, false);
+}
+this.forceUpdate();
+this.run();
+}
+stopListen() {
+this.mode = 'auto';
+this.lPlaying = false;
+if (this.audio && this.hasAudio()) this.audio.pause();
+}
+startBlock(i) {
+if (this.st[i] != null) return;
+var start = this.clock();
+for (var j = 0; j < 6; j++) {
+if (j < i && this.st[j] == null) this.st[j] = -1e9;
+if (j !== i && this.st[j] != null && this.st[j] > -1e8) start = Math.max(start, this.endOf(j));
+}
+this.st[i] = start;
+this.run();
+}
+playAll() {
+this.stopListen();
+this.st = [];
+var t = this.clock() + 0.2;
+for (var i = 0; i < 6; i++) {
+this.st[i] = t;
+t = this.endOf(i);
+}
+this.forceUpdate();
+this.run();
+}
+finishAll() {
+this.stopListen();
+this.st = [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9];
+this.forceUpdate();
+}
+run() {
+var self = this;
+if (this.timer) return;
+this.timer = setInterval(function () {
+var busy = false;
+var now = self.clock();
+if (self.mode === 'listen') {
+if (self.lPlaying) {
+if (self.listenT() >= self.listenD() - 0.05) {
+self.lBase = self.listenD();
+self.lPlaying = false;
+} else {
+busy = true;
+}
+}
+} else {
+for (var i = 0; i < 6; i++) {
+if (self.st[i] != null && now < self.endOf(i) + 0.3) busy = true;
+}
+}
+var asked = self.asked || [];
+for (var a = 0; a < asked.length; a++) {
+if (now - asked[a].t0 < 1.8) busy = true;
+}
+self.forceUpdate();
+if (!busy) {
+clearInterval(self.timer);
+self.timer = null;
+}
+}, 100);
+}
+componentDidMount() {
+var self = this;
+this.st = [];
+this.live = true;
+this.mode = 'auto';
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce || this.props.instant) {
+this.finishAll();
+return;
+}
+this.forceUpdate();
+var els = this.els || [];
+if (typeof IntersectionObserver !== 'undefined' && els.filter(Boolean).length) {
+this.io = new IntersectionObserver(function (entries) {
+if (self.mode === 'listen') return;
+var hits = [];
+entries.forEach(function (en) {
+if (en.isIntersecting) hits.push(els.indexOf(en.target));
+});
+hits.sort(function (a, b) { return a - b; });
+hits.forEach(function (i) {
+if (i >= 0) self.startBlock(i);
+});
+}, { threshold: 0.2 });
+els.forEach(function (el) {
+if (el) self.io.observe(el);
+});
+}
+this.fallback = setTimeout(function () {
+var any = false;
+for (var i = 0; i < 6; i++) if (self.st[i] != null) any = true;
+if (!any && self.mode !== 'listen') self.playAll();
+}, 1500);
+}
+componentWillUnmount() {
+clearInterval(this.timer);
+clearTimeout(this.fallback);
+if (this.io) this.io.disconnect();
+if (this.audio && this.hasAudio()) this.audio.pause();
+}
+renderVals() {
+var self = this;
+var vals = {};
+var th0 = this.theme();
+vals.th = th0;
+vals.themeLabel = th0 === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme';
+vals.toggleTheme = function () { self.flipTheme(); };
+var segs = this.segs();
+var durs = this.durs();
+var notes = this.notes();
+var noteSeg = this.noteSeg();
+var live = !!this.live;
+var mode = this.mode || 'auto';
+var st = this.st || [];
+var now = this.clock();
+var rate = this.rate();
+var total = 0;
+var finals = 0;
+var playing = false;
+var states = [];
+var lt = [];
+var frac = 0;
+var tl = this.timeline();
+var lt2 = 0;
+if (mode === 'listen') {
+lt2 = this.listenT();
+frac = Math.max(0, Math.min(1, lt2 / this.listenD()));
+lt2 = lt2 - 1.2;
+playing = !!this.lPlaying;
+}
+for (var b = 0; b < 6; b++) {
+states[b] = [];
+lt[b] = !live ? 1e9 : st[b] == null ? -1 : (now - st[b]) * rate;
+if (live && mode !== 'listen' && lt[b] >= 0 && lt[b] < durs[b]) playing = true;
+for (var k = 0; k < segs[b].length; k++) {
+var c;
+if (!live) {
+c = 'f';
+} else if (mode === 'listen') {
+if (k === 0) {
+c = lt2 >= tl[b][0][0] ? 'f' : 'w';
+} else {
+var s0 = tl[b][k][0] - 0.1;
+var f0 = tl[b][k][0] + Math.min(0.9, (tl[b][k][1] - tl[b][k][0]) * 0.5);
+c = lt2 < s0 ? 'w' : lt2 < f0 ? 's' : 'f';
+}
+if (frac >= 0.995) c = 'f';
+} else {
+c = lt[b] < segs[b][k][0] ? 'w' : lt[b] < segs[b][k][1] ? 's' : 'f';
+}
+states[b][k] = c;
+vals['b' + b + 's' + k] = c;
+total++;
+if (c === 'f') finals++;
+}
+}
+for (var n = 0; n < notes.length; n++) {
+if (mode === 'listen' && live) vals['n' + n] = (frac >= 0.995 || lt2 >= tl[noteSeg[n][0]][noteSeg[n][1]][1]) ? 'f' : 'w';
+else vals['n' + n] = lt[notes[n][0]] >= notes[n][1] ? 'f' : 'w';
+}
+var done = finals === total;
+vals.pct = mode === 'listen' ? Math.round(frac * 1000) / 10 : Math.round((finals / total) * 1000) / 10;
+vals.eq = playing ? 'on' : 'off';
+vals.status = mode === 'listen' ? (playing ? 'Speaking' : done ? 'Noted' : 'Paused') : (done ? 'Noted' : playing ? 'Listening' : 'Paused');
+vals.listenLabel = mode === 'listen' ? (playing ? 'Pause' : done ? 'Listen again' : 'Resume') : 'Listen';
+vals.listen = function () { self.toggleListen(); };
+vals.actLabel = done ? 'Replay' : 'Skip to notes';
+vals.act = function () {
+if (done) self.playAll();
+else self.finishAll();
+};
+if (!this.setAudioFn) this.setAudioFn = function (el) { if (el) self.audio = el; };
+vals.setAudio = this.setAudioFn;
+var asked = this.asked || [];
+var askedNotes = [];
+vals.asked = asked.map(function (it) {
+var age = now - it.t0;
+var c = age < 0.15 ? 'w' : age < 1.1 ? 's' : 'f';
+for (var x = 0; x < it.n.length; x++) askedNotes.push({ t: it.n[x], c: age >= 1.1 ? 'f' : 'w' });
+return { q: it.q, a: it.a, c: c };
+});
+vals.askedNotes = askedNotes;
+vals.hasAsked = askedNotes.length > 0;
+vals.askErr = !!this.askErr;
+vals.q = (this.state || {}).q || '';
+vals.onQ = function (e) { self.setState({ q: e.target.value }); };
+vals.submit = function (e) {
+if (e && e.preventDefault) e.preventDefault();
+var t = String((self.state || {}).q || '').trim();
+if (t) self.ask(t);
+};
+var bank = this.bank();
+vals.ask0 = function () { self.ask(bank[1].q); };
+vals.ask1 = function () { self.ask(bank[0].q); };
+vals.ask2 = function () { self.ask(bank[2].q); };
+vals.ask3 = function () { self.ask(bank[3].q); };
+var tab = this.tab || (this.props.startTab === 'notes' ? 'notes' : 'transcript');
+vals.tabT = tab === 'notes' ? 'off' : 'on';
+vals.tabN = tab === 'notes' ? 'on' : 'off';
+vals.isT = tab !== 'notes';
+vals.isN = tab === 'notes';
+vals.tBg = tab === 'notes' ? 'transparent' : 'var(--tab)';
+vals.nBg = tab === 'notes' ? 'var(--tab)' : 'transparent';
+var nc = 0;
+for (var q2 = 0; q2 < notes.length; q2++) if (vals['n' + q2] === 'f') nc++;
+for (var q3 = 0; q3 < askedNotes.length; q3++) if (askedNotes[q3].c === 'f') nc++;
+vals.noteCount = nc;
+vals.tabToT = function () { self.tab = 'transcript'; self.forceUpdate(); };
+vals.tabToN = function () {
+self.tab = 'notes';
+if (self.mode !== 'listen') self.finishAll();
+else self.forceUpdate();
+};
+if (!this.refFns) {
+this.els = this.els || [];
+this.refFns = [0, 1, 2, 3, 4, 5].map(function (i) {
+return function (el) { if (el) self.els[i] = el; };
+});
+}
+for (var r = 0; r < 6; r++) vals['setB' + r] = this.refFns[r];
+return vals;
+}
+}
+</script>
+</body>
+</html>

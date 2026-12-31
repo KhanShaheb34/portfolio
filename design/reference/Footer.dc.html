@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Footer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBFBFA}
+.th{--tab:#FFFFFF;--bg:#FBFBFA;--ink:#1B1B1F;--muted:#62646B;--panel:#F1F0EC;--acc:#EE8155;--hl:#FFD9C4;--hover:#B4441C;--field:#FFFFFF;--line:rgba(27,27,31,0.35);--tick:rgba(27,27,31,0.28);--hair:rgba(27,27,31,0.14)}
+.th.dark{--tab:#3A3733;--bg:#161514;--ink:#ECEAE6;--muted:#A8A6A0;--panel:#211F1D;--acc:#F0946C;--hl:#5C3626;--hover:#F6B195;--field:#1D1C1A;--line:rgba(236,234,230,0.32);--tick:rgba(236,234,230,0.3);--hair:rgba(236,234,230,0.14)}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:hover{color:var(--hover)}
+.lab{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;line-height:18px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fl{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none;font-size:16px;line-height:24px}
+.fl a{display:inline-block;padding:5px 0;text-decoration:none;color:var(--muted)}
+.fl a:hover{color:var(--hover)}
+.chip{position:absolute;bottom:20px;margin:0;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink);font-size:13px;line-height:18px}
+.hills{display:block;width:100%;height:clamp(280px,27cqw,400px);cursor:pointer}
+.chip.cr{left:clamp(20px,5cqw,72px)}
+.chip.cap{right:clamp(20px,5cqw,72px)}
+@container (max-width: 350px){.chip.cap{display:none}}
+</style>
+</helmet>
+<div class="th {{th}}" style="container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; box-sizing: border-box; display: flex; flex-direction: column">
+<footer style="flex: 1 1 auto; display: flex; flex-direction: column">
+
+<div style="width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5cqw, 72px); box-sizing: border-box">
+<div style="border-top: 1px solid var(--hair); padding: 64px 0 56px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 48px 88px">
+
+<div style="flex: 1 1 320px; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<p class="lab">End of transcript</p>
+<p style="margin: 0; font-size: 24px; line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance">Thanks for listening.</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted); text-wrap: pretty">If you want to keep the conversation going, write to <a href="mailto:hi@shakirul.com">hi@shakirul.com</a>.</p>
+</div>
+
+<div style="flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 40px clamp(40px, 6cqw, 96px)">
+<nav aria-label="Pages" style="display: flex; flex-direction: column; gap: 10px; min-width: 120px">
+<h2 class="lab">Pages</h2>
+<ul class="fl">
+<li><a href="E2-Projects.dc.html">Projects</a></li>
+<li><a href="E2-Work.dc.html">Work</a></li>
+<li><a href="Writing.dc.html">Writing</a></li>
+<li><a href="E2-About.dc.html">About</a></li>
+<li><a href="https://shakirul.com/resume">Resume</a></li>
+</ul>
+</nav>
+<nav aria-label="Elsewhere" style="display: flex; flex-direction: column; gap: 10px; min-width: 120px">
+<h2 class="lab">Elsewhere</h2>
+<ul class="fl">
+<li><a href="https://github.com/KhanShaheb34">GitHub</a></li>
+<li><a href="https://linkedin.com/in/shakirulhasan">LinkedIn</a></li>
+<li><a href="https://x.com/shaakirul">X</a></li>
+<li><a href="https://scholar.google.com/citations?user=0UpikxcAAAAJ">Google Scholar</a></li>
+<li><a href="https://montumia.com">Montu Mia</a></li>
+</ul>
+</nav>
+</div>
+
+</div>
+</div>
+
+<div style="position: relative; margin-top: auto">
+<canvas class="hills" ref="{{ setCanvas }}" onClick="{{ replay }}" role="img" aria-label="Tea hills near Sylhet, painted in small dots, with a low sun"></canvas>
+<p class="chip cr">&copy; 2026 Shakirul Hasan Khan</p>
+<p class="chip cap">Tea hills, Sylhet</p>
+</div>
+
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"instant":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+theme() {
+var p = this.props.theme;
+return p === 'dark' ? 'dark' : 'light';
+}
+hillDots(W, H, o) {
+var s = 20261208;
+function rnd() { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+var bg = o.bg;
+var k = Math.max(0.62, Math.min(1, W / 1200)), VH = 390, VW = W / k, T = 6.2832;
+var L = [
+{ y: 152, a: 13, w: 980, p: 0.4, c: [150, 174, 194], hz: 0.34, row: 0, d: 0.78 },
+{ y: 180, a: 19, w: 700, p: 2.6, c: [122, 160, 146], hz: 0.26, row: 0, d: 0.84 },
+{ y: 216, a: 23, w: 560, p: 4.4, c: [92, 140, 96], hz: 0.16, row: 6.5, d: 0.9 },
+{ y: 264, a: 27, w: 460, p: 1.1, c: [70, 124, 78], hz: 0.07, row: 9.5, d: 0.96 },
+{ y: 328, a: 21, w: 380, p: 3.3, c: [52, 106, 66], hz: 0, row: 14, d: 1 }
+];
+var N = L.length;
+function ridge(i, x) { var l = L[i], u = x / l.w * T; return l.y + l.a * (Math.sin(u + l.p) + 0.42 * Math.sin(u * 2.3 + l.p * 1.7) + 0.12 * Math.sin(u * 4.7 + l.p * 0.6)); }
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+var trees = [], tx = 40 + rnd() * 90;
+while (tx < VW - 20) {
+var pick = rnd(), li = pick < 0.5 ? 4 : pick < 0.82 ? 3 : 2, sc = li === 4 ? 1 : li === 3 ? 0.72 : 0.5;
+var room = li < N - 1 ? Math.max(0, ridge(li + 1, tx) - ridge(li, tx) - 10) : 30;
+var base = ridge(li, tx) + 4 + rnd() * Math.min(room, 26), h = (50 + rnd() * 30) * sc, blobs = [], nb = 4 + Math.floor(rnd() * 3);
+for (var b = 0; b < nb; b++) {
+blobs.push([(rnd() - 0.5) * 40 * sc, (rnd() - 0.5) * 13 * sc, (10 + rnd() * 7) * sc]);
+}
+trees.push({ x: tx, l: li, base: base, top: base - h, sc: sc, blobs: blobs });
+tx += 70 + rnd() * 170;
+}
+trees.sort(function (a, b2) { return b2.l - a.l; });
+var sunX = VW * 0.76, sunY = 100, sunR = 30;
+var LIT = [182, 204, 122], TRUNK = [58, 50, 42], CROWN = [28, 62, 44], CROWNLIT = [96, 140, 82], SUN = [238, 129, 85], GLOW = [248, 190, 152];
+function scene(x, y) {
+var layer = -1;
+for (var i = N - 1; i >= 0; i--) { if (y >= ridge(i, x)) { layer = i; break; } }
+for (var j = 0; j < trees.length; j++) {
+var t = trees[j];
+if (t.l < layer) break;
+var dx = x - t.x;
+if (dx < -40 || dx > 40 || y < t.top - 26 || y > t.base) continue;
+for (var q = 0; q < t.blobs.length; q++) {
+var bl = t.blobs[q], bx = dx - bl[0], by = y - t.top - bl[1], rr = (bx * bx + by * by) / (bl[2] * bl[2]);
+if (rr < 1) {
+var lit = Math.max(0, Math.min(1, 0.5 + (bx - by) / (bl[2] * 1.6)));
+return [mix(mix(CROWN, CROWNLIT, lit), bg, L[t.l].hz * 0.8), 0.97, 2];
+}
+}
+if (dx > -1.3 * t.sc - 0.5 && dx < 1.3 * t.sc + 0.5 && y > t.top) return [mix(TRUNK, bg, L[t.l].hz * 0.8), 0.97, 2];
+}
+if (layer < 0) {
+var sx = x - sunX, sy = y - sunY, sd = Math.sqrt(sx * sx + sy * sy);
+if (sd < sunR) return [SUN, 0.97, 1];
+var above = ridge(0, x) - y, near = Math.max(0, 1 - Math.abs(sx) / 260);
+var dh = 0.6 * Math.exp(-above / 15), dg = sd < sunR + 30 ? 0.42 * (1 - (sd - sunR) / 30) : 0;
+if (dg > dh) return [GLOW, dg, 1];
+return [mix(mix([166, 188, 204], GLOW, near), bg, 0.3), dh, 0];
+}
+var l = L[layer], top = ridge(layer, x), bottom = layer < N - 1 ? ridge(layer + 1, x) : VH;
+var depth = Math.max(0, Math.min(1, (y - top) / Math.max(14, bottom - top)));
+var slope = (ridge(layer, x + 3) - ridge(layer, x - 3)) / 6;
+var light = Math.max(0, Math.min(1, 0.5 + slope * 1.5));
+var c = l.c, d = l.d;
+if (l.row) {
+var ph = (y - top) / l.row;
+if (layer === N - 1) ph += 0.12 * Math.sin(x / 7 + Math.floor(ph) * 2.1);
+var st = 0.5 + 0.5 * Math.sin(ph * T - 1.4);
+st = st * st * (3 - 2 * st);
+c = mix(mix(c, [c[0] * 0.5, c[1] * 0.58, c[2] * 0.66], 0.9), mix(c, LIT, 0.5), st);
+}
+var br = 0.8 + 0.36 * light - 0.1 * depth;
+c = [c[0] * br, c[1] * br, c[2] * br];
+if (y - top < 2.4) c = mix(c, LIT, layer >= 2 ? 0.35 * light : 0.12);
+var mist = 0;
+if (layer < N - 1) { var m = (depth - 0.45) / 0.55; mist = m > 0 ? m * m * (3 - 2 * m) * 0.62 : 0; }
+c = mix(c, bg, Math.min(0.92, l.hz + mist));
+d *= 1 - 0.5 * mist;
+return [c, d, 0];
+}
+var out = [], g = 2.5;
+for (var gy = 0; gy < H; gy += g) {
+for (var gx = 0; gx < W; gx += g) {
+var px = gx + rnd() * g, py = gy + rnd() * g, r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd();
+var sc2 = scene(px / k, VH - (H - py) / k), col = sc2[0], den = sc2[1], kind = sc2[2];
+var j1 = (r4 - 0.5) * 30 + (r2 > 0.93 && kind !== 1 ? 30 : 0);
+col = [col[0] + j1, col[1] + j1 + (r2 - 0.5) * 10, col[2] + j1 - (r2 - 0.5) * 10];
+if (r1 >= den) continue;
+var rad = 0.95 + r2 * 0.7;
+var ap = kind === 1 ? 0.78 + r3 * 0.22 : Math.min(1, (H - py) / H * 0.74 + r3 * 0.26);
+out.push([px, py, rad, 'rgb(' + Math.max(0, Math.min(255, col[0] | 0)) + ',' + Math.max(0, Math.min(255, col[1] | 0)) + ',' + Math.max(0, Math.min(255, col[2] | 0)) + ')', ap]);
+}
+}
+out.sort(function (p1, p2) { return p1[4] - p2[4]; });
+return out;
+}
+bgOf() {
+var v = '';
+if (this.cv) v = (window.getComputedStyle(this.cv).getPropertyValue('--bg') || '').trim();
+var m = /^#([0-9a-f]{6})$/i.exec(v);
+if (!m) return [251, 251, 250];
+var n = parseInt(m[1], 16);
+return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+build() {
+var cv = this.cv;
+if (!cv) return false;
+var W = cv.clientWidth, H = cv.clientHeight;
+if (!W || !H) return false;
+var dpr = Math.min(2, window.devicePixelRatio || 1);
+cv.width = Math.round(W * dpr);
+cv.height = Math.round(H * dpr);
+this.W = W;
+this.H = H;
+this.dpr = dpr;
+var bg = this.bgOf();
+this.bgKey = bg.join(',');
+this.dots = this.hillDots(W, H, { bg: bg });
+this.drawn = 0;
+return true;
+}
+grow(p) {
+var cv = this.cv, dots = this.dots;
+if (!cv || !dots) return;
+var ctx = cv.getContext('2d'), i = this.drawn, last = '';
+ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+while (i < dots.length && dots[i][4] <= p) {
+var d = dots[i];
+if (d[3] !== last) {
+last = d[3];
+ctx.fillStyle = last;
+}
+ctx.beginPath();
+ctx.arc(d[0], d[1], d[2], 0, 6.2832);
+ctx.fill();
+i++;
+}
+this.drawn = i;
+this.p = p;
+}
+paint(p) {
+var cv = this.cv;
+if (!cv || !this.dots) return;
+var ctx = cv.getContext('2d');
+ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+ctx.clearRect(0, 0, this.W, this.H);
+this.drawn = 0;
+this.grow(p);
+}
+play() {
+var self = this;
+if (this.raf) cancelAnimationFrame(this.raf);
+this.played = true;
+this.paint(0);
+var t0 = 0, dur = 2800;
+function step(now) {
+if (!t0) t0 = now;
+var u = Math.min(1, (now - t0) / dur);
+var e = 1 - (1 - u) * (1 - u);
+self.grow(u < 1 ? e : 2);
+self.raf = u < 1 ? requestAnimationFrame(step) : 0;
+}
+this.raf = requestAnimationFrame(step);
+}
+still() {
+if (this.raf) cancelAnimationFrame(this.raf);
+this.raf = 0;
+this.played = true;
+this.paint(2);
+}
+componentDidMount() {
+var self = this;
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+this.quiet = !!reduce || !!this.props.instant;
+if (!this.build()) return;
+if (this.quiet) {
+this.still();
+} else {
+this.paint(0);
+if (typeof IntersectionObserver !== 'undefined') {
+this.io = new IntersectionObserver(function (entries) {
+for (var i = 0; i < entries.length; i++) {
+if (entries[i].isIntersecting && !self.played) self.play();
+}
+}, { threshold: 0.3 });
+this.io.observe(this.cv);
+}
+this.fallback = setTimeout(function () {
+if (!self.played) self.play();
+}, 1800);
+}
+if (typeof ResizeObserver !== 'undefined') {
+this.ro = new ResizeObserver(function () {
+if (!self.cv || (self.cv.clientWidth === self.W && self.cv.clientHeight === self.H)) return;
+var p = self.raf ? 2 : (self.p || 0);
+if (self.raf) cancelAnimationFrame(self.raf);
+self.raf = 0;
+if (self.build()) self.paint(p);
+});
+this.ro.observe(this.cv);
+}
+}
+componentDidUpdate() {
+if (!this.dots || this.bgOf().join(',') === this.bgKey) return;
+var p = this.raf ? 2 : (this.p || 0);
+if (this.raf) cancelAnimationFrame(this.raf);
+this.raf = 0;
+if (this.build()) this.paint(p);
+}
+componentWillUnmount() {
+if (this.raf) cancelAnimationFrame(this.raf);
+if (this.io) this.io.disconnect();
+if (this.ro) this.ro.disconnect();
+if (this.fallback) clearTimeout(this.fallback);
+}
+renderVals() {
+var self = this;
+var vals = {};
+vals.th = this.theme() === 'dark' ? 'dark' : '';
+vals.setCanvas = function (el) {
+if (el) self.cv = el;
+};
+vals.replay = function () {
+if (self.quiet) return;
+if (!self.dots && !self.build()) return;
+self.play();
+};
+return vals;
+}
+}
+</script>
+</body>
+</html>

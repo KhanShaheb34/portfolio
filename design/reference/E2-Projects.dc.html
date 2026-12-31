@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projects page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBFBFA}
+.th{--tab:#FFFFFF;--bg:#FBFBFA;--ink:#1B1B1F;--muted:#62646B;--panel:#F1F0EC;--acc:#EE8155;--hl:#FFD9C4;--hover:#B4441C;--field:#FFFFFF;--line:rgba(27,27,31,0.35);--tick:rgba(27,27,31,0.28);--hair:rgba(27,27,31,0.14)}
+.th.dark{--tab:#3A3733;--bg:#161514;--ink:#ECEAE6;--muted:#A8A6A0;--panel:#211F1D;--acc:#F0946C;--hl:#5C3626;--hover:#F6B195;--field:#1D1C1A;--line:rgba(236,234,230,0.32);--tick:rgba(236,234,230,0.3);--hair:rgba(236,234,230,0.14)}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:hover{color:var(--hover)}
+.lab{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;line-height:18px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hl{color:inherit;padding:1px 4px;border-radius:4px;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-size:100% 100%;animation:sweep .8s ease .2s both}
+@keyframes sweep{from{background-size:0% 100%}to{background-size:100% 100%}}
+.ck{flex:0 0 14px;height:14px;margin-top:5px;border-radius:4px;background:var(--ink)}
+.ck::after{content:"";display:block;width:4px;height:7.5px;margin:1.5px 0 0 4.5px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.bx{flex:0 0 14px;height:14px;margin-top:5px;border:1.5px solid var(--muted);border-radius:4px;box-sizing:border-box}
+@media (prefers-reduced-motion: reduce){.hl{animation:none}}
+</style>
+</helmet>
+<div class="th {{th}}" style="container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; padding: 32px 0 112px; box-sizing: border-box">
+<div style="max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5cqw, 72px); display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-size: 16px">
+<a href="Main.dc.html" style="font-weight: 600; text-decoration: none; padding: 10px 0">Shakirul Hasan Khan</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="E2-Projects.dc.html" aria-current="page" style="padding: 10px 0">Projects</a>
+<a href="E2-Work.dc.html" style="text-decoration: none; padding: 10px 0">Work</a>
+<a href="Writing.dc.html" style="text-decoration: none; padding: 10px 0">Writing</a>
+<a href="E2-About.dc.html" style="text-decoration: none; padding: 10px 0">About</a>
+<a href="https://shakirul.com/resume" style="text-decoration: none; padding: 10px 0">Resume</a>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{themeLabel}}" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M9 2.75a6.25 6.25 0 010 12.5z" fill="currentColor"></path></svg></button>
+</nav>
+</header>
+
+<p class="lab" style="margin-top: 96px">Projects</p>
+<h1 style="margin: 12px 0 0; max-width: 760px; font-size: clamp(30px, 3.6cqw, 48px); line-height: 1.12; font-weight: 500; letter-spacing: -0.02em">What have you made?</h1>
+<p style="margin: 20px 0 0; max-width: 620px; font-size: 19px; line-height: 1.55; color: var(--muted); text-wrap: pretty">Nine things so far. One is my job, one is a book, and the rest are tools I needed that week. My words on the left, the notes on the right.</p>
+
+<div aria-hidden="true" style="position: relative; height: 22px; margin-top: 40px">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px)"></div>
+<div style="position: absolute; left: 0; bottom: 0; width: 2px; height: 22px; background: var(--acc)"></div>
+</div>
+
+<div style="margin-top: 56px; display: flex; flex-direction: column; gap: 64px">
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="E2-Project.dc.html" style="text-decoration: none">Ramble</a></h2><span class="lab">AI</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">Peaches sits in the meeting. Wake it, join from the calendar, keep a session, write <mark class="hl">notes and checklists</mark>. It lives inside Ramble. I own that feature: Python services, the web client, native Swift on macOS and iPhone.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Python, TypeScript, React, Swift, SwiftUI</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>One session model across native apps, web, and backend</span></div>
+<div style="display: flex; gap: 10px"><span class="bx" aria-hidden="true"></span><span>Internal beta on Mac, iPhone, and web. No outside users yet.</span></div>
+</div>
+<a href="E2-Project.dc.html">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/montu-mia" style="text-decoration: none">Montu Mia's System Design</a></h2><span class="lab">Book</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">Montu Mia is trying to keep a video site alive. Each chapter is a problem he hits: load balancers, caches, CDNs, <mark class="hl">the trade-off that didn't fit on the first slide</mark>. I publish it as a site and a LinkedIn newsletter. Bengali is the default. English lives under /en.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Next.js, MDX, Fumadocs, AWS SES, React Email, Tailwind CSS</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>3,000+ subscribers across the site and LinkedIn</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>30,000+ unique visitors, 125,000+ page views</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>147 GitHub stars</span></div>
+</div>
+<a href="https://shakirul.com/projects/montu-mia">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/gg" style="text-decoration: none">gg</a></h2><span class="lab">Desktop app</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">I kept opening VS Code just to look at the commit graph, merge a branch and push. gg does that on its own. It wraps the git you already have, <mark class="hl">opens in under a second on a 20,000-commit repo</mark>, and uses no CPU while it sits there.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Rust, Tauri, Svelte, TypeScript, git</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>v0.3.0 out on macOS, Windows and Linux</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>I leave it open beside my terminal</span></div>
+</div>
+<a href="https://shakirul.com/projects/gg">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/trak" style="text-decoration: none">trak.sh</a></h2><span class="lab">Analytics</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">I write a newsletter. After I send an issue I want to know <mark class="hl">which story got clicks, as a group</mark>, not a pile of naked URLs. No shortener did that, so I built one. trak.sh tags links to an issue, has a free tier, a REST API, and Drops for private files with an expiry.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Next.js, TypeScript, REST API</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>I use it every week on Montu Mia</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Free plan, Pro at $6 a month</span></div>
+</div>
+<a href="https://shakirul.com/projects/trak">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/claudebar" style="text-decoration: none">ClaudeBar</a></h2><span class="lab">macOS app</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">ClaudeBar sits in the Mac menu bar and shows <mark class="hl">how I've been using Claude Code</mark>. Usage, stats, model split. I also published the skill I used to build it, a Claude Code skill for single-file SwiftUI menubar apps.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Swift, SwiftUI, macOS</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>I glance at it while I work</span></div>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>The menubar skill is public</span></div>
+</div>
+<a href="https://shakirul.com/projects/claudebar">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/avro-silicon" style="text-decoration: none">Avro Silicon</a></h2><span class="lab">macOS app</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">I type Bengali in Avro every day. The Mac build had not been touched in years, no Apple Silicon, and macOS started warning it would break. I sat down with Claude Code, <mark class="hl">rebuilt it for arm64</mark>, ripped out CocoaPods and a couple of dead libraries, and fixed a suggestion bug that made typing lag.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Swift, Objective-C, macOS, Input Method Kit</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Bengali phonetic typing still works on M-series Macs</span></div>
+<div style="display: flex; gap: 10px"><span class="bx" aria-hidden="true"></span><span>Signing and notarization still need a paid Apple account</span></div>
+</div>
+<a href="https://shakirul.com/projects/avro-silicon">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/type-win" style="text-decoration: none">type.win</a></h2><span class="lab">Game</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">Most typing tests look like forms. type.win is <mark class="hl">an arcade instead</mark>. Word Fall drops words from the sky. Type Race is a live WPM race. There is one daily quote, same run for everyone that UTC day.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>TanStack Start, TypeScript</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Live at type.win</span></div>
+</div>
+<a href="https://shakirul.com/projects/type-win">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/vocables" style="text-decoration: none">Vocables</a></h2><span class="lab">AI tool</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">I wanted exam vocab that was <mark class="hl">not a flashcard dump</mark>. Vocables suggests words for a level and a test, quizzes you, and keeps a list to review. Mostly vibe-coded.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Next.js, TypeScript, Clerk, Polar, Vercel AI SDK</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Live at vocables.xyz</span></div>
+</div>
+<a href="https://shakirul.com/projects/vocables">Read the full write-up</a>
+</div>
+</article>
+
+<article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 88px">
+<div style="flex: 1 1 520px; max-width: 660px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px"><h2 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em"><a href="https://shakirul.com/projects/profreach" style="text-decoration: none">Profreach</a></h2><span class="lab">Web app</span></div>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; text-wrap: pretty">Finding professors, writing to them, then forgetting who got the email three weeks ago. <mark class="hl">The spreadsheet version of this always dies.</mark> Profreach is a small tracker for that process.</p>
+</div>
+<div style="flex: 1 1 320px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55">
+<div><h3 class="lab">Stack</h3><div>Next.js, TypeScript, React</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 class="lab">What happened</h3>
+<div style="display: flex; gap: 10px"><span class="ck" aria-hidden="true"></span><span>Live at profreach.shakirul.dev</span></div>
+</div>
+<a href="https://shakirul.com/projects/profreach">Read the full write-up</a>
+</div>
+</article>
+
+</div>
+
+<footer style="margin-top: 88px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: 16px; line-height: 1.5">
+<span>Next: <a href="E2-Work.dc.html">Where have you worked?</a></span>
+<a href="mailto:hi@shakirul.com">hi@shakirul.com</a>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+theme() {
+if (this.userTheme) return this.userTheme;
+var p = this.props.theme;
+if (p === 'dark' || p === 'light') return p;
+return 'light';
+}
+flipTheme() {
+this.userTheme = this.theme() === 'dark' ? 'light' : 'dark';
+this.forceUpdate();
+}
+renderVals() {
+var self = this;
+var vals = {};
+var th0 = this.theme();
+vals.th = th0;
+vals.themeLabel = th0 === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme';
+vals.toggleTheme = function () { self.flipTheme(); };
+return vals;
+}
+}
+</script>
+</body>
+</html>
